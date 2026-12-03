@@ -1,0 +1,12 @@
+# Yobou Market — https://issa-dx.github.io/Yobou_Market/
+User-agent: *
+Allow: /
+Disallow: /cart
+Disallow: /checkout/
+Disallow: /orders/
+Disallow: /profile/
+Disallow: /wishlist
+Disallow: /notifications
+Disallow: /search/photo
+
+Sitemap: https://issa-dx.github.io/Yobou_Market/sitemap.xml
