@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Yobou M1 — marque simplifiee (Y + panier + sourire) — Yobou Market, identite M1 (colis-route), validee 2026-12-04.
+     Symbole simplifie en vectoriel : Y (toit d'etal de marche — "Yobou" = marche
+     en songhai), panier tresse reconnaissable, sourire-fleche a la Amazon
+     (client heureux + fleche du n°1). Or #D9A21C sur fond transparent.
+     Le pied du Y est ressoude en un seul trait (defaut M1 corrige).
+     Marque simplifiee pour favicon 16 px et petits formats : Y, panier et sourire-fleche uniquement. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-label="Yobou Market">
+  <title>Yobou Market — M1</title>
+  <desc>Marque simplifiee pour favicon 16 px et petits formats : Y, panier et sourire-fleche uniquement.</desc>
+  <path fill="none" stroke="#D9A21C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M23,14 L45,46" />
+  <path fill="none" stroke="#D9A21C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M85,14 L63,46" />
+  <path fill="none" stroke="#D9A21C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M54,61 L54,84" />
+  <path fill="none" stroke="#D9A21C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M43,44 A11,11 0 0 1 65,44" />
+  <path fill="none" stroke="#D9A21C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M38,46 L70,46" />
+  <path fill="none" stroke="#D9A21C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M38,46 L42.5,59 Q54,61.5 65.5,59 L70,46" />
+  <path fill="none" stroke="#D9A21C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M41,50.5 L67,50.5" />
+  <path fill="none" stroke="#D9A21C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M42.5,54 L50,54" />
+  <path fill="none" stroke="#D9A21C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M58,54 L65.5,54" />
+  <path fill="none" stroke="#D9A21C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M44,57.5 L64,57.5" />
+  <polygon fill="#D9A21C" stroke="none" points="54,49.5 56.5,52 54,54.5 51.5,52" />
+  <path fill="none" stroke="#D9A21C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M22,76 Q54,90 86,68" />
+  <path fill="none" stroke="#D9A21C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M86,68 L79.5,69" />
+  <path fill="none" stroke="#D9A21C" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M86,68 L84,74.5" />
+</svg>

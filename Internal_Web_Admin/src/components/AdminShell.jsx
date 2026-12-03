@@ -5,6 +5,7 @@ import { api } from '../api';
 import { useNotifications } from '../lib/useNotifications';
 import { useNotificationStream } from '../lib/useSse';
 import Icon from './Icon';
+import yobouMark from '../assets/yobou-logo-m1-icon-96.png';
 
 // PendingBadges — counts for the sidebar (Changes / Refunds).
 //
@@ -201,7 +202,7 @@ export default function AdminShell() {
       {/* Sidebar (desktop) */}
       <aside className="hidden md:flex flex-col w-64 bg-white border-r border-outline-variant/30 p-4">
         <div className="flex items-center gap-2 mb-8">
-          <div className="w-9 h-9 rounded-md bg-gradient-to-br from-primary-container to-primary text-white flex items-center justify-center font-black shadow-pop">Y</div>
+          <img src={yobouMark} alt="" className="w-9 h-9 rounded-md shadow-pop" />
           <div>
             <div className="font-bold text-on-surface">Yobou</div>
             <div className="text-label-sm text-on-surface-variant">Admin portal</div>
@@ -249,7 +250,7 @@ export default function AdminShell() {
         <header className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b border-outline-variant/30">
           <div className="flex items-center justify-between px-4 md:px-8 h-16">
             <div className="md:hidden flex items-center gap-2">
-              <div className="w-8 h-8 rounded-md bg-gradient-to-br from-primary-container to-primary text-white flex items-center justify-center font-black shadow-pop">Y</div>
+              <img src={yobouMark} alt="" className="w-8 h-8 rounded-md shadow-pop" />
               <div className="font-bold">Yobou <span className="text-on-surface-variant text-xs font-normal">/ Admin</span></div>
             </div>
             <div className="hidden md:flex items-center gap-2 text-on-surface-variant text-sm">

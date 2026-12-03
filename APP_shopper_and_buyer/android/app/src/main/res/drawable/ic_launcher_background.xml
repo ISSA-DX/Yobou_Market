@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <!--
-      Yobou brand background for adaptive launcher icons.
-      Vertical gradient: lighter Yobou blue at top -> deeper primary blue at
-      bottom. Gives the white Y+bag mark visual lift without competing with it.
+      Yobou brand background for adaptive launcher icons (identite M1, 2026-12-04).
+      Degrade vertical bleu nuit : #0F1F45 en haut -> #091F52 en bas.
+      (Ancien degrade #0047f1 -> #0034b9 remplace pour aligner l'icone
+      adaptative sur la nouvelle charte bleu nuit / or.)
     -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="#0047f1"
-                android:endColor="#0034b9"
+                android:startColor="#0F1F45"
+                android:endColor="#091F52"
                 android:type="linear" />
         </shape>
     </item>

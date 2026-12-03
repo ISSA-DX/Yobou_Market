@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from './Icon';
+import yobouMark from '../assets/yobou-logo-m1-icon-96.png';
 import CameraSearchButton from './CameraSearchButton';
 import { useStore } from '../store';
 import { useApi } from '../useApi.jsx';
@@ -50,7 +51,7 @@ export default function DesktopHeader() {
 
       <div className="max-w-screen-xl mx-auto px-6 xl:px-8 h-[72px] flex items-center gap-6">
         <Link to="/home" className="flex items-center gap-2 shrink-0" aria-label="Yobou home">
-          <span className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary-container to-primary text-white flex items-center justify-center font-black text-xl shadow-pop">Y</span>
+          <img src={yobouMark} alt="" className="w-10 h-10 rounded-lg shadow-pop" />
           <span className="font-extrabold text-2xl tracking-tight text-on-surface">Yobou</span>
         </Link>
 
