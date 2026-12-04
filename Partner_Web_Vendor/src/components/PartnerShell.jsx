@@ -4,7 +4,7 @@ import { useStore } from '../store';
 import { api } from '../api';
 import { useNotifications } from '../lib/useNotifications';
 import Icon from './Icon';
-import partnerMark from '../assets/yobou-partner-icon-96.png';
+import partnerMark from '../assets/yobou-logo-express-mark.svg';
 
 function NotificationBell() {
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications(20);
