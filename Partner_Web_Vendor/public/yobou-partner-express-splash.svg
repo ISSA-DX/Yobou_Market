@@ -1,0 +1,30 @@
+<svg width="1242" height="2688" viewBox="0 0 1242 2688" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Yobou Express — splash portrait (remplace public/yobou-logo-splash.svg, art M1).
+       Fond bleu nuit uni #091F52, carte blanche, marque simplifiee (Y + fleche + colis),
+       wordmark YOBOU EXPRESS + tagline reprise de la source. Memes dimensions
+       (1242x2688) et meme position de carte que l'ancien fichier. -->
+  <defs>
+    <linearGradient id="arrow" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#F58220"/>
+      <stop offset="1" stop-color="#F5A623"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1242" height="2688" fill="#091F52"/>
+
+  <rect x="390" y="760" width="462" height="462" rx="120" fill="#FFFFFF"/>
+<g transform="translate(408,804) scale(0.83)">
+    <polygon points="102,61 189,61 256,194 323,61 410,61 286,266 286,450 226,450 226,266" fill="#1E5AA8"/>
+    <path d="M72,430 C175,348 290,225 410,112" fill="none" stroke="url(#arrow)" stroke-width="36" stroke-linecap="round"/>
+    <polygon points="399,41 496,61 440,158" fill="#F58220"/>
+    <rect x="317" y="328" width="100" height="92" rx="6" fill="#F58220"/>
+    <rect x="362" y="328" width="10" height="92" fill="#091F52"/>
+    <rect x="317" y="368" width="100" height="10" fill="#091F52"/>
+  </g>
+
+  <text x="621" y="1705" text-anchor="middle" font-family="'DejaVu Sans', 'Segoe UI', sans-serif" font-size="140" font-weight="800" fill="white" letter-spacing="-4">YOBOU</text>
+  <text x="621" y="1796" text-anchor="middle" font-family="'DejaVu Sans', 'Segoe UI', sans-serif" font-size="56" font-weight="700" fill="#F5A623" letter-spacing="14">EXPRESS</text>
+  <text x="621" y="1880" text-anchor="middle" font-family="'DejaVu Sans', 'Segoe UI', sans-serif" font-size="36" fill="#C8D2E6">E-commerce, Logistics, Transport</text>
+  <rect x="501" y="1960" width="240" height="84" rx="42" fill="#D9A21C"/>
+  <text x="621" y="2018" text-anchor="middle" font-family="'DejaVu Sans', 'Segoe UI', sans-serif" font-size="44" font-weight="700" letter-spacing="6" fill="#091F52">PARTNER</text>
+</svg>
