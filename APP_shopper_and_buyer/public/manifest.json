@@ -4,23 +4,23 @@
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f5f7ff",
-  "theme_color": "#0034b9",
+  "theme_color": "#091F52",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/yobou-logo-m1-icon-192.png",
+      "src": "/yobou-logo-express-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/yobou-logo-m1-icon-512.png",
+      "src": "/yobou-logo-express-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/yobou-logo-m1-icon-adaptive-512.png",
+      "src": "/yobou-logo-express-icon-adaptive-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
