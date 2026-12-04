@@ -21,19 +21,19 @@
       /*
         Defensive pre-JS splash. Renders before React even mounts, so the
         user never sees a blank white screen while the bundle is loading
-        (or if a runtime error keeps React from rendering). Mirrors the
-        launcher icon's Y monogram so cold-start feels like one continuous
+        (or if a runtime error keeps React from rendering). Mirrors the Yobou Express
+        launcher icon so cold-start feels like one continuous
         brand experience.
 
         Removed automatically once main.jsx adds `data-yobou-booted="true"`
         to <html>. If the JS bundle fails entirely, the splash stays
         visible and the user sees the brand instead of a white wall.
       */
-      html { background: #0034b9; }
+      html { background: #091F52; }
       body {
         margin: 0;
         font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-        background: linear-gradient(180deg, #0047f1 0%, #0034b9 100%);
+        background: #091F52;
         color: #fff;
       }
       #boot-splash {
@@ -47,16 +47,22 @@
         width: 96px; height: 96px;
         display: flex; align-items: center; justify-content: center;
         border-radius: 22px;
-        background: rgba(255, 255, 255, 0.12);
-        backdrop-filter: blur(8px);
+        background: #ffffff;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
       }
-      #boot-splash svg { width: 56px; height: 56px; }
+      #boot-splash img { width: 96px; height: 96px; display: block; border-radius: 22px; }
       #boot-splash .word {
         margin-top: 18px;
         font-weight: 800;
         font-size: 22px;
         letter-spacing: 0.02em;
+      }
+      #boot-splash .tag {
+        margin-top: 6px;
+        font-size: 12px;
+        font-weight: 500;
+        opacity: 0.75;
+        letter-spacing: 0.06em;
       }
       /* React tells us it's mounted — hide the splash. */
       html[data-yobou-booted="true"] #boot-splash { display: none; }
@@ -73,7 +79,7 @@
         align-items: center; justify-content: center;
         padding: 24px;
         text-align: center;
-        background: linear-gradient(180deg, #0047f1 0%, #0034b9 100%);
+        background: #091F52;
         color: #fff;
         z-index: 10000;
       }
@@ -110,29 +116,9 @@
       <p>The app failed to load. Please close and reopen — if the issue persists, reinstall the latest APK.</p>
     </div>
     <div id="boot-splash" aria-hidden="true">
-      <div class="mark">
-        <!-- Bag + Y cutout + gold price tag — matches launcher icon geometry.
-             Renders inside a translucent frosted-glass chip so the splash
-             reads as the same mark you'll see on the home screen. -->
-        <svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">
-          <!-- Bag handle (drawn first; bag body overlaps it on the top edge). -->
-          <path fill="#ffffff" d="M44,22 L64,22 L68,40 L40,40 Z" />
-          <!-- Bag body — chamfered rectangle. -->
-          <path fill="#ffffff" d="M30,36 L78,36 L86,44 L86,82 L78,90 L30,90 L22,82 L22,44 Z" />
-          <!-- Round the chamfered corners with overlay circles. -->
-          <circle cx="30" cy="36" r="8" fill="#ffffff" />
-          <circle cx="78" cy="36" r="8" fill="#ffffff" />
-          <circle cx="30" cy="90" r="8" fill="#ffffff" />
-          <circle cx="78" cy="90" r="8" fill="#ffffff" />
-          <!-- Y monogram in brand blue (reads as negative space inside the bag). -->
-          <path fill="#0047f1" d="M36,50 L44,50 L58,64 L50,64 Z" />
-          <path fill="#0047f1" d="M72,50 L64,50 L50,64 L58,64 Z" />
-          <path fill="#0047f1" d="M50,64 L58,64 L59,80 L49,80 Z" />
-          <!-- Gold price tag at upper-right. -->
-          <path fill="#fdc003" d="M74.5,28 L85.5,28 L89.5,32 L85.5,36 L74.5,36 Z" />
-        </svg>
-      </div>
-      <div class="word">Yobou</div>
+      <div class="mark"><img src="/yobou-logo-express-splash.png" alt="Yobou Express" width="96" height="96"></div>
+      <div class="word">YOBOU EXPRESS</div>
+      <div class="tag">E-commerce, Logistics, Transport</div>
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
