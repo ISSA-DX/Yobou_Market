@@ -6,46 +6,48 @@
     android:viewportHeight="108">
 
     <!--
-      Yobou Express — adaptive-icon foreground (identite principale, remplace M1, 2026-12-04).
-      Symbole simplifie tire du logo Yobou Express (source JPEG : Y bleu, fleche
-      orange ascendante, panier, camion, colis ; tagline "E-commerce, Logistics,
-      Transport"). Le Y bleu etant illisible sur bleu nuit, le symbole est pose
-      sur une carte blanche, comme sur les icones PNG du pack.
-      Version simplifiee (comme la favicon SVG) : Y + fleche orange + colis.
-      Le panier et le camion du logo source, illisibles en petit, sont omis ici.
-      Toute la geometrie tient dans la zone de securite 66dp (21..87).
-      Bleu du Y : #1E63A6 (valeur pleine representative du degrade du JPEG).
-      Orange : #F58220. Fond : #091F52 (ic_launcher_background).
+      Yobou Express — adaptive-icon foreground v4 (2026-12-05).
+      Motif BEAUCOUP plus grand que la v3 (0.4.10) : carte blanche 9..99
+      (90dp), Y 23..85 (62dp = 69 % de la carte, contre 32,5dp / 49 %
+      en v3). Le masque circulaire du Pixel 9a mesure 72dp de diametre
+      (mesure sur la capture du dialogue d'installation 0.4.10) :
+      Y / fleche / colis tiennent dans r <= 35,5dp (marge 1,5dp),
+      donc entiers dans le masque circulaire ; seuls les coins de la
+      carte blanche sont rognes, comme prevu pour une adaptive icon.
+      Version simplifiee (comme la favicon SVG) : Y + fleche orange +
+      colis. Panier et camion omis (illisibles en petit).
+      Bleu du Y : #1E63A6. Orange : #F58220. Fond : #091F52
+      (ic_launcher_background, inchange).
     -->
 
     <!-- Carte blanche arrondie -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M35,21 H73 Q87,21 87,35 V73 Q87,87 73,87 H35 Q21,87 21,73 V35 Q21,21 35,21 Z" />
+        android:pathData="M25,9 H83 Q99,9 99,25 V83 Q99,99 83,99 H25 Q9,99 9,83 V25 Q9,9 25,9 Z" />
 
     <!-- Y bleu -->
     <path
         android:fillColor="#1E63A6"
-        android:pathData="M37.76,33.43 L46.93,33.43 L54,47.46 L61.07,33.43 L70.24,33.43 L57.16,55.05 L57.16,74.46 L50.84,74.46 L50.84,55.05 Z" />
+        android:pathData="M23,40 L35,40 L54,59 L73,40 L85,40 L58.5,67 L58.5,88 L49.5,88 L49.5,67 Z" />
 
     <!-- Fleche orange ascendante -->
     <path
         android:strokeColor="#F58220"
-        android:strokeWidth="3.8"
+        android:strokeWidth="4.8"
         android:strokeLineCap="round"
-        android:pathData="M34.59,72.35 C45.46,63.7 57.59,50.73 70.24,38.81" />
+        android:pathData="M32,78 C45,67 59,53 76,42" />
     <path
         android:fillColor="#F58220"
-        android:pathData="M69.08,31.32 L79.31,33.43 L73.41,43.66 Z" />
+        android:pathData="M82,34 L71,33 L77,44.5 Z" />
 
     <!-- Colis orange, bandes bleu nuit -->
     <path
         android:fillColor="#F58220"
-        android:pathData="M60.43,61.59 L70.98,61.59 L70.98,71.3 L60.43,71.3 Z" />
+        android:pathData="M62.5,67.5 L76,67.5 L76,79.5 L62.5,79.5 Z" />
     <path
         android:fillColor="#091F52"
-        android:pathData="M65.18,61.59 L66.23,61.59 L66.23,71.3 L65.18,71.3 Z" />
+        android:pathData="M68.6,67.5 L70,67.5 L70,79.5 L68.6,79.5 Z" />
     <path
         android:fillColor="#091F52"
-        android:pathData="M60.43,65.81 L70.98,65.81 L70.98,66.87 L60.43,66.87 Z" />
+        android:pathData="M62.5,72.6 L76,72.6 L76,74 L62.5,74 Z" />
 </vector>

@@ -6,46 +6,59 @@
     android:viewportHeight="108">
 
     <!--
-      Yobou Express — adaptive-icon foreground (identite principale, remplace M1, 2026-12-04).
-      Symbole simplifie tire du logo Yobou Express (source JPEG : Y bleu, fleche
-      orange ascendante, panier, camion, colis ; tagline "E-commerce, Logistics,
-      Transport"). Le Y bleu etant illisible sur bleu nuit, le symbole est pose
-      sur une carte blanche, comme sur les icones PNG du pack.
-      Version simplifiee (comme la favicon SVG) : Y + fleche orange + colis.
-      Le panier et le camion du logo source, illisibles en petit, sont omis ici.
-      Toute la geometrie tient dans la zone de securite 66dp (21..87).
-      Bleu du Y : #1E63A6 (valeur pleine representative du degrade du JPEG).
-      Orange : #F58220. Fond : #091F52 (ic_launcher_background).
+      Yobou Express PARTNER — adaptive-icon foreground v4 (2026-12-05).
+      Meme motif agrandi que le shopper, raccourci en bas pour laisser
+      la place a la pastille PARTNER : carte blanche 9..99 (90dp),
+      Y 24..84 (60dp = 67 % de la carte), tige jusqu'a y=80.
+      Pastille doree #D9A21C x 39..68,5, y 79,5..88, texte PARTNER
+      bleu nuit #091F52 (lettres en traits, 5,8dp de haut). Le texte
+      et la pastille tiennent entiers dans le masque circulaire 72dp
+      (rayons max 35,9 et 35,8). A taille lanceur, la pastille doree
+      distingue Partner du shopper au premier coup d'oeil ; le badge
+      lisible en grand reste celui des PNG legacy (round/launcher).
+      Bleu du Y : #1E63A6. Orange : #F58220. Fond : #091F52
+      (ic_launcher_background, inchange).
     -->
 
     <!-- Carte blanche arrondie -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M35,21 H73 Q87,21 87,35 V73 Q87,87 73,87 H35 Q21,87 21,73 V35 Q21,21 35,21 Z" />
+        android:pathData="M25,9 H83 Q99,9 99,25 V83 Q99,99 83,99 H25 Q9,99 9,83 V25 Q9,9 25,9 Z" />
 
     <!-- Y bleu -->
     <path
         android:fillColor="#1E63A6"
-        android:pathData="M37.76,33.43 L46.93,33.43 L54,47.46 L61.07,33.43 L70.24,33.43 L57.16,55.05 L57.16,74.46 L50.84,74.46 L50.84,55.05 Z" />
+        android:pathData="M24,38 L35.5,38 L54,56 L72.5,38 L84,38 L58.5,65 L58.5,80 L49.5,80 L49.5,65 Z" />
 
     <!-- Fleche orange ascendante -->
     <path
         android:strokeColor="#F58220"
-        android:strokeWidth="3.8"
+        android:strokeWidth="4.8"
         android:strokeLineCap="round"
-        android:pathData="M34.59,72.35 C45.46,63.7 57.59,50.73 70.24,38.81" />
+        android:pathData="M32,78 C45,67 59,53 76,42" />
     <path
         android:fillColor="#F58220"
-        android:pathData="M69.08,31.32 L79.31,33.43 L73.41,43.66 Z" />
+        android:pathData="M82,34 L71,33 L77,44.5 Z" />
 
     <!-- Colis orange, bandes bleu nuit -->
     <path
         android:fillColor="#F58220"
-        android:pathData="M60.43,61.59 L70.98,61.59 L70.98,71.3 L60.43,71.3 Z" />
+        android:pathData="M62.5,66.5 L76,66.5 L76,78.5 L62.5,78.5 Z" />
     <path
         android:fillColor="#091F52"
-        android:pathData="M65.18,61.59 L66.23,61.59 L66.23,71.3 L65.18,71.3 Z" />
+        android:pathData="M68.6,66.5 L70,66.5 L70,78.5 L68.6,78.5 Z" />
     <path
         android:fillColor="#091F52"
-        android:pathData="M60.43,65.81 L70.98,65.81 L70.98,66.87 L60.43,66.87 Z" />
+        android:pathData="M62.5,71.6 L76,71.6 L76,73 L62.5,73 Z" />
+
+    <!-- Pastille PARTNER doree -->
+    <path
+        android:fillColor="#D9A21C"
+        android:pathData="M43.25,79.5 H64.25 Q68.5,79.5 68.5,83.75 Q68.5,88 64.25,88 H43.25 Q39,88 39,83.75 Q39,79.5 43.25,79.5 Z" />
+    <path
+        android:strokeColor="#091F52"
+        android:strokeWidth="1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M42,87.2 L42,81.9 L43.7,81.9 L43.7,84.5 L42,84.5 M45.57,87.2 L45.57,81.9 L47.27,81.9 L47.27,87.2 M45.57,84.6 L47.27,84.6 M49.14,87.2 L49.14,81.9 L50.84,81.9 L50.84,84.5 L49.14,84.5 M50.24,84.5 L51.34,87.2 M52.31,81.9 L54.81,81.9 M53.56,81.9 L53.56,87.2 M56.28,87.2 L56.28,81.9 L57.98,87.2 L57.98,81.9 M61.55,81.9 L59.85,81.9 L59.85,87.2 L61.55,87.2 M59.85,84.55 L61.25,84.55 M63.42,87.2 L63.42,81.9 L65.12,81.9 L65.12,84.5 L63.42,84.5 M64.52,84.5 L65.62,87.2" />
 </vector>
