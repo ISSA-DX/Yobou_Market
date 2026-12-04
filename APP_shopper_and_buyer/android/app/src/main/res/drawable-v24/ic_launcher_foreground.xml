@@ -6,138 +6,46 @@
     android:viewportHeight="108">
 
     <!--
-      Yobou Market logo — adaptive-icon foreground (identite M1, validee 2026-12-04).
-      Symbole simplifie en traits or #D9A21C sur fond transparent :
-        Y aux bras en pics = toit d'un etal de marche ("Yobou" = marche en songhai)
-        Panier tresse reconnaissable dans la fourche du Y, losange d'or = produit
-        Sourire-fleche a la Amazon = client heureux + fleche du n°1 (leader)
-        Colis sur la route + point de localisation = livraison / logistique
-      Le pied du Y est ressoude en un seul trait (le defaut M1 : pied detache).
+      Yobou Express — adaptive-icon foreground (identite principale, remplace M1, 2026-12-04).
+      Symbole simplifie tire du logo Yobou Express (source JPEG : Y bleu, fleche
+      orange ascendante, panier, camion, colis ; tagline "E-commerce, Logistics,
+      Transport"). Le Y bleu etant illisible sur bleu nuit, le symbole est pose
+      sur une carte blanche, comme sur les icones PNG du pack.
+      Version simplifiee (comme la favicon SVG) : Y + fleche orange + colis.
+      Le panier et le camion du logo source, illisibles en petit, sont omis ici.
       Toute la geometrie tient dans la zone de securite 66dp (21..87).
-      Le point de localisation est volontairement petit (reequilibrage M3).
+      Bleu du Y : #1E63A6 (valeur pleine representative du degrade du JPEG).
+      Orange : #F58220. Fond : #091F52 (ic_launcher_background).
     -->
 
-    <!-- Y — bras en pics (la jonction est masquee derriere le panier) -->
+    <!-- Carte blanche arrondie -->
     <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M23,14 L45,46" />
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M85,14 L63,46" />
-    <!-- Y — pied, un seul trait -->
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M54,61 L54,84" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M35,21 H73 Q87,21 87,35 V73 Q87,87 73,87 H35 Q21,87 21,73 V35 Q21,21 35,21 Z" />
 
-    <!-- Panier — anse en demi-cercle -->
+    <!-- Y bleu -->
     <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:pathData="M43,44 A11,11 0,0 1,65 44" />
-    <!-- Panier — bord ouvert + corps evase -->
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M38,46 L70,46" />
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M38,46 L42.5,59 Q54,61.5 65.5,59 L70,46" />
-    <!-- Panier — tressage (3 traits) -->
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:pathData="M41,50.5 L67,50.5" />
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:pathData="M42.5,54 L50,54" />
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:pathData="M58,54 L65.5,54" />
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:pathData="M44,57.5 L64,57.5" />
-    <!-- Produit dans le panier — losange d'or plein -->
-    <path
-        android:fillColor="#D9A21C"
-        android:pathData="M54,49.5 L56.5,52 L54,54.5 L51.5,52 Z" />
+        android:fillColor="#1E63A6"
+        android:pathData="M37.76,33.43 L46.93,33.43 L54,47.46 L61.07,33.43 L70.24,33.43 L57.16,55.05 L57.16,74.46 L50.84,74.46 L50.84,55.05 Z" />
 
-    <!-- Sourire-fleche — route de livraison -->
+    <!-- Fleche orange ascendante -->
     <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="2.4"
+        android:strokeColor="#F58220"
+        android:strokeWidth="3.8"
         android:strokeLineCap="round"
-        android:pathData="M22,76 Q54,90 86,68" />
+        android:pathData="M34.59,72.35 C45.46,63.7 57.59,50.73 70.24,38.81" />
     <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:pathData="M86,68 L79.5,69" />
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:pathData="M86,68 L84,74.5" />
+        android:fillColor="#F58220"
+        android:pathData="M69.08,31.32 L79.31,33.43 L73.41,43.66 Z" />
 
-    <!-- Colis sur la route -->
+    <!-- Colis orange, bandes bleu nuit -->
     <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M62,70 L79,70 L79,85 L62,85 Z" />
+        android:fillColor="#F58220"
+        android:pathData="M60.43,61.59 L70.98,61.59 L70.98,71.3 L60.43,71.3 Z" />
     <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:pathData="M70.5,70 L70.5,85" />
+        android:fillColor="#091F52"
+        android:pathData="M65.18,61.59 L66.23,61.59 L66.23,71.3 L65.18,71.3 Z" />
     <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:pathData="M62,74.5 L79,74.5" />
-    <!-- Traits de vitesse -->
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:pathData="M50,76 L58,76" />
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:pathData="M50,80 L56,80" />
-    <!-- Point de localisation (arrivee) -->
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:pathData="M87,57.5 a2.4,2.4 0,1 1,-0.01 0" />
-    <path
-        android:strokeColor="#D9A21C"
-        android:strokeWidth="1.8"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M85,59.5 L87,64.5 L89,59.5" />
+        android:fillColor="#091F52"
+        android:pathData="M60.43,65.81 L70.98,65.81 L70.98,66.87 L60.43,66.87 Z" />
 </vector>
