@@ -9,7 +9,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from './Icon';
-import yobouMark from '../assets/yobou-logo-m1-icon-96.png';
+import yobouMark from '../assets/yobou-logo-express-mark.svg';
 import CameraSearchButton from './CameraSearchButton';
 import { useStore } from '../store';
 import { useApi } from '../useApi.jsx';

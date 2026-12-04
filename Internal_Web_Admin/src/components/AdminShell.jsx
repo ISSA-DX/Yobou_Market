@@ -5,7 +5,7 @@ import { api } from '../api';
 import { useNotifications } from '../lib/useNotifications';
 import { useNotificationStream } from '../lib/useSse';
 import Icon from './Icon';
-import yobouMark from '../assets/yobou-logo-m1-icon-96.png';
+import yobouMark from '../assets/yobou-logo-express-mark.svg';
 
 // PendingBadges — counts for the sidebar (Changes / Refunds).
 //
