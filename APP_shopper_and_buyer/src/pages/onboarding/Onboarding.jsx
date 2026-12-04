@@ -1,33 +1,45 @@
 import { useEffect, useState } from 'react';
+
 import { useNavigate } from 'react-router-dom';
+
 import { useStore } from '../../store';
+
 import Icon from '../../components/Icon';
 
+
 const SLIDES = [
+
   {
     title: 'Shop everything',
     body: 'From electronics to fashion — discover thousands of sellers in one place.',
     bg: 'from-primary to-primary-container',
     icon: 'shopping_bag',
   },
+
   {
     title: 'Trusted sellers',
-    body: 'Every vendor is verified. Pay safely with cards, PayPal, or cash on delivery.',
+    body: 'Every vendor is verified. Pay safely with cards or cash on delivery.',
     bg: 'from-tertiary to-tertiary-container',
     icon: 'verified_user',
   },
+
   {
     title: 'Fast delivery',
     body: 'Track every order in real time, from the warehouse to your doorstep.',
     bg: 'from-secondary to-yellow-400',
     icon: 'local_shipping',
   },
+
 ];
 
 export default function Onboarding() {
+
   const [i, setI] = useState(0);
+
   const navigate = useNavigate();
+
   const user = useStore((s) => s.user);
+
   const slide = SLIDES[i];
 
   useEffect(() => {
@@ -41,6 +53,7 @@ export default function Onboarding() {
 
   return (
     <div className={`min-h-screen bg-gradient-to-br ${slide.bg} text-white flex flex-col`}>
+
       <div className="flex items-center justify-between p-4">
         <div className="w-9 h-9 rounded-md bg-white/20 backdrop-blur flex items-center justify-center font-black">Y</div>
         <button type="button" onClick={() => navigate(user ? '/home' : '/login', { replace: true })} className="text-sm font-semibold">Skip</button>
@@ -48,13 +61,16 @@ export default function Onboarding() {
 
       {/* Keyed by slide so each slide replays its entrance animations. */}
       <div key={i} className="flex-1 flex flex-col items-center justify-center text-center px-8">
+
         <div className="reveal reveal-pop mb-10">
           <div className="anim-float w-44 h-44 rounded-full bg-white/15 backdrop-blur flex items-center justify-center">
             <Icon name={slide.icon} className="text-[88px]" fill />
           </div>
         </div>
+
         {/* text-white: the global h1 brand-blue would vanish on the gradient. */}
         <h1 className="reveal reveal-blur text-headline-lg font-bold text-white" style={{ '--reveal-delay': '120ms' }}>{slide.title}</h1>
+
         <p className="reveal reveal-fade-up mt-3 max-w-xs text-white/90" style={{ '--reveal-delay': '220ms' }}>{slide.body}</p>
 
         {/* Floating trust badges */}
@@ -66,9 +82,11 @@ export default function Onboarding() {
             </div>
           ))}
         </div>
+
       </div>
 
       <div className="p-6">
+
         <div className="flex items-center justify-center gap-1.5 mb-6">
           {SLIDES.map((_, idx) => (
             <div
@@ -77,10 +95,15 @@ export default function Onboarding() {
             />
           ))}
         </div>
+
         <button type="button" onClick={next} className="w-full bg-white text-primary font-bold py-3 rounded-full hover:bg-white/90 transition">
           {i === SLIDES.length - 1 ? 'Get started' : 'Next'}
         </button>
+
       </div>
+
     </div>
+
   );
+
 }
