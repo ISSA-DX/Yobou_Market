@@ -3,7 +3,7 @@
   "short_name": "Yobou",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f5f7ff",
+  "background_color": "#091F52",
   "theme_color": "#091F52",
   "orientation": "portrait-primary",
   "icons": [
