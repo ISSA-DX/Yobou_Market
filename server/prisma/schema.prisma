@@ -394,6 +394,11 @@ model Order {
   couponCode    String?
   redemption    CouponRedemption?
 
+  // Client-supplied idempotency key for order creation (stage-2).
+  // A retried POST /api/orders with the same key returns the original
+  // order instead of creating a duplicate. Scoped per user.
+  idempotencyKey String?
+
   items     OrderItem[]
   timeline  TimelineEvent[]
   refunds   Refund[]
@@ -401,6 +406,10 @@ model Order {
   mobileMoneyTxns MobileMoneyTxn[]
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }
 
 // Last-mile delivery job handled by a Yobou courier (User.role=DRIVER).
