@@ -187,6 +187,25 @@ router.post('/', async (req, res, next) => {
   try {
     const data = orderCreate.parse(req.body);
 
+    // Idempotency (stage-2): flaky-network retries must not duplicate
+    // COD orders. Client sends a UUID per checkout attempt in the
+    // Idempotency-Key header and reuses it on retry.
+    const rawKey = req.get('Idempotency-Key');
+    const idempotencyKey =
+      typeof rawKey === 'string' && /^[A-Za-z0-9-]{8,128}$/.test(rawKey.trim())
+        ? rawKey.trim()
+        : null;
+
+    if (idempotencyKey) {
+      const existing = await prisma.order.findFirst({
+        where: { userId: req.user.id, idempotencyKey },
+        include: { items: { include: { product: true } }, timeline: true, address: true },
+      });
+      if (existing) {
+        return res.status(200).json({ order: parseOrder(existing), idempotentReplay: true });
+      }
+    }
+
     // Address must exist and belong to the current user.
     const address = await prisma.address.findFirst({
       where: { id: data.addressId, userId: req.user.id },
@@ -267,13 +286,45 @@ router.post('/', async (req, res, next) => {
     const isPendingMobileMoney = data.paymentMethod === 'MOBILE_MONEY' && result.status === 'PENDING';
     const initialStatus = (data.paymentMethod === 'COD' || isPendingMobileMoney) ? 'PLACED' : 'PAID';
 
-    const order = await prisma.$transaction(async (tx) => {
-      // Decrement stock for successful orders.
+    let order;
+    try {
+      order = await prisma.$transaction(async (tx) => {
+      // Oversell-proof decrement (stage-2): conditional update inside
+      // the transaction. Two buyers racing for the last unit cannot
+      // both succeed; the loser rolls back with INSUFFICIENT_STOCK.
+      // Aggregated per product/variant: the same product can appear on
+      // several cart rows via different variants.
+      const byProduct = new Map();
+      const byVariant = new Map();
       for (const item of items) {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { decrement: item.quantity } },
+        byProduct.set(item.productId, (byProduct.get(item.productId) || 0) + item.quantity);
+        if (item.variantId) {
+          byVariant.set(item.variantId, (byVariant.get(item.variantId) || 0) + item.quantity);
+        }
+      }
+      for (const [productId, qty] of byProduct) {
+        const { count } = await tx.product.updateMany({
+          where: { id: productId, stock: { gte: qty } },
+          data: { stock: { decrement: qty } },
         });
+        if (count !== 1) {
+          const e = new Error('INSUFFICIENT_STOCK');
+          e.code = 'INSUFFICIENT_STOCK';
+          e.productId = productId;
+          throw e;
+        }
+      }
+      for (const [variantId, qty] of byVariant) {
+        const { count } = await tx.productVariant.updateMany({
+          where: { id: variantId, stock: { gte: qty } },
+          data: { stock: { decrement: qty } },
+        });
+        if (count !== 1) {
+          const e = new Error('INSUFFICIENT_STOCK');
+          e.code = 'INSUFFICIENT_STOCK';
+          e.variantId = variantId;
+          throw e;
+        }
       }
 
       const created = await tx.order.create({
@@ -287,6 +338,7 @@ router.post('/', async (req, res, next) => {
           totalCents,
           paymentMethod: data.paymentMethod,
           paymentTxnId: result.txnId,
+          idempotencyKey,
           status: initialStatus,
           snapshotName: address.recipientName || req.user.name,
           snapshotLine1: address.line1,
@@ -296,6 +348,7 @@ router.post('/', async (req, res, next) => {
           items: {
             create: items.map((i) => ({
               productId: i.productId,
+              variantId: i.variantId || null,
               quantity: i.quantity,
               priceCents: i.product.priceCents,
             })),
@@ -344,7 +397,22 @@ router.post('/', async (req, res, next) => {
       }
 
       return created;
-    });
+      });
+    } catch (err) {
+      // Concurrent same-key race: both requests passed the pre-check;
+      // the unique constraint failed one transaction. Return the
+      // winner's order instead of an error.
+      if (idempotencyKey && err && err.code === 'P2002') {
+        const existing = await prisma.order.findFirst({
+          where: { userId: req.user.id, idempotencyKey },
+          include: { items: { include: { product: true } }, timeline: true, address: true },
+        });
+        if (existing) {
+          return res.status(200).json({ order: parseOrder(existing), idempotentReplay: true });
+        }
+      }
+      throw err;
+    }
 
     // Email receipt (guest accounts are skipped by the mailer).
     sendMail({
@@ -372,6 +440,13 @@ router.post('/', async (req, res, next) => {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     // Last use of a code claimed by someone else between preview and commit.
     if (err instanceof CouponError) return res.status(400).json({ error: err.code });
+    if (err && err.code === 'INSUFFICIENT_STOCK') {
+      return res.status(409).json({
+        error: 'INSUFFICIENT_STOCK',
+        productId: err.productId,
+        variantId: err.variantId,
+      });
+    }
     next(err);
   }
 });
@@ -499,11 +574,12 @@ router.patch('/:id/status', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
 });
 
 // ---------------------------------------------------------------------------
-// Admin-only cancel — restores stock by default, requires reason.
+// Cancel — admin (any non-terminal order, reason required) or the
+// customer who owns the order (until it ships / is courier-managed).
+// Restores stock by default and releases the coupon.
 // ---------------------------------------------------------------------------
-router.post('/:id/cancel', requireAuth, requireRole('ADMIN'), async (req, res, next) => {
+router.post('/:id/cancel', requireAuth, async (req, res, next) => {
   try {
-    const data = orderCancel.parse(req.body);
     const order = await prisma.order.findUnique({
       where: { id: req.params.id },
       include: { items: true },
@@ -513,6 +589,31 @@ router.post('/:id/cancel', requireAuth, requireRole('ADMIN'), async (req, res, n
       return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
     }
 
+    const isAdmin = req.user.role === 'ADMIN';
+    const isOwner = order.userId === req.user.id;
+    if (!isAdmin && !isOwner) return res.status(403).json({ error: 'FORBIDDEN' });
+
+    // Customers may cancel their own order until it ships / is picked
+    // up by a courier. After that, refusal-at-door and admin handling
+    // are the paths (COD returns flow is a separate, later item).
+    if (!isAdmin) {
+      const cancellable = ['PLACED', 'PAID', 'PROCESSING'];
+      if (!cancellable.includes(order.status) || (await courierManaged(order.id))) {
+        return res.status(409).json({ error: 'ORDER_NOT_CANCELLABLE', currentStatus: order.status });
+      }
+    }
+
+    // Admin keeps the validated body (reason required). For customers,
+    // reason is optional and stock is always restored.
+    const data = isAdmin
+      ? orderCancel.parse(req.body)
+      : {
+          reason: typeof req.body?.reason === 'string' && req.body.reason.trim()
+            ? req.body.reason.trim().slice(0, 500)
+            : 'CUSTOMER_CANCELLED',
+          restoreStock: true,
+        };
+
     const updated = await prisma.$transaction(async (tx) => {
       if (data.restoreStock) {
         for (const item of order.items) {
@@ -520,6 +621,12 @@ router.post('/:id/cancel', requireAuth, requireRole('ADMIN'), async (req, res, n
             where: { id: item.productId },
             data: { stock: { increment: item.quantity } },
           });
+          if (item.variantId) {
+            await tx.productVariant.update({
+              where: { id: item.variantId },
+              data: { stock: { increment: item.quantity } },
+            }).catch(() => {}); // variant may have been deleted since
+          }
         }
       }
       await releaseCoupon(tx, order.id);
@@ -533,7 +640,7 @@ router.post('/:id/cancel', requireAuth, requireRole('ADMIN'), async (req, res, n
             create: {
               status: 'CANCELLED',
               actorId: req.user.id,
-              actorRole: 'ADMIN',
+              actorRole: isAdmin ? 'ADMIN' : 'CUSTOMER',
               note: data.reason,
             },
           },
@@ -553,12 +660,14 @@ router.post('/:id/cancel', requireAuth, requireRole('ADMIN'), async (req, res, n
       return orderUpdate;
     });
 
-    await audit(req.user.id, {
-      action: 'order.cancel',
-      entityType: 'order',
-      entityId: updated.id,
-      meta: { reason: data.reason, restoreStock: data.restoreStock },
-    });
+    if (isAdmin) {
+      await audit(req.user.id, {
+        action: 'order.cancel',
+        entityType: 'order',
+        entityId: updated.id,
+        meta: { reason: data.reason, restoreStock: data.restoreStock },
+      });
+    }
 
     res.json({ order: parseOrder(updated) });
   } catch (err) {

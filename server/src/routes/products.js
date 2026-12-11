@@ -1,7 +1,5 @@
 const express = require('express');
 const path = require('path');
-const crypto = require('crypto');
-const multer = require('multer');
 const { z } = require('zod');
 const { prisma } = require('../prisma');
 const { productUpsert, productUpsertPartial, productListQuery } = require('../lib/validators');
@@ -10,11 +8,11 @@ const { audit, notifyProductChange, notifyAdminsProductChangeSubmitted } = requi
 const categoriesRouter = require('./categories');
 const { FLAG_KEYS, normalizeExtraCategories, applyExtraCategories, inCategoryWhere, pinsToWire } = require('../lib/placement');
 const { liveCampaignWhere, serializeCampaign, storesInCategory, resolveCollection, serializeCollection } = require('../lib/merch');
+const { uploadImageMemory, processProductImage, InvalidImageError } = require('../lib/imageUpload');
 
 const router = express.Router();
 
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
-const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB || 5);
 
 function parseImageUrls(product) {
   if (!product || typeof product.imageUrls !== 'string') return product;
@@ -160,31 +158,32 @@ function absoluteUploadUrl(req, filename) {
   return `${proto}://${host}/uploads/${filename}`;
 }
 
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
-    filename: (_req, file, cb) => {
-      const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
-      const name = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`;
-      cb(null, name);
-    },
-  }),
-  limits: { fileSize: MAX_UPLOAD_MB * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) return cb(null, true);
-    cb(new Error('Only image files are allowed'));
-  },
-});
 
 // Image upload for product media (admin + approved vendors).
-router.post('/upload', requireAuth, requireAdminOrApprovedVendor, upload.single('image'), (req, res, next) => {
-  try {
-    if (!req.file) return res.status(400).json({ error: 'NO_FILE' });
-    // Absolute URL — see absoluteUploadUrl. Required so the deployed
-    // GitHub-Pages admin can render the thumbnail without same-origin
-    // collision with the API.
-    res.json({ url: absoluteUploadUrl(req, req.file.filename) });
-  } catch (err) { next(err); }
+// Hardened: type decided by magic bytes, image re-encoded to WebP,
+// random server-side filename. SVG / script-bearing files are rejected
+// before anything is written to disk. See lib/imageUpload.js.
+router.post('/upload', requireAuth, requireAdminOrApprovedVendor, (req, res, next) => {
+  uploadImageMemory(req, res, async (err) => {
+    try {
+      if (err) {
+        if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'FILE_TOO_LARGE' });
+        return res.status(400).json({ error: 'INVALID_IMAGE' });
+      }
+      if (!req.file) return res.status(400).json({ error: 'NO_FILE' });
+      const { filename, thumbFilename } = await processProductImage(req.file.buffer, UPLOAD_DIR);
+      // Absolute URL — see absoluteUploadUrl. Required so the deployed
+      // GitHub-Pages admin can render the thumbnail without same-origin
+      // collision with the API.
+      res.json({
+        url: absoluteUploadUrl(req, filename),
+        thumbUrl: absoluteUploadUrl(req, thumbFilename),
+      });
+    } catch (e) {
+      if (e instanceof InvalidImageError) return res.status(400).json({ error: 'INVALID_IMAGE' });
+      next(e);
+    }
+  });
 });
 
 // Map the `sort` query value to a Prisma orderBy spec. Single-key
