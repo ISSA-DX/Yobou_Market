@@ -48,12 +48,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-          cache-dependency-path: server/package-lock.json
+          # No npm cache: server/package-lock.json is not committed,
+          # and setup-node fails hard on an unresolved cache path.
       - name: Install dependencies
-        run: npm ci
+        # npm install, not npm ci: no committed lockfile yet.
+        run: npm install --no-audit --no-fund
       - name: Generate Prisma client
         run: npx prisma generate
+      - name: Prepare test database
+        run: npx prisma db push --skip-generate
       - name: Dependency audit (report only, do not fail the build yet)
         run: npm audit --audit-level=high || true
       - name: Run server tests
