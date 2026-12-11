@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useStore } from './store';
+import { registerPushDevice } from './lib/registerPushDevice'; // stage-3b wiring
 
 import PartnerShell from './components/PartnerShell';
 import Spinner from './components/Spinner';
@@ -50,7 +51,18 @@ function RouteFallback() {
 
 function Boot() {
   const boot = useStore((s) => s.boot);
+  const bootDone = useStore((s) => s.bootDone);
+  const user = useStore((s) => s.user);
+  const pushChecked = useRef(false);
   useEffect(() => { boot(); }, [boot]);
+  // stage-3b wiring: boot-with-session push registration (plugin-absent-
+  // safe no-op on web). Once only, for a session restored at boot;
+  // fresh logins register in Login.jsx instead.
+  useEffect(() => {
+    if (!bootDone || pushChecked.current) return;
+    pushChecked.current = true;
+    if (user) registerPushDevice('partner').catch(() => {});
+  }, [bootDone, user]);
   return null;
 }
 

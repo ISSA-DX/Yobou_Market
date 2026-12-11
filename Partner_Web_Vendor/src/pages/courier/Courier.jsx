@@ -12,6 +12,7 @@ import { useApi, RetryError } from '../../useApi.jsx';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import StatusBadge from '../../components/StatusBadge';
+import DispatchInbox from '../../components/DispatchInbox'; // stage-3b wiring
 import TrackingMap, { ago } from '../../components/TrackingMap';
 import { toast } from '../../lib/toast';
 import { formatPrice } from '../../lib/format';
@@ -114,6 +115,8 @@ export default function Courier() {
       </header>
 
       <main className="max-w-2xl mx-auto px-4 py-4 space-y-4">
+        {/* stage-3b wiring: assigned courier requests (accept/decline) */}
+        <DispatchInbox />
         <section className="card p-4 space-y-3">
           <div className="flex items-center gap-3">
             <span className={`w-3 h-3 rounded-full ${onDuty ? (gpsError ? 'bg-error' : 'bg-tertiary animate-pulse') : 'bg-outline-variant'}`} />

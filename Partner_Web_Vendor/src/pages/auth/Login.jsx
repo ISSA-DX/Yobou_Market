@@ -3,6 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useStore } from '../../store';
 import Icon from '../../components/Icon';
 import { t as translate } from '../../i18n/core';
+import { registerPushDevice } from '../../lib/registerPushDevice'; // stage-3b wiring
 
 export default function Login() {
   const navigate = useNavigate();
@@ -21,6 +22,7 @@ export default function Login() {
       const user = await login(email, password);
       // Yobou couriers share this app and land on their delivery list.
       if (user.role === 'DRIVER') {
+        registerPushDevice('partner').catch(() => {}); // stage-3b wiring
         navigate('/courier', { replace: true });
         return;
       }
@@ -32,6 +34,7 @@ export default function Login() {
         return;
       }
       if (user.vendor?.status === 'PENDING') {
+        registerPushDevice('partner').catch(() => {}); // stage-3b wiring
         navigate('/onboarding-pending', { replace: true });
         return;
       }
@@ -40,6 +43,7 @@ export default function Login() {
         setErr(translate("Your vendor account is not active. Contact the Yobou team for help."));
         return;
       }
+      registerPushDevice('partner').catch(() => {}); // stage-3b wiring
       const from = location.state?.from?.pathname;
       navigate(from && from !== '/login' ? from : '/dashboard', { replace: true });
     } catch (e) {

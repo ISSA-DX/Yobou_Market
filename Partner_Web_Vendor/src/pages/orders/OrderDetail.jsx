@@ -5,6 +5,7 @@ import { api } from '../../api';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import LiveTracking from '../../components/LiveTracking';
+import RequestCourierButton from '../../components/RequestCourierButton'; // stage-3b wiring
 import { useApi, RetryError } from '../../useApi.jsx';
 import { useStore } from '../../store';
 import { formatPrice } from '../../lib/format';
@@ -199,6 +200,10 @@ export default function OrderDetail() {
           {/* Actions */}
           <div className="card p-5 space-y-3">
             <h2 className="font-bold">{translate("Actions")}</h2>
+            {/* stage-3b wiring: vendor requests a Yobou courier */}
+            {!courier && (
+              <RequestCourierButton orderId={order.id} orderStatus={order.status} onRequested={refetch} />
+            )}
             {canShip && (
               <button onClick={() => setShipModal(true)} className="btn-primary w-full">
                 <Icon name="local_shipping" /> {translate("Mark as shipped")} </button>

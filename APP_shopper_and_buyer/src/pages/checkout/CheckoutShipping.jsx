@@ -17,6 +17,8 @@ export default function CheckoutShipping() {
   const addresses = data?.addresses || [];
   const [form, setForm] = useState({
     recipientName: '', street: '', city: '', state: '', postal: '', isDefault: true,
+    // stage-3b wiring: Malian delivery context (quartier / repère / téléphone)
+    neighborhood: '', landmark: '', phone: '',
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -47,6 +49,9 @@ export default function CheckoutShipping() {
       city: f.city || def.city,
       state: f.state || def.state,
       postal: f.postal || def.postal,
+      neighborhood: f.neighborhood || def.neighborhood || '',
+      landmark: f.landmark || def.landmark || '',
+      phone: f.phone || def.phone || '',
       isDefault: f.isDefault,
     }));
   }, [addresses.length]);
@@ -64,7 +69,12 @@ export default function CheckoutShipping() {
         line1: form.street,
         city: form.city,
         state: form.state,
-        postal: form.postal,
+        // stage-3b wiring: postal optional in Mali; omit empties so
+        // the server stores nulls, not blank strings.
+        ...(form.postal.trim() ? { postal: form.postal.trim() } : {}),
+        ...(form.neighborhood.trim() ? { neighborhood: form.neighborhood.trim() } : {}),
+        ...(form.landmark.trim() ? { landmark: form.landmark.trim() } : {}),
+        ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
         isDefault: form.isDefault,
       };
       const { address } = await api('/api/addresses', { method: 'POST', body });
@@ -160,7 +170,10 @@ export default function CheckoutShipping() {
                 street: a.line1,
                 city: a.city,
                 state: a.state,
-                postal: a.postal,
+                postal: a.postal || '',
+                neighborhood: a.neighborhood || '',
+                landmark: a.landmark || '',
+                phone: a.phone || '',
                 isDefault: a.isDefault,
               })}
               className="w-full card p-4 text-left flex items-start gap-3 hover:border-primary/40"
@@ -168,7 +181,12 @@ export default function CheckoutShipping() {
               <Icon name="home" className="text-primary" />
               <div className="flex-1">
                 <div className="font-semibold">{a.recipientName || a.line1}</div>
-                <div className="text-label-md text-on-surface-variant">{a.line1}, {a.city}, {a.state} {a.postal}</div>
+                <div className="text-label-md text-on-surface-variant">{a.line1}, {a.city}, {a.state} {a.postal || ''}</div>
+                {(a.neighborhood || a.landmark || a.phone) && (
+                  <div className="text-label-md text-on-surface-variant">
+                    {[a.neighborhood, a.landmark, a.phone].filter(Boolean).join(' · ')}
+                  </div>
+                )}
               </div>
             </button>
           ))}
@@ -185,6 +203,22 @@ export default function CheckoutShipping() {
           <label className="text-label-md text-on-surface-variant">{translate("Street address")}</label>
           <input className="input mt-1" required value={form.street} onChange={(e) => update('street', e.target.value)} placeholder={translate("123 Main St, Apt 4B")} />
         </div>
+        {/* stage-3b wiring: quartier / point de repère / téléphone —
+            how couriers actually find the customer in Mali. */}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-label-md text-on-surface-variant">{translate("Neighborhood (quartier)")}</label>
+            <input className="input mt-1" value={form.neighborhood} onChange={(e) => update('neighborhood', e.target.value)} placeholder={translate("E.g. Hamdallaye, Badalabougou")} autoComplete="address-level3" />
+          </div>
+          <div>
+            <label className="text-label-md text-on-surface-variant">{translate("Phone")}</label>
+            <input className="input mt-1" type="tel" value={form.phone} onChange={(e) => update('phone', e.target.value)} placeholder={translate("E.g. +223 70 00 00 00")} autoComplete="tel" />
+          </div>
+        </div>
+        <div>
+          <label className="text-label-md text-on-surface-variant">{translate("Landmark")}</label>
+          <input className="input mt-1" value={form.landmark} onChange={(e) => update('landmark', e.target.value)} placeholder={translate("E.g. near the pharmacy, opposite the market")} />
+        </div>
         <div className="reveal-stagger stagger-up grid grid-cols-2 gap-3">
           <div>
             <label className="text-label-md text-on-surface-variant">{translate("City")}</label>
@@ -196,8 +230,8 @@ export default function CheckoutShipping() {
           </div>
         </div>
         <div>
-          <label className="text-label-md text-on-surface-variant">{translate("Postal code")}</label>
-          <input className="input mt-1" required value={form.postal} onChange={(e) => update('postal', e.target.value)} />
+          <label className="text-label-md text-on-surface-variant">{translate("Postal code (optional)")}</label>
+          <input className="input mt-1" value={form.postal} onChange={(e) => update('postal', e.target.value)} autoComplete="postal-code" />
         </div>
 
         <label className="flex items-center gap-2 text-sm">

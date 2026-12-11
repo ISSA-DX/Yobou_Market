@@ -4,7 +4,8 @@
 
 /*
   ================================================================
-  YOBOU DESIGN SYSTEM v2 — base + components.
+  YOBOU DESIGN SYSTEM v3 — base + components (stage-3b tokens:
+  logo navy #091F52 / express blue #1E63A6 / orange #F58220).
   This block is IDENTICAL in APP_shopper_and_buyer, Partner_Web_Vendor
   and Internal_Web_Admin (src/styles/index.css). Edit all three together.
   Tokens: tailwind.config.js (also identical). Dark-mode overrides live
@@ -24,8 +25,8 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
-  ::selection { background: rgba(0, 71, 241, 0.16); }
-  :focus-visible { outline: 2px solid rgba(0, 71, 241, 0.55); outline-offset: 2px; }
+  ::selection { background: rgba(30, 99, 166, 0.18); }
+  :focus-visible { outline: 2px solid rgba(30, 99, 166, 0.65); outline-offset: 2px; }
   .material-symbols-outlined {
     font-family: 'Material Symbols Outlined';
     font-weight: normal;
@@ -45,7 +46,7 @@
 @layer components {
   /* Buttons — one shape, four intents, three sizes. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md font-semibold text-sm
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-touch rounded-md font-semibold text-sm
            transition duration-150 ease-out select-none whitespace-nowrap
            disabled:cursor-not-allowed disabled:shadow-none;
   }
@@ -57,19 +58,25 @@
     @apply btn bg-white text-on-surface border border-outline-variant shadow-card
            hover:bg-surface-low hover:border-outline active:scale-[0.98];
   }
+  /* Orange action CTA (logo arrow colour): dark text on orange
+     is 6.7:1; never white text on orange (2.6:1). */
+  .btn-action {
+    @apply btn bg-secondary text-on-secondary shadow-card
+           hover:brightness-105 hover:-translate-y-px active:translate-y-0 active:scale-[0.98];
+  }
   .btn-ghost {
     @apply btn bg-transparent text-primary hover:bg-primary/5;
   }
   .btn-danger {
     @apply btn bg-error text-white shadow-card hover:brightness-110 active:scale-[0.98];
   }
-  .btn-sm { @apply px-3 py-1.5 text-label-md rounded-sm; }
+  .btn-sm { @apply px-3 py-1.5 min-h-[36px] text-label-md rounded-sm; }
   .btn-lg { @apply px-6 py-3.5 text-body-lg rounded-lg; }
-  .btn-icon { @apply btn p-2 rounded-full; }
+  .btn-icon { @apply btn p-2 min-h-touch min-w-touch rounded-full; }
 
   /* Form controls */
   .input {
-    @apply w-full px-3.5 py-3 rounded-md bg-white border border-outline-variant text-on-surface
+    @apply w-full px-3.5 py-3 min-h-[48px] rounded-md bg-white border border-outline-variant text-on-surface
            placeholder:text-on-surface-variant/60 shadow-[0_1px_2px_rgba(16,24,40,0.04)]
            hover:border-outline/70 focus:border-primary focus:ring-4 focus:ring-primary/10 focus:outline-none
            transition disabled:bg-surface-low disabled:text-on-surface-variant;
@@ -78,7 +85,7 @@
 
   /* Surfaces */
   .input-pill {
-    @apply w-full pl-10 pr-4 h-10 rounded-full bg-surface-low border border-outline-variant/40
+    @apply w-full pl-10 pr-4 h-11 min-h-touch rounded-full bg-surface-low border border-outline-variant/40
            focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none transition
            text-sm;
   }
@@ -97,7 +104,7 @@
 
   /* Chips & badges */
   .chip {
-    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-high text-on-surface
+    @apply inline-flex items-center gap-1 px-3 py-1.5 min-h-[36px] rounded-full bg-surface-high text-on-surface
            text-label-md font-semibold;
   }
   .badge { @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-label-sm font-bold uppercase tracking-wide; }
@@ -112,6 +119,8 @@
   .page-subtitle { @apply text-sm text-on-surface-variant mt-1; }
   .section-title { @apply text-headline-md font-bold text-on-surface; }
   .eyebrow { @apply text-label-sm uppercase tracking-[0.08em] text-on-surface-variant; }
+  /* Prices/KPIs: tabular numerals so FCFA amounts align in lists. */
+  .price { @apply font-bold text-primary tabular-nums; }
   .divider { @apply h-px bg-outline-variant/60; }
 }
 
@@ -122,7 +131,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #5b6478;
+  color: #47536b;
   background: #f8f9fc;
   border-bottom: 1px solid #edf0f5;
   white-space: nowrap;
@@ -211,7 +220,7 @@
 
 /*
   Page/section headers (v0.3.22, user request). Light mode: brand
-  primary #0034b9 on the white surface (8.6:1 AAA). Dark mode:
+  primary #0a2e63 on the white surface (13.3:1 AAA). Dark mode:
   see the unified dark theme at the end of this file (headings use the
   light text token there). The notes below are historical:
   pure #000000 — a deliberate stealth / inverted aesthetic, per
@@ -226,7 +235,7 @@
   CategoryDetail.jsx.
 */
 /* v2: page titles (h1) keep the brand blue; section headings use ink for hierarchy. */
-h1 { color: #0034b9; }
+h1 { color: #0a2e63; }
 h2, h3 { color: #0b1220; }
 
 /* Network status banner fade-out animation */
@@ -283,9 +292,9 @@ h2, h3 { color: #0b1220; }
   --yb-text-subtle: #8591A9;  /* captions, icons    5.2:1 on card */
 
   /* Brand and status (lightened for dark backgrounds) */
-  --yb-primary:     #7C9EFF;  /* links, active tab  6.6:1 on card */
-  --yb-primary-bg:  rgba(124, 158, 255, 0.14);
-  --yb-secondary:   #FFD54F;
+  --yb-primary:     #8FB8E8;  /* links, active tab  8.2:1 on card */
+  --yb-primary-bg:  rgba(143, 184, 232, 0.14);
+  --yb-secondary:   #FFB25E;  /* logo orange, lightened for dark: 9.5:1 on card */
   --yb-success:     #4ADE80;
   --yb-warning:     #FCD34D;
   --yb-error:       #FF8A80;
