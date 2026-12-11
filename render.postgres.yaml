@@ -1,0 +1,62 @@
+# Render Blueprint — TEMPLATE Postgres (NS-001, INACTIF)
+#
+# Ce fichier est un MODELE. Render ne lit que `render.yaml` : tant que
+# ce fichier s'appelle `render.postgres.yaml`, RIEN n'est provisionné.
+# Il ne devient actif que si on le renomme en `render.yaml`, APRES
+# vérification sur staging (voir docs/MIGRATION-POSTGRES.md).
+# Ne pas renommer avant d'avoir une sauvegarde de la base SQLite et des
+# uploads, et avant d'avoir testé la bascule sur staging.
+#
+# Différences par rapport à render.yaml (SQLite) :
+#   - base Postgres gérée `yobou-db` (plan free Render)
+#   - DATABASE_URL injectée depuis cette base (plus de file:/tmp/...)
+#   - plus de disque persistant SQLite
+#   - STORAGE_PROVIDER documenté (local par défaut ; passer à
+#     cloudinary/s3 une fois les clés renseignées dans le dashboard)
+#   - SEED_DEMO_ACCOUNTS=0 et ALLOW_LOCAL_ORIGINS=0 en production
+
+databases:
+  - name: yobou-db
+    plan: free
+    databaseName: yobou
+    user: yobou
+
+services:
+  - type: web
+    name: yobou-server
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install && npx prisma generate
+    startCommand: node src/boot.js
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: yobou-db
+          property: connectionString
+      - key: UPLOAD_DIR
+        value: /tmp/yobou-data/uploads
+      - key: NODE_ENV
+        value: production
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: ""
+      - key: ALLOW_LOCAL_ORIGINS
+        value: "0"
+      - key: SEED_DEMO_ACCOUNTS
+        value: "0"
+      - key: STORAGE_PROVIDER
+        value: local
+      # Renseigner dans le dashboard Render quand le fournisseur est choisi :
+      # CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET
+      # ou S3_BUCKET / S3_REGION / S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY
+      # SMS_PROVIDER / TWILIO_* / VONAGE_* : voir server/src/lib/smsNotifications.js
+      - key: HEALTHCHECK_PATH
+        value: /api/health
+      - key: MIGRATIONS_ENABLED
+        value: "0"
+    healthCheckPath: /api/health
+    autoDeploy: true

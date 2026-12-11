@@ -8,6 +8,29 @@ if (!ACCESS_SECRET || !REFRESH_SECRET) {
   throw new Error('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be set in production');
 }
 
+// Les deux secrets doivent faire au moins 32 caractères et être distincts.
+// En production c'est une erreur fatale au démarrage ; en développement un
+// avertissement (les fallbacks dev ci-dessus font 27 et 28 caractères :
+// l'avertissement s'affichera à chaque démarrage en dev tant que de vrais
+// secrets ne sont pas définis dans server/.env — c'est le comportement
+// voulu, voir .env.example).
+const MIN_JWT_SECRET_LENGTH = 32;
+const jwtSecretProblems = [];
+if (ACCESS_SECRET.length < MIN_JWT_SECRET_LENGTH) {
+  jwtSecretProblems.push(`JWT_ACCESS_SECRET must be at least ${MIN_JWT_SECRET_LENGTH} characters (got ${ACCESS_SECRET.length})`);
+}
+if (REFRESH_SECRET.length < MIN_JWT_SECRET_LENGTH) {
+  jwtSecretProblems.push(`JWT_REFRESH_SECRET must be at least ${MIN_JWT_SECRET_LENGTH} characters (got ${REFRESH_SECRET.length})`);
+}
+if (ACCESS_SECRET === REFRESH_SECRET) {
+  jwtSecretProblems.push('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be different');
+}
+if (jwtSecretProblems.length > 0) {
+  const message = `Invalid JWT secret configuration: ${jwtSecretProblems.join('; ')}`;
+  if (isProd) throw new Error(message);
+  console.warn(`[auth] WARNING (development only): ${message} — set long random secrets in server/.env (see .env.example).`);
+}
+
 function signAccess(user) {
   return jwt.sign(
     { sub: user.id, email: user.email, role: user.role },

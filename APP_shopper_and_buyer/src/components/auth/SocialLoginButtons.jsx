@@ -1,17 +1,20 @@
 /**
- * SocialLoginButtons — Unified social login UI (Google, Apple).
- * Eliminates duplication of button styling and layout.
- * 
- * Features:
- * - Consistent 2-column grid
- * - Loading state support
- * - Optional divider
- * - Accessible labels
+ * SocialLoginButtons — Google / Apple sign-in (NOT YET AVAILABLE).
+ *
+ * The OAuth flows are not wired yet, so these buttons are deliberately
+ * DISABLED: they render no link, no onClick and no navigation to any
+ * (fake) sign-in flow. They only signal that Google / Apple sign-in is
+ * coming soon. Do NOT re-enable them until a real OAuth integration
+ * exists behind each provider.
+ *
+ * Same props as before ({ loading, showDivider }) so existing callers
+ * keep working unchanged.
  */
-import { Link } from 'react-router-dom';
 import Icon from '../Icon';
 
 export default function SocialLoginButtons({ loading = false, showDivider = true }) {
+  const disabled = true; // OAuth not wired yet — see header comment.
+
   return (
     <>
       {showDivider && (
@@ -23,25 +26,32 @@ export default function SocialLoginButtons({ loading = false, showDivider = true
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <Link
-          to="/auth/google"
-          className="btn-secondary py-3 disabled:opacity-60 flex items-center justify-center gap-2"
-          onClick={(e) => loading && e.preventDefault()}
-          aria-disabled={loading}
+        <button
+          type="button"
+          disabled={disabled || loading}
+          aria-disabled="true"
+          title="Bientôt disponible"
+          className="btn-secondary py-3 disabled:opacity-60 flex items-center justify-center gap-2 cursor-not-allowed"
         >
           <Icon name="account_circle" className="text-[20px]" />
-          <span className="hidden sm:inline">Google</span>
-        </Link>
-        <Link
-          to="/auth/apple"
-          className="btn-secondary py-3 disabled:opacity-60 flex items-center justify-center gap-2"
-          onClick={(e) => loading && e.preventDefault()}
-          aria-disabled={loading}
+          <span>Google · Bientôt disponible</span>
+        </button>
+        <button
+          type="button"
+          disabled={disabled || loading}
+          aria-disabled="true"
+          title="Bientôt disponible"
+          className="btn-secondary py-3 disabled:opacity-60 flex items-center justify-center gap-2 cursor-not-allowed"
         >
           <Icon name="phone_iphone" className="text-[20px]" />
-          <span className="hidden sm:inline">Apple</span>
-        </Link>
+          <span>Apple · Bientôt disponible</span>
+        </button>
       </div>
+
+      <p className="mt-3 text-center text-label-md text-on-surface-variant">
+        La connexion Google et Apple arrive bientôt. En attendant,
+        connectez-vous avec votre e-mail et votre mot de passe.
+      </p>
     </>
   );
 }
