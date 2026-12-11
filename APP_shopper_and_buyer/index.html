@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/yobou-logo-express-icon-192.png" />
@@ -65,10 +65,11 @@
         letter-spacing: 0.06em;
       }
       /* React tells us it's mounted — hide the splash. */
-      html[data-yobou-booted="true"] #boot-splash { display: none; }
+      html[data-yobou-booted="true"] #boot-splash,
+      html[data-yobou-booted="true"] #boot-error { display: none; }
 
       /*
-        Safety net: if React still hasn't mounted after 12s, swap the splash
+        Safety net: if React still hasn't mounted (watchdog below), swap the splash
         for a visible error state. Better to tell the user "something went
         wrong" than to leave them staring at a brand mark with no signal.
       */
@@ -86,7 +87,20 @@
       html[data-yobou-stuck="true"] #boot-error { display: flex; }
       html[data-yobou-stuck="true"] #boot-splash { display: none; }
       #boot-error h1 { margin: 0 0 8px; font-size: 22px; font-weight: 800; }
-      #boot-error p { margin: 0; max-width: 320px; opacity: 0.85; font-size: 14px; line-height: 1.5; }
+      #boot-error p { margin: 0 0 8px; max-width: 320px; opacity: 0.85; font-size: 14px; line-height: 1.5; }
+      #boot-error button {
+        margin-top: 14px;
+        padding: 10px 22px;
+        border: none;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #091F52;
+        font: inherit;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        pointer-events: auto;
+      }
     </style>
     <script>
       /*
@@ -112,8 +126,10 @@
   </head>
   <body>
     <div id="boot-error" role="alert" aria-live="assertive">
-      <h1>Yobou couldn't start</h1>
-      <p>The app failed to load. Please close and reopen — if the issue persists, reinstall the latest APK.</p>
+      <h1>Yobou n'a pas pu démarrer</h1>
+      <p>L'application n'a pas pu se charger. Vérifiez votre connexion, puis réessayez.</p>
+      <p lang="en">The app failed to load. Check your connection and try again.</p>
+      <button type="button" onclick="location.reload()">Réessayer / Retry</button>
     </div>
     <div id="boot-splash" aria-hidden="true">
       <div class="mark"><img src="/yobou-logo-express-splash.png" alt="Yobou Express" width="96" height="96"></div>
@@ -122,5 +138,28 @@
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      /*
+        Boot watchdog (stage-2). Lives in index.html, not in the bundle
+        it watches, so it still fires if the JS fails to load. Only
+        declares "stuck" while the page is actually visible —
+        requestAnimationFrame/timers in background tabs previously
+        left the error overlay stuck over a working app.
+      */
+      (function () {
+        var DEADLINE = 15000;
+        function check() {
+          if (document.documentElement.getAttribute('data-yobou-booted') === 'true') return;
+          if (document.visibilityState !== 'visible') return; // re-checked on return
+          document.documentElement.setAttribute('data-yobou-stuck', 'true');
+        }
+        window.__yobouBootTimer = setTimeout(check, DEADLINE);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') {
+            setTimeout(check, 3000); // grace period after returning to tab
+          }
+        });
+      })();
+    </script>
   </body>
 </html>

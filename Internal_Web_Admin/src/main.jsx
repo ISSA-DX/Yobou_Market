@@ -20,3 +20,14 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </BrowserRouter>
   </React.StrictMode>
 );
+
+// Signal boot synchronously — rAF does not fire in background tabs,
+// which previously left the error overlay stuck over a working app.
+// The watchdog timer itself lives in index.html (stage-2), so it
+// still fires if this bundle fails to load at all.
+function markBooted() {
+  document.documentElement.setAttribute('data-yobou-booted', 'true');
+  document.documentElement.removeAttribute('data-yobou-stuck');
+  if (window.__yobouBootTimer) clearTimeout(window.__yobouBootTimer);
+}
+markBooted();

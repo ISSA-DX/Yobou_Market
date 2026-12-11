@@ -168,8 +168,19 @@ app.post(
 app.use(express.json({ limit: '2mb' }));
 app.use(cookieParser());
 
-// Static uploads
-app.use('/uploads', express.static(UPLOAD_DIR));
+// Static uploads — user-supplied files, served defensively:
+// nosniff stops MIME confusion, CSP sandbox neutralises any legacy
+// script-bearing file (e.g. an SVG uploaded before hardening),
+// disposition inline keeps <img> working.
+app.use('/uploads', express.static(UPLOAD_DIR, {
+  index: false,
+  setHeaders: (res) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "sandbox");
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  },
+}));
 
 // Static public assets (privacy policy, terms, robots.txt)
 const publicDir = path.resolve(__dirname, '../public');

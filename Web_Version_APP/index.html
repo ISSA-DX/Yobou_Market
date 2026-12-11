@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,15 +9,115 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/favicon-512.png" />
     <link rel="apple-touch-icon" href="/favicon-192.png" />
     <link rel="manifest" href="/web-manifest.json" />
-    <title>Yobou</title>
+    <title>Yobou Market</title>
+    <meta name="description" content="Yobou Market — marketplace premium pour acheter, sourcer et se faire livrer. / Premium marketplace for shopping, sourcing, and delivery." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Yobou Market" />
+    <meta property="og:title" content="Yobou Market" />
+    <meta property="og:description" content="Yobou Market — marketplace premium pour acheter, sourcer et se faire livrer." />
+    <meta property="og:locale" content="fr_FR" />
+    <meta name="twitter:card" content="summary" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block" rel="stylesheet">
+    <style>
+      /* Defensive pre-JS splash + boot error (stage-2, parity with
+         APP_shopper_and_buyer/index.html; this portal re-exports the
+         shopper main.jsx, which signals data-yobou-booted). */
+      html { background: #091F52; }
+      body {
+        margin: 0;
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+        background: #091F52;
+        color: #fff;
+      }
+      #boot-splash {
+        position: fixed; inset: 0;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        z-index: 9999;
+        pointer-events: none;
+      }
+      #boot-splash .mark {
+        width: 96px; height: 96px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 22px;
+        background: #ffffff;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      }
+      #boot-splash img { width: 96px; height: 96px; display: block; border-radius: 22px; }
+      #boot-splash .word { margin-top: 18px; font-weight: 800; font-size: 22px; letter-spacing: 0.02em; }
+      #boot-splash .tag { margin-top: 6px; font-size: 12px; font-weight: 500; opacity: 0.75; letter-spacing: 0.06em; }
+      html[data-yobou-booted="true"] #boot-splash,
+      html[data-yobou-booted="true"] #boot-error { display: none; }
+      #boot-error {
+        display: none;
+        position: fixed; inset: 0;
+        flex-direction: column;
+        align-items: center; justify-content: center;
+        padding: 24px;
+        text-align: center;
+        background: #091F52;
+        color: #fff;
+        z-index: 10000;
+      }
+      html[data-yobou-stuck="true"] #boot-error { display: flex; }
+      html[data-yobou-stuck="true"] #boot-splash { display: none; }
+      #boot-error h1 { margin: 0 0 8px; font-size: 22px; font-weight: 800; }
+      #boot-error p { margin: 0 0 8px; max-width: 320px; opacity: 0.85; font-size: 14px; line-height: 1.5; }
+      #boot-error button {
+        margin-top: 14px;
+        padding: 10px 22px;
+        border: none;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #091F52;
+        font: inherit;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+    </style>
   </head>
   <body>
+    <div id="boot-error" role="alert" aria-live="assertive">
+      <h1>Yobou n'a pas pu démarrer</h1>
+      <p>L'application n'a pas pu se charger. Vérifiez votre connexion, puis réessayez.</p>
+      <p lang="en">The app failed to load. Check your connection and try again.</p>
+      <button type="button" onclick="location.reload()">Réessayer / Retry</button>
+    </div>
+    <div id="boot-splash" aria-hidden="true">
+      <div class="mark"><img src="/favicon-512.png" alt="Yobou Express" width="96" height="96"></div>
+      <div class="word">YOBOU EXPRESS</div>
+      <div class="tag">E-commerce, Logistics, Transport</div>
+    </div>
     <div id="root"></div>
     <!-- main.jsx is resolved through the Vite "src" alias to ../APP_shopper_and_buyer/src/main.jsx -->
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      /*
+        Boot watchdog (stage-2). Lives in index.html, not in the bundle
+        it watches, so it still fires if the JS fails to load. Only
+        declares "stuck" while the page is actually visible —
+        requestAnimationFrame/timers in background tabs previously
+        left the error overlay stuck over a working app.
+      */
+      (function () {
+        var DEADLINE = 15000;
+        function check() {
+          if (document.documentElement.getAttribute('data-yobou-booted') === 'true') return;
+          if (document.visibilityState !== 'visible') return; // re-checked on return
+          document.documentElement.setAttribute('data-yobou-stuck', 'true');
+        }
+        window.__yobouBootTimer = setTimeout(check, DEADLINE);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') {
+            setTimeout(check, 3000); // grace period after returning to tab
+          }
+        });
+      })();
+    </script>
   </body>
 </html>
