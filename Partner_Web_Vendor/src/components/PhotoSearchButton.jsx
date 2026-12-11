@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { apiForm } from '../api';
 import Icon from './Icon';
 import { shrinkPhoto } from '../lib/photo';
+import { t as translate } from '../i18n/core';
 
 function message(e) {
   if (e?.code === 'NETWORK_ERROR') return 'No connection — try again.';
@@ -51,18 +52,16 @@ export default function PhotoSearchButton({ endpoint, onResult }) {
     <div ref={boxRef} className="relative">
       <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={run} />
       <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={run} />
-      <button type="button" onClick={() => setMenu((m) => !m)} disabled={busy} className="btn-secondary py-2 px-3" aria-haspopup="menu" aria-expanded={menu} title="Find products by photo">
+      <button type="button" onClick={() => setMenu((m) => !m)} disabled={busy} className="btn-secondary py-2 px-3" aria-haspopup="menu" aria-expanded={menu} title={translate("Find products by photo")}>
         <Icon name={busy ? 'progress_activity' : 'photo_camera'} className={busy ? 'animate-spin' : ''} />
-        <span className="hidden sm:inline">{busy ? 'Matching…' : 'Photo'}</span>
+        <span className="hidden sm:inline">{busy ? translate("Matching…") : translate("Photo")}</span>
       </button>
       {menu && (
         <div role="menu" className="absolute right-0 top-full mt-1 z-30 w-52 card p-1 shadow-lg">
           <button role="menuitem" type="button" onClick={() => cameraRef.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-surface-low">
-            <Icon name="photo_camera" className="text-[20px]" /> Take a photo
-          </button>
+            <Icon name="photo_camera" className="text-[20px]" /> {translate("Take a photo")} </button>
           <button role="menuitem" type="button" onClick={() => fileRef.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-surface-low">
-            <Icon name="image" className="text-[20px]" /> Upload a photo
-          </button>
+            <Icon name="image" className="text-[20px]" /> {translate("Upload a photo")} </button>
         </div>
       )}
       {err && <div role="alert" className="absolute right-0 top-full mt-1 z-20 w-56 text-label-sm text-error bg-surface card p-2">{err}</div>}
@@ -74,18 +73,17 @@ export default function PhotoSearchButton({ endpoint, onResult }) {
 export function PhotoFilterBanner({ photo, count, onClear }) {
   return (
     <div className="card p-2 pr-3 flex items-center gap-3 border border-primary/30">
-      <img src={photo.previewUrl} alt="Your photo" className="w-12 h-12 rounded-md object-cover bg-surface-low" />
+      <img src={photo.previewUrl} alt={translate("Your photo")} className="w-12 h-12 rounded-md object-cover bg-surface-low" />
       <div className="flex-1 min-w-0 text-sm">
         <div className="font-semibold">
-          {count ? `${count} product${count === 1 ? '' : 's'} match your photo` : 'No products match your photo'}
+          {count ? `${count} product${count === 1 ? '' : 's'} match your photo` : translate("No products match your photo")}
         </div>
         <div className="text-label-md text-on-surface-variant truncate">
-          {photo.detected ? `Looks like: ${photo.detected.label}` : 'Closest matches first'}
+          {photo.detected ? `Looks like: ${photo.detected.label}` : translate("Closest matches first")}
         </div>
       </div>
       <button type="button" onClick={onClear} className="btn-secondary py-1.5 px-3 text-sm">
-        <Icon name="close" className="text-[18px]" /> Clear
-      </button>
+        <Icon name="close" className="text-[18px]" /> {translate("Clear")} </button>
     </div>
   );
 }

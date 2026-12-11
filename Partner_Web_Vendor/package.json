@@ -11,7 +11,8 @@
     "cap:sync": "cap sync",
     "cap:open:android": "cap open android",
     "android:build:aab": "cap sync && cd android && .\\gradlew assembleRelease",
-    "android:build:apk": "cap sync && cd android && .\\gradlew assembleDebug"
+    "android:build:apk": "cap sync && cd android && .\\gradlew assembleDebug",
+    "test:i18n": "node --test src/i18n/i18n.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.1",

@@ -21,6 +21,7 @@ import { parseFeatures } from '../../lib/descriptionParser';
 import { formatPrice } from '../../lib/format';
 import { useStore } from '../../store';
 import ReviewsSection from './ReviewsSection';
+import { t as translate } from '../../i18n/core';
 
 const TABS = [
   { id: 'about', label: 'About this item' },
@@ -58,7 +59,7 @@ export default function ProductDescriptionTabs({ product, onChanged }) {
 
   return (
     <section className="px-4 pt-2 pb-2">
-      <div role="tablist" aria-label="Product details" className="flex border-b border-outline-variant/30 mb-3">
+      <div role="tablist" aria-label={translate("Product details")} className="flex border-b border-outline-variant/30 mb-3">
         {TABS.map((t) => {
           const active = tab === t.id;
           return (
@@ -76,7 +77,7 @@ export default function ProductDescriptionTabs({ product, onChanged }) {
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              {t.label}
+              {translate(t.label)}
               {active && (
                 <span
                   className="absolute left-2 right-2 -bottom-px h-0.5 bg-primary rounded-full"
@@ -123,15 +124,13 @@ function AboutTab({ description }) {
 
   if (parsed.mode === 'empty') {
     return (
-      <div className="text-sm text-on-surface-variant/70 italic py-2">
-        No description provided.
-      </div>
+      <div className="text-sm text-on-surface-variant/70 italic py-2"> {translate("No description provided.")} </div>
     );
   }
   if (parsed.mode === 'paragraph') {
     return (
       <p className="text-sm text-on-surface-variant leading-relaxed whitespace-pre-line">
-        {parsed.text}
+        {translate(parsed.text)}
       </p>
     );
   }
@@ -160,29 +159,29 @@ function SpecsTab({ product, currency }) {
   // of rendering "undefined in stock".
   const safeStock = typeof product?.stock === 'number' ? product.stock : 0;
   const rows = [
-    { label: 'Category', value: product?.category || '—' },
-    { label: 'Brand', value: product?.vendor?.businessName || '—' },
-    { label: 'SKU', value: product?.id || '—' },
-    { label: 'Price', value: typeof product?.priceCents === 'number'
+    { label: translate("Category"), value: product?.category || '—' },
+    { label: translate("Brand"), value: product?.vendor?.businessName || '—' },
+    { label: translate("SKU"), value: product?.id || '—' },
+    { label: translate("Price"), value: typeof product?.priceCents === 'number'
       ? formatPrice(product.priceCents, currency)
       : '—' },
     {
-      label: 'Availability',
+      label: translate("Availability"),
       value: safeStock > 0
-        ? `In stock (${safeStock} available)`
+        ? translate('In stock ({count} available)', { count: safeStock })
         : 'Out of stock',
     },
-    { label: 'Listing status', value: product?.status || '—' },
+    { label: translate("Listing status"), value: product?.status || '—' },
   ];
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
       {rows.map((r) => (
         <div
-          key={r.label}
+          key={translate(r.label)}
           className="flex items-baseline gap-3 py-1.5 border-b border-outline-variant/15"
         >
           <span className="text-label-md text-on-surface-variant w-28 shrink-0">
-            {r.label}
+            {translate(r.label)}
           </span>
           <span className="text-sm text-on-surface break-all">{r.value}</span>
         </div>

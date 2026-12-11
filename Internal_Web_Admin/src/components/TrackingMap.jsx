@@ -1,3 +1,4 @@
+import { t as translate } from '../i18n/core';
 // TrackingMap — small Leaflet + OpenStreetMap wrapper for courier tracking.
 // Kept in sync across Internal_Web_Admin, Partner_Web_Vendor and
 // APP_shopper_and_buyer (copy changes to all three).
@@ -71,7 +72,7 @@ export default function TrackingMap({ markers = [], route = [], height = 260, fo
 export function ago(at) {
   if (!at) return '';
   const s = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 1000));
-  if (s < 60) return `${s}s ago`;
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 60) return translate('{count}s ago', { count: s });
+  if (s < 3600) return translate('{count} min ago', { count: Math.round(s / 60) });
   return new Date(at).toLocaleTimeString();
 }

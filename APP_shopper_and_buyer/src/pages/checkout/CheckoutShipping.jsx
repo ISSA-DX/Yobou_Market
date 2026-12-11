@@ -6,6 +6,7 @@ import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
 import { formatPrice } from '../../lib/format';
+import { t as translate } from '../../i18n/core';
 
 export default function CheckoutShipping() {
   const navigate = useNavigate();
@@ -70,7 +71,7 @@ export default function CheckoutShipping() {
       sessionStorage.setItem('yobou:checkoutAddressId', address.id);
       navigate('/checkout/payment');
     } catch (e) {
-      setErr('Could not save address. Check your details.');
+      setErr(translate("Could not save address. Check your details."));
     } finally {
       setBusy(false);
     }
@@ -90,7 +91,7 @@ export default function CheckoutShipping() {
     <div className="pt-4 space-y-5">
       <header className="flex items-center justify-between">
         <button type="button" onClick={() => navigate('/cart')} className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></button>
-        <h1 className="font-bold text-lg">Checkout</h1>
+        <h1 className="font-bold text-lg">{translate("Checkout")}</h1>
         <span className="w-10" />
       </header>
 
@@ -116,8 +117,7 @@ export default function CheckoutShipping() {
           <summary className="flex items-center gap-2 cursor-pointer list-none">
             <Icon name="shopping_bag" className="text-primary text-[20px]" />
             <span className="font-semibold text-sm">
-              {selectedItems.length} {selectedItems.length === 1 ? 'item' : 'items'} heading your way
-            </span>
+              {selectedItems.length} {selectedItems.length === 1 ? 'item' : 'items'} {translate("heading your way")} </span>
             <span className="ml-auto group-open:rotate-180 transition-transform">
               <Icon name="expand_more" className="text-[18px] text-on-surface-variant" />
             </span>
@@ -134,24 +134,23 @@ export default function CheckoutShipping() {
                 />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium line-clamp-1">{it.product.name}</div>
-                  <div className="text-label-md text-on-surface-variant">Qty {it.quantity} · {formatPrice(it.product.priceCents * it.quantity, currency)}</div>
+                  <div className="text-label-md text-on-surface-variant">{translate("Qty")} {it.quantity} · {formatPrice(it.product.priceCents * it.quantity, currency)}</div>
                 </div>
               </div>
             ))}
             {selectedItems.length > 4 && (
               <div className="text-label-md text-on-surface-variant text-center pt-1">
-                +{selectedItems.length - 4} more
-              </div>
+                +{selectedItems.length - 4} {translate("more")} </div>
             )}
           </div>
         </details>
       )}
 
-      <h2 className="reveal reveal-slide-right text-headline-md font-bold">Shipping address</h2>
+      <h2 className="reveal reveal-slide-right text-headline-md font-bold">{translate("Shipping address")}</h2>
 
       {addresses.length > 0 && (
         <div className="reveal-stagger stagger-left space-y-2">
-          <div className="text-label-md text-on-surface-variant">Saved addresses</div>
+          <div className="text-label-md text-on-surface-variant">{translate("Saved addresses")}</div>
           {addresses.map((a) => (
             <button
               type="button"
@@ -173,47 +172,43 @@ export default function CheckoutShipping() {
               </div>
             </button>
           ))}
-          <div className="text-center text-label-md text-on-surface-variant my-2">— or add a new one —</div>
+          <div className="text-center text-label-md text-on-surface-variant my-2">{translate("— or add a new one —")}</div>
         </div>
       )}
 
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <label className="text-label-md text-on-surface-variant">Full name</label>
-          <input className="input mt-1" required value={form.recipientName} onChange={(e) => update('recipientName', e.target.value)} placeholder="Recipient full name" />
+          <label className="text-label-md text-on-surface-variant">{translate("Full name")}</label>
+          <input className="input mt-1" required value={form.recipientName} onChange={(e) => update('recipientName', e.target.value)} placeholder={translate("Recipient full name")} />
         </div>
         <div>
-          <label className="text-label-md text-on-surface-variant">Street address</label>
-          <input className="input mt-1" required value={form.street} onChange={(e) => update('street', e.target.value)} placeholder="123 Main St, Apt 4B" />
+          <label className="text-label-md text-on-surface-variant">{translate("Street address")}</label>
+          <input className="input mt-1" required value={form.street} onChange={(e) => update('street', e.target.value)} placeholder={translate("123 Main St, Apt 4B")} />
         </div>
         <div className="reveal-stagger stagger-up grid grid-cols-2 gap-3">
           <div>
-            <label className="text-label-md text-on-surface-variant">City</label>
+            <label className="text-label-md text-on-surface-variant">{translate("City")}</label>
             <input className="input mt-1" required value={form.city} onChange={(e) => update('city', e.target.value)} />
           </div>
           <div>
-            <label className="text-label-md text-on-surface-variant">State / Region</label>
+            <label className="text-label-md text-on-surface-variant">{translate("State / Region")}</label>
             <input className="input mt-1" required value={form.state} onChange={(e) => update('state', e.target.value)} />
           </div>
         </div>
         <div>
-          <label className="text-label-md text-on-surface-variant">Postal code</label>
+          <label className="text-label-md text-on-surface-variant">{translate("Postal code")}</label>
           <input className="input mt-1" required value={form.postal} onChange={(e) => update('postal', e.target.value)} />
         </div>
 
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={form.isDefault} onChange={(e) => update('isDefault', e.target.checked)} className="w-4 h-4 rounded border-outline-variant text-primary" />
-          Set as my default address
-        </label>
+          <input type="checkbox" checked={form.isDefault} onChange={(e) => update('isDefault', e.target.checked)} className="w-4 h-4 rounded border-outline-variant text-primary" /> {translate("Set as my default address")} </label>
 
         {err && <div className="text-error text-sm">{err}</div>}
 
         <div className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-outline-variant/30" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <div className="max-w-screen-md mx-auto p-4">
             <button type="submit" disabled={busy} className="btn-primary w-full py-3 whitespace-normal text-center leading-tight disabled:opacity-60">
-              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-              Continue to Payment
-              <Icon name="arrow_forward" />
+              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Continue to Payment")} <Icon name="arrow_forward" />
             </button>
           </div>
         </div>

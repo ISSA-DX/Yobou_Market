@@ -10,6 +10,7 @@ import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import ImageField, { assetUrl } from '../../components/ImageField';
 import { useApi, RetryError } from '../../useApi.jsx';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const STATE_STYLE = {
   LIVE: 'bg-tertiary-container/20 text-tertiary',
@@ -21,7 +22,7 @@ const STATE_STYLE = {
 };
 const FILTERS = ['ALL', 'PENDING', 'LIVE', 'SCHEDULED', 'PAUSED', 'ENDED', 'REJECTED'];
 
-const day = (d) => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : null);
+const day = (d) => (d ? new Date(d).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : null);
 const toInputDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 const errMsg = (e, f) => e?.data?.message || e?.data?.error || f;
 
@@ -55,7 +56,7 @@ export default function Campaigns() {
   }
 
   async function remove(c) {
-    if (!window.confirm(`Delete the banner “${c.title}”?`)) return;
+    if (!window.confirm(`Delete the banner “${translate(c.title)}”?`)) return;
     setBusy(c.id);
     try { await api(`/api/admin/campaigns/${c.id}`, { method: 'DELETE' }); refetch(); } catch (e) { setMsg(errMsg(e, 'Could not delete.')); } finally { setBusy(null); }
   }
@@ -66,12 +67,10 @@ export default function Campaigns() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-headline-lg font-bold">Campaigns</h1>
-          <p className="text-on-surface-variant text-sm">
-            Banners at the top of category and department pages. Partners request banners for their own products; you approve them here.
-          </p>
+          <h1 className="text-headline-lg font-bold">{translate("Campaigns")}</h1>
+          <p className="text-on-surface-variant text-sm"> {translate("Banners at the top of category and department pages. Partners request banners for their own products; you approve them here.")} </p>
         </div>
-        <button className="btn-primary" onClick={() => setEditing({})}><Icon name="add" /> New banner</button>
+        <button className="btn-primary" onClick={() => setEditing({})}><Icon name="add" /> {translate("New banner")}</button>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -81,18 +80,18 @@ export default function Campaigns() {
             onClick={() => setParams(f === 'ALL' ? {} : { status: f })}
             className={`px-3 py-1.5 rounded-full text-sm font-medium border ${filter === f ? 'bg-primary text-white border-primary' : 'bg-white border-outline-variant/60'}`}
           >
-            {f === 'ALL' ? 'All' : f.charAt(0) + f.slice(1).toLowerCase()}
+            {f === 'ALL' ? translate("All") : f.charAt(0) + f.slice(1).toLowerCase()}
             <span className={`ml-1.5 ${filter === f ? 'text-white/80' : 'text-on-surface-variant'}`}>{counts[f] || 0}</span>
           </button>
         ))}
       </div>
 
       {msg && <div className="card p-3 text-sm" role="status">{msg}</div>}
-      {loading && !data && <div className="card p-6 text-on-surface-variant">Loading…</div>}
+      {loading && !data && <div className="card p-6 text-on-surface-variant">{translate("Loading…")}</div>}
       {!loading && shown.length === 0 && (
         <div className="card p-10 text-center text-on-surface-variant">
           <Icon name="view_carousel" className="text-[36px]" />
-          <p className="mt-2">{filter === 'PENDING' ? 'No partner requests waiting.' : 'No banners here yet.'}</p>
+          <p className="mt-2">{filter === 'PENDING' ? translate("No partner requests waiting.") : translate("No banners here yet.")}</p>
         </div>
       )}
 
@@ -104,28 +103,27 @@ export default function Campaigns() {
               <div className="flex items-center gap-2 flex-wrap">
                 <span className={`chip border-0 ${STATE_STYLE[c.state] || ''}`}>{c.state.toLowerCase()}</span>
                 <span className="text-sm font-medium">{c.subcategory ? `${c.category} › ${c.subcategory}` : c.category}</span>
-                {c.vendor && <span className="text-label-md text-on-surface-variant">· requested by {c.vendor.businessName}</span>}
+                {c.vendor && <span className="text-label-md text-on-surface-variant">{translate("· requested by")} {c.vendor.businessName}</span>}
               </div>
               <div className="text-label-md text-on-surface-variant flex flex-wrap gap-x-3 gap-y-1">
                 <span><Icon name="link" className="text-[14px] align-[-2px]" /> {c.linkUrl}</span>
-                <span><Icon name="event" className="text-[14px] align-[-2px]" /> {day(c.startsAt) || 'Now'} → {day(c.endsAt) || 'no end date'}</span>
+                <span><Icon name="event" className="text-[14px] align-[-2px]" /> {day(c.startsAt) || translate("Now")} → {day(c.endsAt) || translate("no end date")}</span>
               </div>
-              {c.reviewNote && <p className="text-label-md text-on-surface-variant">Note: {c.reviewNote}</p>}
+              {c.reviewNote && <p className="text-label-md text-on-surface-variant">{translate("Note:")} {c.reviewNote}</p>}
               <div className="flex flex-wrap gap-2">
                 {c.status === 'PENDING' ? (
                   <>
                     <button className="btn-primary" disabled={busy === c.id} onClick={() => patch(c, { status: 'APPROVED' }, 'Approved — the partner has been notified.')}>
-                      <Icon name="check" /> Approve
-                    </button>
-                    <button className="btn-secondary text-error" disabled={busy === c.id} onClick={() => reject(c)}><Icon name="close" /> Reject</button>
+                      <Icon name="check" /> {translate("Approve")} </button>
+                    <button className="btn-secondary text-error" disabled={busy === c.id} onClick={() => reject(c)}><Icon name="close" /> {translate("Reject")}</button>
                   </>
                 ) : c.status === 'APPROVED' && (
-                  <button className="btn-secondary" disabled={busy === c.id} onClick={() => patch(c, { isActive: !c.isActive }, c.isActive ? 'Banner paused.' : 'Banner resumed.')}>
-                    <Icon name={c.isActive ? 'pause' : 'play_arrow'} /> {c.isActive ? 'Pause' : 'Resume'}
+                  <button className="btn-secondary" disabled={busy === c.id} onClick={() => patch(c, { isActive: !c.isActive }, c.isActive ? translate("Banner paused.") : translate("Banner resumed."))}>
+                    <Icon name={c.isActive ? 'pause' : 'play_arrow'} /> {c.isActive ? translate("Pause") : translate("Resume")}
                   </button>
                 )}
-                <button className="btn-secondary" onClick={() => setEditing(c)}><Icon name="edit" /> Edit</button>
-                <button className="btn-secondary text-error" disabled={busy === c.id} onClick={() => remove(c)}><Icon name="delete" /> Delete</button>
+                <button className="btn-secondary" onClick={() => setEditing(c)}><Icon name="edit" /> {translate("Edit")}</button>
+                <button className="btn-secondary text-error" disabled={busy === c.id} onClick={() => remove(c)}><Icon name="delete" /> {translate("Delete")}</button>
               </div>
             </div>
           </article>
@@ -149,12 +147,12 @@ export function BannerPreview({ c }) {
     <div className="relative flex min-h-[132px] bg-gradient-to-br from-primary to-primary-container text-white">
       <div className="relative z-10 flex-1 p-4 min-w-0">
         <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
-          <Icon name="campaign" className="text-[12px]" /> {c.vendor?.businessName || 'Yobou'}
+          <Icon name="campaign" className="text-[12px]" /> {c.vendor?.businessName || translate("Yobou")}
         </span>
-        <h3 className="mt-2 font-bold text-lg leading-tight text-white line-clamp-2">{c.title || 'Banner headline'}</h3>
-        {c.subtitle && <p className="text-sm text-white/85 line-clamp-2">{c.subtitle}</p>}
+        <h3 className="mt-2 font-bold text-lg leading-tight text-white line-clamp-2">{c.title || translate("Banner headline")}</h3>
+        {c.subtitle && <p className="text-sm text-white/85 line-clamp-2">{translate(c.subtitle)}</p>}
         <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white text-primary px-3 py-1 text-xs font-bold">
-          {c.ctaLabel || 'Shop now'} <Icon name="arrow_forward" className="text-[14px]" />
+          {c.ctaLabel || translate("Shop now")} <Icon name="arrow_forward" className="text-[14px]" />
         </span>
       </div>
       {c.imageUrl && <img src={assetUrl(c.imageUrl)} alt="" className="w-[40%] object-cover" />}
@@ -236,11 +234,11 @@ function CampaignEditor({ campaign, onClose, onSaved }) {
       open
       size="lg"
       onClose={onClose}
-      title={isNew ? 'New banner' : `Edit “${campaign.title}”`}
+      title={isNew ? translate("New banner") : `Edit “${translate(campaign.title)}”`}
       footer={(
         <>
-          <button className="btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>
-          <button className="btn-primary" onClick={save} disabled={!valid || saving}>{saving ? 'Saving…' : 'Save banner'}</button>
+          <button className="btn-secondary" onClick={onClose} disabled={saving}>{translate("Cancel")}</button>
+          <button className="btn-primary" onClick={save} disabled={!valid || saving}>{saving ? translate("Saving…") : translate("Save banner")}</button>
         </>
       )}
     >
@@ -248,54 +246,54 @@ function CampaignEditor({ campaign, onClose, onSaved }) {
         <BannerPreview c={{ ...form, vendor: campaign.vendor }} />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Show on category">
+          <Field label={translate("Show on category")}>
             <select className="input" value={form.category} onChange={(e) => { set('category', e.target.value); set('subcategory', ''); }}>
-              <option value="">Choose…</option>
+              <option value="">{translate("Choose…")}</option>
               {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
             </select>
           </Field>
-          <Field label="Department">
+          <Field label={translate("Department")}>
             <select className="input" value={form.subcategory} onChange={(e) => set('subcategory', e.target.value)} disabled={!form.category}>
-              <option value="">Whole category (all departments)</option>
+              <option value="">{translate("Whole category (all departments)")}</option>
               {subs.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
             </select>
           </Field>
         </div>
 
-        <Field label="Headline" hint={`${form.title.length}/80`}>
-          <input className="input" value={form.title} maxLength={80} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Glow week — up to 30% off serums" />
+        <Field label={translate("Headline")} hint={`${form.title.length}/80`}>
+          <input className="input" value={translate(form.title)} maxLength={80} onChange={(e) => set('title', e.target.value)} placeholder={translate("e.g. Glow week — up to 30% off serums")} />
         </Field>
-        <Field label="Subtitle (optional)">
-          <input className="input" value={form.subtitle} maxLength={160} onChange={(e) => set('subtitle', e.target.value)} />
+        <Field label={translate("Subtitle (optional)")}>
+          <input className="input" value={translate(form.subtitle)} maxLength={160} onChange={(e) => set('subtitle', e.target.value)} />
         </Field>
 
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] gap-3">
-          <Field label="Button text">
+          <Field label={translate("Button text")}>
             <input className="input" value={form.ctaLabel} maxLength={30} onChange={(e) => set('ctaLabel', e.target.value)} />
           </Field>
-          <Field label="Button opens">
+          <Field label={translate("Button opens")}>
             <select className="input" value={form.linkType} onChange={(e) => { set('linkType', e.target.value); setLinkTarget(''); }}>
-              <option value="category">This category / department page</option>
-              <option value="collection">A collection</option>
-              <option value="store">A partner store</option>
-              <option value="product">A product</option>
-              <option value="custom">Custom app page</option>
+              <option value="category">{translate("This category / department page")}</option>
+              <option value="collection">{translate("A collection")}</option>
+              <option value="store">{translate("A partner store")}</option>
+              <option value="product">{translate("A product")}</option>
+              <option value="custom">{translate("Custom app page")}</option>
             </select>
           </Field>
         </div>
 
         {form.linkType === 'collection' && (
-          <Field label="Collection">
+          <Field label={translate("Collection")}>
             <select className="input" onChange={(e) => set('linkUrl', e.target.value ? `/collections/${e.target.value}` : '')} defaultValue="">
-              <option value="">Choose…</option>
+              <option value="">{translate("Choose…")}</option>
               {(collections.data?.collections || []).map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
             </select>
           </Field>
         )}
         {form.linkType === 'store' && (
-          <Field label="Store">
+          <Field label={translate("Store")}>
             <select className="input" onChange={(e) => set('linkUrl', e.target.value ? `/stores/${e.target.value}` : '')} defaultValue="">
-              <option value="">Choose…</option>
+              <option value="">{translate("Choose…")}</option>
               {(vendors.data?.vendors || []).filter((v) => v.status === 'APPROVED' || !v.status).map((v) => (
                 <option key={v.vendorId || v.id} value={v.vendorId || v.id}>{v.businessName}</option>
               ))}
@@ -303,30 +301,30 @@ function CampaignEditor({ campaign, onClose, onSaved }) {
           </Field>
         )}
         {form.linkType === 'product' && (
-          <Field label="Product" hint={form.category ? 'Products in the chosen category.' : 'Choose a category first.'}>
-            <input className="input mb-2" placeholder="Search products…" value={linkTarget} onChange={(e) => setLinkTarget(e.target.value)} />
+          <Field label={translate("Product")} hint={form.category ? translate("Products in the chosen category.") : translate("Choose a category first.")}>
+            <input className="input mb-2" placeholder={translate("Search products…")} value={linkTarget} onChange={(e) => setLinkTarget(e.target.value)} />
             <select className="input" onChange={(e) => set('linkUrl', e.target.value ? `/product/${e.target.value}` : '')} defaultValue="">
-              <option value="">Choose…</option>
+              <option value="">{translate("Choose…")}</option>
               {(productSearch.data?.products || []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </Field>
         )}
-        <Field label="Link" hint="Banners can only open pages inside the app.">
+        <Field label={translate("Link")} hint="Banners can only open pages inside the app.">
           <input className="input font-mono text-xs" value={form.linkUrl} onChange={(e) => { set('linkType', 'custom'); set('linkUrl', e.target.value.trim()); }} placeholder="/categories/beauty" />
         </Field>
 
-        <Field label="Image (optional)">
+        <Field label={translate("Image (optional)")}>
           <ImageField value={form.imageUrl} onChange={(v) => set('imageUrl', v)} hint="Shown on the right of the banner. Product photos on a plain background work best." />
         </Field>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Field label="Starts"><input type="date" className="input" value={form.startsAt} onChange={(e) => set('startsAt', e.target.value)} /></Field>
-          <Field label="Ends"><input type="date" className="input" value={form.endsAt} min={form.startsAt || undefined} onChange={(e) => set('endsAt', e.target.value)} /></Field>
-          <Field label="Order"><input type="number" min="0" className="input" value={form.sortOrder} onChange={(e) => set('sortOrder', e.target.value)} /></Field>
-          <Field label="Status">
+          <Field label={translate("Starts")}><input type="date" className="input" value={form.startsAt} onChange={(e) => set('startsAt', e.target.value)} /></Field>
+          <Field label={translate("Ends")}><input type="date" className="input" value={form.endsAt} min={form.startsAt || undefined} onChange={(e) => set('endsAt', e.target.value)} /></Field>
+          <Field label={translate("Order")}><input type="number" min="0" className="input" value={form.sortOrder} onChange={(e) => set('sortOrder', e.target.value)} /></Field>
+          <Field label={translate("Status")}>
             <select className="input" value={form.isActive ? '1' : '0'} onChange={(e) => set('isActive', e.target.value === '1')}>
-              <option value="1">Active</option>
-              <option value="0">Paused</option>
+              <option value="1">{translate("Active")}</option>
+              <option value="0">{translate("Paused")}</option>
             </select>
           </Field>
         </div>

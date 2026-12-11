@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import Icon from '../../components/Icon';
+import { t as translate } from '../../i18n/core';
 
 
 const FAQS = [
@@ -22,18 +23,18 @@ export default function Help() {
 
       <header className="flex items-center gap-2">
         <Link to="/home" className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></Link>
-        <h1 className="text-headline-md font-bold flex-1">Help &amp; Support</h1>
+        <h1 className="text-headline-md font-bold flex-1">{translate("Help & Support")}</h1>
 
       </header>
 
       <div className="reveal reveal-zoom anim-shine relative overflow-hidden card p-5 bg-gradient-to-br from-primary to-primary-container text-white">
 
-        <h2 className="font-bold text-headline-md text-white">Need help?</h2>
+        <h2 className="font-bold text-headline-md text-white">{translate("Need help?")}</h2>
 
-        <p className="mt-1 opacity-90">Our support team is available 24/7 to assist you.</p>
+        <p className="mt-1 opacity-90">{translate("Our support team is available 24/7 to assist you.")}</p>
 
         <div className="mt-4 flex gap-3">
-          <a href="mailto:support@yobou.market" className="btn-secondary flex-1 py-2">Email support</a>
+          <a href="mailto:support@yobou.market" className="btn-secondary flex-1 py-2">{translate("Email support")}</a>
         </div>
 
       </div>
@@ -42,8 +43,8 @@ export default function Help() {
 
         {FAQS.map((f, i) => (
           <div key={i} className="card p-4">
-            <div className="font-semibold">{f.q}</div>
-            <div className="mt-1 text-sm text-on-surface-variant">{f.a}</div>
+            <div className="font-semibold">{translate(f.q)}</div>
+            <div className="mt-1 text-sm text-on-surface-variant">{translate(f.a)}</div>
           </div>
         ))}
 

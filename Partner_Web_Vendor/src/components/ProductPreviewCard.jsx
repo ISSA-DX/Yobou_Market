@@ -8,6 +8,7 @@ import Icon from './Icon';
 import { productImage } from '../lib/productImage';
 import { colorToHex } from '../lib/colorSwatch';
 import { useStore } from '../store';
+import { t as translate } from '../i18n/core';
 
 const FALLBACK = `${import.meta.env.BASE_URL || '/'}seed-images/placeholder.svg`;
 
@@ -29,7 +30,7 @@ export default function ProductPreviewCard({ form }) {
   const status = form.status || 'LIVE';
 
   return (
-    <div className="card overflow-hidden" aria-label="Live product preview">
+    <div className="card overflow-hidden" aria-label={translate("Live product preview")}>
       <div className="aspect-square bg-surface-low overflow-hidden">
         <img
           src={img}
@@ -40,10 +41,10 @@ export default function ProductPreviewCard({ form }) {
       </div>
       <div className="p-3 space-y-1">
         <div className="font-semibold line-clamp-2 min-h-[2.5rem]">
-          {form.name?.trim() || <span className="text-on-surface-variant italic">Product name</span>}
+          {form.name?.trim() || <span className="text-on-surface-variant italic">{translate("Product name")}</span>}
         </div>
         <div className="text-label-md text-on-surface-variant line-clamp-1">
-          {form.category?.trim() || <span className="italic">Category</span>}{form.subcategory ? ` › ${form.subcategory}` : ''}
+          {form.category?.trim() || <span className="italic">{translate("Category")}</span>}{form.subcategory ? ` › ${form.subcategory}` : ''}
         </div>
         <div className="flex items-center justify-between pt-1 gap-2">
           <div className="font-bold text-base flex items-baseline gap-2">
@@ -56,19 +57,17 @@ export default function ProductPreviewCard({ form }) {
           </div>
           {form.stock > 0 ? (
             <span className="chip bg-tertiary-container/20 text-tertiary">
-              <Icon name="check_circle" className="text-[14px]" /> In stock
-            </span>
+              <Icon name="check_circle" className="text-[14px]" /> {translate("In stock")} </span>
           ) : (
             <span className="chip bg-error/10 text-error">
-              <Icon name="remove_circle" className="text-[14px]" /> Out
-            </span>
+              <Icon name="remove_circle" className="text-[14px]" /> {translate("Out")} </span>
           )}
         </div>
         {compareAt && (
-          <div className="text-label-sm text-primary font-medium">Save {discount}%</div>
+          <div className="text-label-sm text-primary font-medium">{translate("Save")} {discount}%</div>
         )}
         {variantCount > 0 && (
-          <div className="text-label-sm text-on-surface-variant">{variantCount} variant option{variantCount === 1 ? '' : 's'}</div>
+          <div className="text-label-sm text-on-surface-variant">{variantCount} {translate("variant option")}{variantCount === 1 ? '' : 's'}</div>
         )}
         <div className="text-label-sm text-on-surface-variant pt-1 flex items-center justify-between gap-2">
           <span className="truncate">{vendorName}</span>

@@ -29,6 +29,7 @@ import { useApi } from '../useApi';
 import { api, getAccessToken as accessToken } from '../api';
 import Modal from './Modal';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 export default function CategoryPicker({ value, onChange, id, error }) {
   const { data, refetch, error: fetchErr } = useApi('/api/categories');
@@ -278,7 +279,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
             <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-outline-variant/40">
               <span className="text-label-sm text-on-surface-variant">
                 {empty
-                  ? 'No categories yet'
+                  ? translate("No categories yet")
                   : `${list.length} categor${list.length === 1 ? 'y' : 'ies'}`}
               </span>
               {!empty && (
@@ -287,9 +288,9 @@ export default function CategoryPicker({ value, onChange, id, error }) {
                   type="button"
                   onClick={() => setFilterOpen((v) => !v)}
                   className={`w-8 h-8 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low ${filterOpen ? 'bg-primary/10 text-primary' : ''}`}
-                  aria-label={filterOpen ? 'Hide filter' : 'Filter categories'}
+                  aria-label={filterOpen ? translate("Hide filter") : translate("Filter categories")}
                   aria-expanded={filterOpen}
-                  title={filterOpen ? 'Hide filter' : 'Filter categories'}
+                  title={filterOpen ? translate("Hide filter") : translate("Filter categories")}
                 >
                   <Icon name="search" className="text-[18px]" />
                 </button>
@@ -303,23 +304,19 @@ export default function CategoryPicker({ value, onChange, id, error }) {
                   value={filter}
                   onChange={(e) => { setFilter(e.target.value); setHighlight(0); }}
                   onKeyDown={onFilterKeyDown}
-                  placeholder="Filter categories…"
+                  placeholder={translate("Filter categories…")}
                   className="w-full px-2 py-1.5 text-sm rounded border border-outline-variant/40 focus:outline-none focus:border-primary"
-                  aria-label="Filter categories"
+                  aria-label={translate("Filter categories")}
                 />
               </div>
             )}
 
             <ul className="overflow-y-auto flex-1 py-1" role="presentation">
               {empty && (
-                <li className="px-3 py-4 text-sm text-on-surface-variant">
-                  No categories yet — use <span className="font-medium text-primary">Other</span> below to create your first one.
-                </li>
+                <li className="px-3 py-4 text-sm text-on-surface-variant"> {translate("No categories yet — use")} <span className="font-medium text-primary">{translate("Other")}</span> {translate("below to create your first one.")} </li>
               )}
               {!empty && filtered.length === 0 && (
-                <li className="px-3 py-4 text-sm text-on-surface-variant">
-                  No categories match <span className="font-medium">“{filter}”</span>. Use <span className="font-medium text-primary">Other</span> below to create it.
-                </li>
+                <li className="px-3 py-4 text-sm text-on-surface-variant"> {translate("No categories match")} <span className="font-medium">“{filter}”</span>{translate(". Use")} <span className="font-medium text-primary">{translate("Other")}</span> {translate("below to create it.")} </li>
               )}
               {filtered.map((c, idx) => {
                 const isSelected = c.name === selectedName;
@@ -346,10 +343,8 @@ export default function CategoryPicker({ value, onChange, id, error }) {
                       {isLive && (
                         <span
                           className="text-[10px] uppercase tracking-wide text-on-surface-variant bg-surface-low rounded-full px-1.5 py-0.5 shrink-0"
-                          title="Already in use on a live product. The next backfill will promote it to the curated list."
-                        >
-                          In use
-                        </span>
+                          title={translate("Already in use on a live product. The next backfill will promote it to the curated list.")}
+                        > {translate("In use")} </span>
                       )}
                     </span>
                     <span className="flex items-center gap-2 shrink-0">
@@ -371,7 +366,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
                 className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer border-t border-outline-variant/40 text-primary ${highlight === filtered.length ? 'bg-primary/10' : ''}`}
               >
                 <Icon name="add" className="text-[18px]" />
-                <span className="font-medium">Other — Create new category</span>
+                <span className="font-medium">{translate("Other — Create new category")}</span>
               </li>
             </ul>
           </div>
@@ -380,15 +375,13 @@ export default function CategoryPicker({ value, onChange, id, error }) {
 
       {fetchErr && !data && (
         <div className="text-error text-sm flex items-center gap-1 mt-2">
-          <Icon name="error" className="text-[18px]" />
-          Couldn't load categories.
-        </div>
+          <Icon name="error" className="text-[18px]" /> {translate("Couldn't load categories.")} </div>
       )}
 
       <Modal
         open={creating}
         onClose={() => { setCreating(false); setCreatingErr(''); setNewName(''); }}
-        title="Create category"
+        title={translate("Create category")}
         footer={
           <>
             <button
@@ -396,33 +389,29 @@ export default function CategoryPicker({ value, onChange, id, error }) {
               onClick={() => { setCreating(false); setCreatingErr(''); setNewName(''); }}
               className="btn-secondary"
               disabled={submitting}
-            >
-              Cancel
-            </button>
+            > {translate("Cancel")} </button>
             <button
               type="button"
               onClick={createCategory}
               className="btn-primary"
               disabled={submitting}
             >
-              {submitting ? 'Creating…' : 'Create'}
+              {submitting ? translate("Creating…") : translate("Create")}
             </button>
           </>
         }
       >
         <form onSubmit={createCategory}>
-          <label className="text-label-md text-on-surface-variant">Category name</label>
+          <label className="text-label-md text-on-surface-variant">{translate("Category name")}</label>
           <input
             autoFocus
             className="input mt-1 w-full"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="e.g. Outdoor Gear"
+            placeholder={translate("e.g. Outdoor Gear")}
             disabled={submitting}
           />
-          <p className="text-label-sm text-on-surface-variant mt-2">
-            A URL-safe slug is generated automatically from the name.
-          </p>
+          <p className="text-label-sm text-on-surface-variant mt-2"> {translate("A URL-safe slug is generated automatically from the name.")} </p>
           {creatingErr && (
             <div className="text-error text-sm mt-3">{creatingErr}</div>
           )}

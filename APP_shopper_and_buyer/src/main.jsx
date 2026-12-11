@@ -2,7 +2,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
+import { I18nProvider } from './i18n/react.jsx';
 import './styles/index.css';
+import './i18n/layout.css';
 import './styles/motion.css';
 import { enableMotion } from './lib/motion';
 
@@ -51,7 +53,7 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <BrowserRouter basename={basename}>
-      <App />
+      <I18nProvider><App /></I18nProvider>
     </BrowserRouter>
   </React.StrictMode>
 );

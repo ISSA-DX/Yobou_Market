@@ -1,3 +1,4 @@
+import { getLanguage } from '../i18n/core';
 // Currency formatting helpers driven by the user's saved preference.
 //
 // Defaults are XOF / French (fr): Yobou's target market prices in CFA
@@ -31,12 +32,6 @@ export const LANGUAGES = [
   { code: 'fr', name: 'Français' },
 
   { code: 'en', name: 'English' },
-
-  { code: 'es', name: 'Español' },
-
-  { code: 'de', name: 'Deutsch' },
-
-  { code: 'zh', name: '中文' },
 
 ];
 
@@ -73,6 +68,7 @@ function getLocale(currency, language) {
 
 
 export function formatPrice(amount, currency = DEFAULT_CURRENCY, language = DEFAULT_LANGUAGE) {
+  if (!language) language = getLanguage();
 
   const useMinor = isZeroDecimalCurrency(currency);
 

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import Icon from '../../components/Icon';
 import ProductCard, { ProductCardSkeleton } from '../../components/ProductCard';
 import Rail, { RAIL_ITEM } from '../../components/Rail';
+import { t as translate } from '../../i18n/core';
 
 /**
  * Horizontal scroll section with a header and a row of product cards.
@@ -58,9 +59,7 @@ export default function ProductRow({
         ) : (
           <div className="px-4 py-4">
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-high text-on-surface-variant text-sm">
-              <Icon name="info" className="text-[16px]" />
-              Nothing in this section right now.
-            </span>
+              <Icon name="info" className="text-[16px]" /> {translate("Nothing in this section right now.")} </span>
           </div>
         )}
       </Rail>

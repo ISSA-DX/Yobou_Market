@@ -1,4 +1,5 @@
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 const PROVIDERS = [
   { id: 'MPESA', label: 'M-Pesa', color: 'bg-green-600' },
@@ -35,7 +36,7 @@ export default function MobileMoneyForm({ value, onChange }) {
   return (
     <div className="card p-4 space-y-4">
       <div className="space-y-2">
-        <span className="text-label-md font-bold text-on-surface">Select provider</span>
+        <span className="text-label-md font-bold text-on-surface">{translate("Select provider")}</span>
         <div className="grid grid-cols-2 gap-2">
           {PROVIDERS.map((p) => {
             const active = value.provider === p.id;
@@ -51,7 +52,7 @@ export default function MobileMoneyForm({ value, onChange }) {
                 }`}
               >
                 <div className={`w-3 h-3 rounded-full ${p.color}`} />
-                <span className="text-sm font-semibold text-on-surface">{p.label}</span>
+                <span className="text-sm font-semibold text-on-surface">{translate(p.label)}</span>
               </button>
             );
           })}
@@ -59,7 +60,7 @@ export default function MobileMoneyForm({ value, onChange }) {
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="mm-country" className="text-label-md font-bold text-on-surface">Country</label>
+        <label htmlFor="mm-country" className="text-label-md font-bold text-on-surface">{translate("Country")}</label>
         <select
           id="mm-country"
           value={value.country}
@@ -73,7 +74,7 @@ export default function MobileMoneyForm({ value, onChange }) {
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="mm-phone" className="text-label-md font-bold text-on-surface">Mobile number</label>
+        <label htmlFor="mm-phone" className="text-label-md font-bold text-on-surface">{translate("Mobile number")}</label>
         <div className="relative">
           <Icon name="phone_iphone" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
           <input
@@ -81,13 +82,13 @@ export default function MobileMoneyForm({ value, onChange }) {
             type="tel"
             inputMode="tel"
             autoComplete="tel"
-            placeholder="e.g. 254712345678"
+            placeholder={translate("e.g. 254712345678")}
             value={value.phone}
             onChange={(e) => update('phone', e.target.value)}
             className="input w-full pl-10"
           />
         </div>
-        <p className="text-xs text-on-surface-variant">You will receive a prompt on this phone to approve payment. We never store your PIN.</p>
+        <p className="text-xs text-on-surface-variant">{translate("You will receive a prompt on this phone to approve payment. We never store your PIN.")}</p>
       </div>
     </div>
   );

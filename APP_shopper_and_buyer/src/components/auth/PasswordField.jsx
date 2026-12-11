@@ -10,6 +10,7 @@
  */
 import { useState } from 'react';
 import Icon from '../Icon';
+import { t as translate } from '../../i18n/core';
 
 export default function PasswordField({
   label = 'Password',
@@ -27,7 +28,7 @@ export default function PasswordField({
     <div>
       <label className="text-label-md text-on-surface-variant">
         {label}
-        {!hideMinLength && minLength && <span className="text-on-surface-variant/70"> (min {minLength} chars)</span>}
+        {!hideMinLength && minLength && <span className="text-on-surface-variant/70"> {translate("(min")} {minLength} {translate("chars)")}</span>}
       </label>
       <div className="relative mt-1">
         <input
@@ -44,7 +45,7 @@ export default function PasswordField({
           type="button"
           onClick={() => setShow((s) => !s)}
           className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant hover:text-on-surface transition-colors"
-          aria-label={show ? 'Hide password' : 'Show password'}
+          aria-label={show ? translate("Hide password") : translate("Show password")}
           tabIndex={-1}
         >
           <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />

@@ -21,6 +21,7 @@ import Icon from '../../components/Icon';
 import Modal from '../../lib/Modal';
 import { toast } from '../../lib/toast';
 import ReviewForm from './ReviewForm';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const SORTS = [
   { value: 'recent',  label: 'Most recent' },
@@ -63,13 +64,13 @@ export default function ReviewsSection({ productId, onChanged }) {
         method: 'POST',
         body: { rating, title, body },
       });
-      toast.success('Review posted. Thanks for the feedback!');
+      toast.success(translate("Review posted. Thanks for the feedback!"));
       setWriting(false);
       refetch();
       onChanged?.();
     } catch (e) {
       if (e.status === 409 || e.data?.error === 'REVIEW_EXISTS') {
-        toast.error('You already reviewed this product.');
+        toast.error(translate("You already reviewed this product."));
         return;
       }
       toast.error(e.data?.message || e.message || 'Could not post your review.');
@@ -80,7 +81,7 @@ export default function ReviewsSection({ productId, onChanged }) {
     <section id="reviews" className="px-4 pt-2 pb-6">
       <div className="flex items-end justify-between gap-3 mb-4">
         <div>
-          <h2 className="text-title-md font-bold">Customer reviews</h2>
+          <h2 className="text-title-md font-bold">{translate("Customer reviews")}</h2>
           {total > 0 ? (
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-headline-md font-bold text-primary">
@@ -97,13 +98,11 @@ export default function ReviewsSection({ productId, onChanged }) {
                 ))}
               </div>
               <span className="text-label-md text-on-surface-variant">
-                {total} review{total === 1 ? '' : 's'}
+                {total} {translate("review")}{total === 1 ? '' : 's'}
               </span>
             </div>
           ) : (
-            <div className="mt-1 text-label-md text-on-surface-variant/70 italic">
-              No reviews yet
-            </div>
+            <div className="mt-1 text-label-md text-on-surface-variant/70 italic"> {translate("No reviews yet")} </div>
           )}
         </div>
         <button
@@ -120,9 +119,7 @@ export default function ReviewsSection({ productId, onChanged }) {
           }}
           className="btn-primary"
         >
-          <Icon name="rate_review" className="text-[18px]" />
-          Write a review
-        </button>
+          <Icon name="rate_review" className="text-[18px]" /> {translate("Write a review")} </button>
       </div>
 
       {total > 0 && (
@@ -138,18 +135,18 @@ export default function ReviewsSection({ productId, onChanged }) {
         <div className="flex items-center justify-between my-3">
           <div className="text-label-md text-on-surface-variant">
             {starFilter
-              ? `Showing ${reviews.length} ${starFilter}-star review${reviews.length === 1 ? '' : 's'}`
-              : `Showing ${reviews.length} of ${total}`}
+              ? translate('Showing {count} {stars}-star reviews', { count: reviews.length, stars: starFilter })
+              : translate('Showing {count} of {total}', { count: reviews.length, total })}
           </div>
           <div className="flex items-center gap-2">
-            <label htmlFor="reviews-sort" className="text-label-md text-on-surface-variant">Sort</label>
+            <label htmlFor="reviews-sort" className="text-label-md text-on-surface-variant">{translate("Sort")}</label>
             <select
               id="reviews-sort"
               value={sort}
               onChange={(e) => setSort(e.target.value)}
               className="input py-1.5 px-2 text-sm"
             >
-              {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              {SORTS.map((s) => <option key={s.value} value={s.value}>{translate(s.label)}</option>)}
             </select>
           </div>
         </div>
@@ -170,10 +167,10 @@ export default function ReviewsSection({ productId, onChanged }) {
       ) : reviews.length === 0 ? (
         <div className="text-on-surface-variant/70 italic text-sm py-6 text-center">
           {starFilter
-            ? `No ${starFilter}-star reviews yet.`
+            ? translate('No {stars}-star reviews yet.', { stars: starFilter })
             : total === 0
-              ? 'Be the first to share what you think.'
-              : 'No reviews match this filter.'}
+              ? translate("Be the first to share what you think.")
+              : translate("No reviews match this filter.")}
         </div>
       ) : (
         <ul id="review-list" className="reveal-stagger stagger-flip space-y-3">
@@ -182,11 +179,11 @@ export default function ReviewsSection({ productId, onChanged }) {
               if (!window.confirm('Delete this review?')) return;
               try {
                 await api(`/api/reviews/${r.id}`, { method: 'DELETE' });
-                toast.success('Review removed.');
+                toast.success(translate("Review removed."));
                 refetch();
                 onChanged?.();
               } catch (e) {
-                toast.error(e.data?.message || 'Could not delete your review.');
+                toast.error(e.data?.message || translate("Could not delete your review."));
               }
             }} canDelete={user && (r.user?.id === user.id || user.role === 'ADMIN')} />
           ))}
@@ -196,12 +193,10 @@ export default function ReviewsSection({ productId, onChanged }) {
       <Modal
         open={writing}
         onClose={() => setWriting(false)}
-        title={myReview ? 'You already reviewed this product' : 'Write a review'}
+        title={myReview ? translate("You already reviewed this product") : translate("Write a review")}
       >
         {myReview ? (
-          <div className="text-sm text-on-surface-variant">
-            You posted a {myReview.rating}-star review of this product. Editing isn't supported yet — delete your existing review and post a new one.
-          </div>
+          <div className="text-sm text-on-surface-variant"> {translate("You posted a")} {myReview.rating}{translate("-star review of this product. Editing isn't supported yet — delete your existing review and post a new one.")} </div>
         ) : (
           <ReviewForm
             onSubmit={handleSubmit}
@@ -213,8 +208,7 @@ export default function ReviewsSection({ productId, onChanged }) {
 
       {!user && (
         <p className="mt-3 text-label-md text-on-surface-variant">
-          <Link to="/login" className="text-primary font-semibold">Sign in</Link> to write a review.
-        </p>
+          <Link to="/login" className="text-primary font-semibold">{translate("Sign in")}</Link> {translate("to write a review.")} </p>
       )}
     </section>
   );
@@ -222,7 +216,7 @@ export default function ReviewsSection({ productId, onChanged }) {
 
 function Histogram({ breakdown, total, active, onPick }) {
   return (
-    <div className="reveal-stagger stagger-right space-y-1.5 mb-2" aria-label="Rating breakdown" style={{ "--stagger-step": "80ms" }}>
+    <div className="reveal-stagger stagger-right space-y-1.5 mb-2" aria-label={translate("Rating breakdown")} style={{ "--stagger-step": "80ms" }}>
       {[5, 4, 3, 2, 1].map((n) => {
         const count = breakdown[n] || 0;
         const pct = total > 0 ? Math.round((count / total) * 100) : 0;
@@ -234,7 +228,7 @@ function Histogram({ breakdown, total, active, onPick }) {
             onClick={() => onPick(n)}
             className={`w-full flex items-center gap-2 text-left rounded-md px-1 py-0.5 transition ${isActive ? 'bg-primary-container/30' : 'hover:bg-surface-low'}`}
             aria-pressed={isActive}
-            aria-label={`${n} star${n === 1 ? '' : 's'} — ${count} review${count === 1 ? '' : 's'}`}
+            aria-label={translate('{stars} stars — {count} reviews', { stars: n, count })}
           >
             <span className="w-6 text-label-md text-on-surface-variant shrink-0">{n}★</span>
             <div className="flex-1 h-2 bg-surface-low rounded-full overflow-hidden">
@@ -256,7 +250,7 @@ function Histogram({ breakdown, total, active, onPick }) {
 function ReviewCard({ review, onDelete, canDelete }) {
   const initial = (review.user?.name || '?').trim().charAt(0).toUpperCase();
   const date = new Date(review.createdAt);
-  const dateStr = date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  const dateStr = date.toLocaleDateString(getLocale(), { year: 'numeric', month: 'short', day: 'numeric' });
   return (
     <li className="card p-4">
       <div className="flex items-center gap-3">
@@ -267,12 +261,11 @@ function ReviewCard({ review, onDelete, canDelete }) {
           {initial}
         </div>
         <div className="flex-1 min-w-0">
-          <div className="font-semibold text-sm truncate">{review.user?.name || 'Anonymous'}</div>
+          <div className="font-semibold text-sm truncate">{review.user?.name || translate("Anonymous")}</div>
           <div className="text-label-md text-on-surface-variant flex items-center gap-1.5 flex-wrap">
             {review.verifiedPurchase && (
               <span className="chip bg-tertiary-container/30 text-tertiary text-[10px] py-0">
-                <Icon name="verified" className="text-[12px]" /> Verified purchase
-              </span>
+                <Icon name="verified" className="text-[12px]" /> {translate("Verified purchase")} </span>
             )}
             <span>{dateStr}</span>
           </div>
@@ -282,8 +275,8 @@ function ReviewCard({ review, onDelete, canDelete }) {
             type="button"
             onClick={onDelete}
             className="text-label-md text-on-surface-variant hover:text-error"
-            aria-label="Delete this review"
-            title="Delete"
+            aria-label={translate("Delete this review")}
+            title={translate("Delete")}
           >
             <Icon name="delete" className="text-[18px]" />
           </button>
@@ -294,8 +287,8 @@ function ReviewCard({ review, onDelete, canDelete }) {
           <Icon key={s} name="star" fill={s <= review.rating} className="text-[16px]" />
         ))}
       </div>
-      <div className="mt-1.5 font-semibold text-sm">{review.title}</div>
-      <p className="mt-1 text-sm text-on-surface-variant whitespace-pre-line">{review.body}</p>
+      <div className="mt-1.5 font-semibold text-sm">{translate(review.title)}</div>
+      <p className="mt-1 text-sm text-on-surface-variant whitespace-pre-line">{translate(review.body)}</p>
     </li>
   );
 }

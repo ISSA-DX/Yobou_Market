@@ -5,6 +5,7 @@ import Icon from '../../components/Icon';
 import { api } from '../../api';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { toast } from '../../lib/toast';
+import { t as translate } from '../../i18n/core';
 
 const SECTIONS = [
   {
@@ -64,7 +65,7 @@ export default function Profile() {
       const updated = await updateProfile(form);
       setUser(updated);
       setEditing(false);
-      toast.success('Profile saved');
+      toast.success(translate("Profile saved"));
     } catch (e) {
       const msg = e.message === 'EMAIL_TAKEN' ? 'That email is already in use.' : 'Could not save profile.';
       setErr(msg);
@@ -85,10 +86,10 @@ export default function Profile() {
 
   return (
     <div className="pb-24 lg:pb-10 lg:pt-8 max-w-screen-md lg:max-w-5xl mx-auto">
-      <h1 className="hidden lg:block px-4 mb-6 text-headline-lg font-bold">My account</h1>
+      <h1 className="hidden lg:block px-4 mb-6 text-headline-lg font-bold">{translate("My account")}</h1>
       <header className="flex items-center justify-between px-4 h-14 lg:hidden">
         <button type="button" onClick={() => navigate(-1)} className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></button>
-        <h1 className="font-bold">Profile</h1>
+        <h1 className="font-bold">{translate("Profile")}</h1>
         <span className="w-10" />
       </header>
 
@@ -103,7 +104,7 @@ export default function Profile() {
             <button
               onClick={() => setEditing((v) => !v)}
               className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-white shadow-card flex items-center justify-center text-primary hover:bg-surface-low"
-              aria-label={editing ? 'Cancel editing' : 'Edit profile'}
+              aria-label={editing ? translate("Cancel editing") : translate("Edit profile")}
             >
               <Icon name={editing ? 'close' : 'edit'} className="text-[16px]" />
             </button>
@@ -121,12 +122,12 @@ export default function Profile() {
           <Link to="/orders" className="card p-4 text-center hover:shadow-float transition">
             <Icon name="receipt_long" className="text-primary text-[24px] mx-auto" />
             <div className="mt-1 text-headline-md font-bold">{orders.length}</div>
-            <div className="text-label-md text-on-surface-variant">Orders</div>
+            <div className="text-label-md text-on-surface-variant">{translate("Orders")}</div>
           </Link>
           <Link to="/wishlist" className="card p-4 text-center hover:shadow-float transition">
             <Icon name="favorite" className="text-tertiary text-[24px] mx-auto" />
             <div className="mt-1 text-headline-md font-bold">{wishlist.length}</div>
-            <div className="text-label-md text-on-surface-variant">Wishlist</div>
+            <div className="text-label-md text-on-surface-variant">{translate("Wishlist")}</div>
           </Link>
         </div>
 
@@ -134,8 +135,7 @@ export default function Profile() {
         {defaultAddr && (
           <div className="reveal reveal-slide-right card p-4">
             <div className="flex items-center gap-2 text-label-md text-on-surface-variant">
-              <Icon name="home" className="text-[16px]" /> Default address
-            </div>
+              <Icon name="home" className="text-[16px]" /> {translate("Default address")} </div>
             <div className="mt-1 font-semibold text-sm">
               {defaultAddr.recipientName || defaultAddr.line1}
             </div>
@@ -151,18 +151,17 @@ export default function Profile() {
         {/* Editable profile card */}
         <div className="reveal reveal-fade-up card p-4 sm:p-5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-title-lg font-semibold">Personal info</h3>
+            <h3 className="text-title-lg font-semibold">{translate("Personal info")}</h3>
             {!editing && (
               <button type="button" onClick={() => setEditing(true)} className="text-primary text-sm font-semibold flex items-center gap-1">
-                <Icon name="edit" className="text-[16px]" /> Edit
-              </button>
+                <Icon name="edit" className="text-[16px]" /> {translate("Edit")} </button>
             )}
           </div>
 
           {editing ? (
             <form onSubmit={saveProfile} className="space-y-4">
               <div>
-                <label className="text-label-md text-on-surface-variant">Full name</label>
+                <label className="text-label-md text-on-surface-variant">{translate("Full name")}</label>
                 <input
                   className="input mt-1"
                   value={form.name}
@@ -173,7 +172,7 @@ export default function Profile() {
                 />
               </div>
               <div>
-                <label className="text-label-md text-on-surface-variant">Email</label>
+                <label className="text-label-md text-on-surface-variant">{translate("Email")}</label>
                 <input
                   type="email"
                   className="input mt-1"
@@ -184,26 +183,24 @@ export default function Profile() {
               </div>
               {err && <div className="text-error text-sm">{err}</div>}
               <div className="flex gap-3 pt-1">
-                <button type="button" onClick={() => setEditing(false)} className="btn-secondary flex-1 py-2.5" disabled={busy}>
-                  Cancel
-                </button>
+                <button type="button" onClick={() => setEditing(false)} className="btn-secondary flex-1 py-2.5" disabled={busy}> {translate("Cancel")} </button>
                 <button type="submit" className="btn-primary flex-1 py-2.5" disabled={busy}>
-                  {busy ? <Icon name="progress_activity" className="text-[18px] animate-spin" /> : 'Save'}
+                  {busy ? <Icon name="progress_activity" className="text-[18px] animate-spin" /> : translate("Save")}
                 </button>
               </div>
             </form>
           ) : (
             <div className="space-y-3">
               <div className="flex items-center justify-between py-2 border-b border-outline-variant/20">
-                <span className="text-on-surface-variant text-sm">Name</span>
+                <span className="text-on-surface-variant text-sm">{translate("Name")}</span>
                 <span className="font-medium text-sm text-right">{user?.name}</span>
               </div>
               <div className="flex items-center justify-between py-2 border-b border-outline-variant/20">
-                <span className="text-on-surface-variant text-sm">Email</span>
+                <span className="text-on-surface-variant text-sm">{translate("Email")}</span>
                 <span className="font-medium text-sm text-right break-all">{user?.email}</span>
               </div>
               <div className="flex items-center justify-between py-2">
-                <span className="text-on-surface-variant text-sm">Role</span>
+                <span className="text-on-surface-variant text-sm">{translate("Role")}</span>
                 <span className="font-medium text-sm capitalize">{user?.role?.toLowerCase()}</span>
               </div>
             </div>
@@ -212,14 +209,14 @@ export default function Profile() {
 
         {/* Sections */}
         {SECTIONS.map((sec) => (
-          <div key={sec.title} className="reveal reveal-flip card overflow-hidden">
-            <div className="px-4 pt-3 pb-1 text-label-md text-on-surface-variant uppercase tracking-wide">{sec.title}</div>
+          <div key={translate(sec.title)} className="reveal reveal-flip card overflow-hidden">
+            <div className="px-4 pt-3 pb-1 text-label-md text-on-surface-variant uppercase tracking-wide">{translate(sec.title)}</div>
             <ul>
               {sec.items.map((it, idx) => (
-                <li key={it.label}>
+                <li key={translate(it.label)}>
                   <Link to={it.to} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-low transition">
                     <Icon name={it.icon} className="text-on-surface-variant" />
-                    <span className="flex-1">{it.label}</span>
+                    <span className="flex-1">{translate(it.label)}</span>
                     <Icon name="chevron_right" className="text-on-surface-variant text-[20px]" />
                   </Link>
                   {idx < sec.items.length - 1 && <div className="ml-12 h-px bg-outline-variant/20" />}
@@ -232,16 +229,13 @@ export default function Profile() {
         {/* Theme toggle */}
         <button type="button" onClick={toggleDark} className="w-full card p-4 flex items-center gap-3 hover:bg-surface-low transition">
           <Icon name={dark ? 'light_mode' : 'dark_mode'} />
-          <span className="flex-1 text-left font-medium">Theme: {dark ? 'Dark' : 'Light'}</span>
+          <span className="flex-1 text-left font-medium">{translate("Theme:")} {dark ? translate("Dark") : translate("Light")}</span>
           <Icon name="chevron_right" className="text-on-surface-variant" />
         </button>
 
-        <button type="button" onClick={handleLogout} className="w-full text-error font-semibold py-3 rounded-md hover:bg-error/10 transition">
-          Log out
-        </button>
+        <button type="button" onClick={handleLogout} className="w-full text-error font-semibold py-3 rounded-md hover:bg-error/10 transition"> {translate("Log out")} </button>
 
-        <div className="text-center text-label-md text-on-surface-variant pb-4">
-          Yobou v1.0.0 · <Link to="/help" className="text-primary">Terms</Link> · <Link to="/help" className="text-primary">Privacy</Link>
+        <div className="text-center text-label-md text-on-surface-variant pb-4"> {translate("Yobou v1.0.0 ·")} <Link to="/help" className="text-primary">{translate("Terms")}</Link> · <Link to="/help" className="text-primary">{translate("Privacy")}</Link>
         </div>
         </div>
       </div>

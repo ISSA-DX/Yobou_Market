@@ -3,6 +3,7 @@
 // button) and the laptop sidebar (SearchSidebar — applied as you tick;
 // the price range applies with its Go button, `onApplyPrice`).
 import Icon from '../../components/Icon';
+import { t as translate } from '../../i18n/core';
 
 export default function FilterSections({ facets, draft, setDraft, onApplyPrice }) {
   const toggle = (key, v) => setDraft({
@@ -14,7 +15,7 @@ export default function FilterSections({ facets, draft, setDraft, onApplyPrice }
     <div className="space-y-6">
       {facets.categories?.length > 0 && (
         <section>
-          <h3 className="text-title-md font-bold mb-2">Category</h3>
+          <h3 className="text-title-md font-bold mb-2">{translate("Category")}</h3>
           <ul className="space-y-1.5">
             {facets.categories.map((c) => (
               <li key={c.name}>
@@ -31,7 +32,7 @@ export default function FilterSections({ facets, draft, setDraft, onApplyPrice }
 
       {facets.vendors?.length > 0 && (
         <section>
-          <h3 className="text-title-md font-bold mb-2">Brand</h3>
+          <h3 className="text-title-md font-bold mb-2">{translate("Brand")}</h3>
           <ul className="space-y-1.5">
             {facets.vendors.map((v) => (
               <li key={v.id}>
@@ -49,28 +50,27 @@ export default function FilterSections({ facets, draft, setDraft, onApplyPrice }
       {/* Price inputs are in cents to match the API's priceCents field;
           the helper line shows the shop's range in dollars. */}
       <section>
-        <h3 className="text-title-md font-bold mb-2">Price</h3>
+        <h3 className="text-title-md font-bold mb-2">{translate("Price")}</h3>
         <form
           className="flex items-center gap-2"
           onSubmit={(e) => { e.preventDefault(); onApplyPrice?.(); }}
         >
-          <PriceInput placeholder="Min" label="Minimum price (cents)" value={draft.minPrice} onChange={(v) => setDraft({ ...draft, minPrice: v })} />
+          <PriceInput placeholder={translate("Min")} label={translate("Minimum price (cents)")} value={draft.minPrice} onChange={(v) => setDraft({ ...draft, minPrice: v })} />
           <span className="text-on-surface-variant">–</span>
-          <PriceInput placeholder="Max" label="Maximum price (cents)" value={draft.maxPrice} onChange={(v) => setDraft({ ...draft, maxPrice: v })} />
+          <PriceInput placeholder={translate("Max")} label={translate("Maximum price (cents)")} value={draft.maxPrice} onChange={(v) => setDraft({ ...draft, maxPrice: v })} />
           {onApplyPrice && (
-            <button type="submit" className="h-11 px-3 rounded-lg bg-primary text-white text-sm font-semibold shrink-0" aria-label="Apply price range">Go</button>
+            <button type="submit" className="h-11 px-3 rounded-lg bg-primary text-white text-sm font-semibold shrink-0" aria-label={translate("Apply price range")}>{translate("Go")}</button>
           )}
         </form>
         {facets.priceRange && facets.priceRange.min != null && facets.priceRange.max != null && (
-          <p className="text-label-md text-on-surface-variant mt-2">
-            In this shop: ${(facets.priceRange.min / 100).toFixed(2)}–${(facets.priceRange.max / 100).toFixed(2)}
+          <p className="text-label-md text-on-surface-variant mt-2"> {translate("In this shop: $")}{(facets.priceRange.min / 100).toFixed(2)}–${(facets.priceRange.max / 100).toFixed(2)}
           </p>
         )}
       </section>
 
       <section>
         <label className="flex items-center justify-between py-1.5 cursor-pointer gap-3">
-          <span className="text-title-md font-bold flex-1">In stock only</span>
+          <span className="text-title-md font-bold flex-1">{translate("In stock only")}</span>
           <button
             type="button"
             role="switch"
@@ -109,11 +109,11 @@ function PriceInput({ placeholder, label, value, onChange }) {
 export function SearchSidebar({ facets, draft, activeFilterCount, onChange, onApplyPrice, onClear }) {
   if (!facets) return null;
   return (
-    <aside aria-label="Filters" className="hidden lg:block sticky top-[148px] max-h-[calc(100vh-170px)] overflow-y-auto card p-5">
+    <aside aria-label={translate("Filters")} className="hidden lg:block sticky top-[148px] max-h-[calc(100vh-170px)] overflow-y-auto card p-5">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-title-lg font-bold flex items-center gap-2"><Icon name="tune" className="text-[22px]" /> Filters</h2>
+        <h2 className="text-title-lg font-bold flex items-center gap-2"><Icon name="tune" className="text-[22px]" /> {translate("Filters")}</h2>
         {activeFilterCount > 0 && (
-          <button type="button" onClick={onClear} className="text-sm text-primary font-semibold">Clear all</button>
+          <button type="button" onClick={onClear} className="text-sm text-primary font-semibold">{translate("Clear all")}</button>
         )}
       </div>
       <FilterSections facets={facets} draft={draft} setDraft={onChange} onApplyPrice={onApplyPrice} />

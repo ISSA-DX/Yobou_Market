@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 // Reusable card form — used in both "Add to wallet" and "Pay now" flows.
 export default function CardForm({ onSubmit, submitLabel = 'Save Card', ctaSuffix }) {
@@ -45,19 +46,19 @@ export default function CardForm({ onSubmit, submitLabel = 'Save Card', ctaSuffi
           <div className="font-mono text-lg tracking-widest">{card.number || '•••• •••• •••• ••••'}</div>
           <div className="mt-2 flex justify-between text-label-md">
             <div>
-              <div className="opacity-70">CARD HOLDER</div>
-              <div className="font-semibold">{card.name || 'YOUR NAME'}</div>
+              <div className="opacity-70">{translate("CARD HOLDER")}</div>
+              <div className="font-semibold">{card.name || translate("YOUR NAME")}</div>
             </div>
             <div>
-              <div className="opacity-70">EXPIRES</div>
-              <div className="font-semibold">{card.expiry || 'MM/YY'}</div>
+              <div className="opacity-70">{translate("EXPIRES")}</div>
+              <div className="font-semibold">{card.expiry || translate("MM/YY")}</div>
             </div>
           </div>
         </div>
       </div>
 
       <div>
-        <label className="text-label-md text-on-surface-variant">Card number</label>
+        <label className="text-label-md text-on-surface-variant">{translate("Card number")}</label>
         <input
           className="input mt-1 font-mono"
           inputMode="numeric"
@@ -69,11 +70,11 @@ export default function CardForm({ onSubmit, submitLabel = 'Save Card', ctaSuffi
         />
       </div>
       <div>
-        <label className="text-label-md text-on-surface-variant">Cardholder name</label>
+        <label className="text-label-md text-on-surface-variant">{translate("Cardholder name")}</label>
         <input
           className="input mt-1"
           autoComplete="cc-name"
-          placeholder="As shown on card"
+          placeholder={translate("As shown on card")}
           value={card.name}
           onChange={(e) => update('name', e.target.value.toUpperCase())}
           required
@@ -81,19 +82,19 @@ export default function CardForm({ onSubmit, submitLabel = 'Save Card', ctaSuffi
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="text-label-md text-on-surface-variant">Expiry</label>
+          <label className="text-label-md text-on-surface-variant">{translate("Expiry")}</label>
           <input
             className="input mt-1 font-mono"
             inputMode="numeric"
             autoComplete="cc-exp"
-            placeholder="MM/YY"
+            placeholder={translate("MM/YY")}
             value={card.expiry}
             onChange={(e) => update('expiry', fmtExpiry(e.target.value))}
             required
           />
         </div>
         <div>
-          <label className="text-label-md text-on-surface-variant">CVV</label>
+          <label className="text-label-md text-on-surface-variant">{translate("CVV")}</label>
           <input
             className="input mt-1 font-mono"
             inputMode="numeric"
@@ -113,13 +114,11 @@ export default function CardForm({ onSubmit, submitLabel = 'Save Card', ctaSuffi
           checked={save}
           onChange={(e) => setSave(e.target.checked)}
           className="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary"
-        />
-        Save card to my wallet for faster checkout
-      </label>
+        /> {translate("Save card to my wallet for faster checkout")} </label>
 
       <div className="flex items-center gap-3 text-label-md text-on-surface-variant">
         <Icon name="lock" className="text-[16px]" />
-        <span>256-bit encryption · PCI-DSS secured</span>
+        <span>{translate("256-bit encryption · PCI-DSS secured")}</span>
       </div>
 
       <button type="submit" disabled={busy} className="btn-primary w-full py-3 disabled:opacity-60">

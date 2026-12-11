@@ -1,3 +1,4 @@
+import { getLanguage } from '../i18n/core';
 // Currency formatting helpers driven by the user's saved preference.
 
 export const CURRENCIES = [
@@ -25,6 +26,7 @@ function getLocale(currency, language) {
 }
 
 export function formatPrice(cents, currency = 'USD', language) {
+  if (!language) language = getLanguage();
   const useMinor = isZeroDecimalCurrency(currency);
   const value = useMinor ? (cents || 0) : (cents || 0) / 100;
   const locale = getLocale(currency, language);
@@ -47,7 +49,4 @@ export function userLocale(language) {
 const LANGUAGES = [
   { code: 'en', name: 'English' },
   { code: 'fr', name: 'Français' },
-  { code: 'es', name: 'Español' },
-  { code: 'de', name: 'Deutsch' },
-  { code: 'zh', name: '中文' },
 ];

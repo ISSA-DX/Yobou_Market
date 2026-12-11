@@ -1,4 +1,5 @@
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 // KPI tile — identical in Internal_Web_Admin and Partner_Web_Vendor.
 // `delta` is an optional "+12%" / "-3%" string; `hint` a small caption.

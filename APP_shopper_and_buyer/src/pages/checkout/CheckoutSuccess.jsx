@@ -6,6 +6,7 @@ import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
 import { formatPrice } from '../../lib/format';
+import { t as translate, getLocale } from '../../i18n/core';
 
 export default function CheckoutSuccess() {
   const { orderId } = useParams();
@@ -29,7 +30,7 @@ export default function CheckoutSuccess() {
   if (error && !data) {
     return <RetryError message="Couldn't load your order." onRetry={refetch} />;
   }
-  if (!order) return <div className="p-8 text-center text-on-surface-variant">Loading your order…</div>;
+  if (!order) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading your order…")}</div>;
 
   return (
     <div className="pt-6 text-center">
@@ -49,37 +50,37 @@ export default function CheckoutSuccess() {
         </div>
       </div>
 
-      <h1 className="mt-8 text-headline-lg font-bold">{pendingMobileMoney ? 'Approve payment on your phone' : 'Thank you!'}</h1>
+      <h1 className="mt-8 text-headline-lg font-bold">{pendingMobileMoney ? translate("Approve payment on your phone") : translate("Thank you!")}</h1>
       <p className="mt-2 text-on-surface-variant">
         {pendingMobileMoney
-          ? 'Your order is placed. Check your mobile phone and approve the M-Pesa / MoMo prompt to complete payment.'
-          : 'Your order has been placed successfully.'}
+          ? translate("Your order is placed. Check your mobile phone and approve the M-Pesa / MoMo prompt to complete payment.")
+          : translate("Your order has been placed successfully.")}
       </p>
 
       <div className="reveal-stagger stagger-zoom mt-6 grid grid-cols-2 gap-3 text-left" style={{ "--stagger-step": "120ms" }}>
         <div className="card p-4">
-          <div className="text-label-md text-on-surface-variant">Order ID</div>
+          <div className="text-label-md text-on-surface-variant">{translate("Order ID")}</div>
           <div className="font-bold mt-1">#{(order.id || '').slice(-8).toUpperCase()}</div>
         </div>
         <div className="card p-4">
-          <div className="text-label-md text-on-surface-variant">Estimated delivery</div>
-          <div className="font-bold mt-1">{new Date(Date.now() + 3 * 86400000).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</div>
+          <div className="text-label-md text-on-surface-variant">{translate("Estimated delivery")}</div>
+          <div className="font-bold mt-1">{new Date(Date.now() + 3 * 86400000).toLocaleDateString(getLocale(), { weekday: 'short', month: 'short', day: 'numeric' })}</div>
         </div>
       </div>
 
       <div className="mt-4 card p-4 text-left">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-label-md text-on-surface-variant">{pendingMobileMoney ? 'Total to pay' : 'Total paid'}</div>
+            <div className="text-label-md text-on-surface-variant">{pendingMobileMoney ? translate("Total to pay") : translate("Total paid")}</div>
             <div className="text-headline-md font-bold">{formatPrice(order.totalCents, currency)}</div>
           </div>
           <div className={statusChipClass}>
-            <Icon name={pendingMobileMoney ? 'phone_iphone' : 'verified'} className="text-[14px]" /> {pendingMobileMoney ? 'Awaiting payment' : 'Confirmed'}
+            <Icon name={pendingMobileMoney ? 'phone_iphone' : 'verified'} className="text-[14px]" /> {pendingMobileMoney ? translate("Awaiting payment") : translate("Confirmed")}
           </div>
         </div>
         {order.address?.recipientName && (
           <div className="mt-3 pt-3 border-t border-outline-variant/20">
-            <div className="text-label-md text-on-surface-variant">Shipping to</div>
+            <div className="text-label-md text-on-surface-variant">{translate("Shipping to")}</div>
             <div className="font-semibold text-sm mt-0.5">{order.address.recipientName}</div>
             <div className="text-label-md text-on-surface-variant">{order.address.line1}, {order.address.city}</div>
           </div>
@@ -88,17 +89,14 @@ export default function CheckoutSuccess() {
 
       <div className="reveal-stagger stagger-up mt-6 space-y-3">
         <Link to={`/orders/${order.id}/track`} className="btn-primary w-full py-3">
-          <Icon name="local_shipping" /> Track Order
-        </Link>
-        <Link to="/home" className="btn-secondary w-full py-3">Continue Shopping</Link>
+          <Icon name="local_shipping" /> {translate("Track Order")} </Link>
+        <Link to="/home" className="btn-secondary w-full py-3">{translate("Continue Shopping")}</Link>
       </div>
 
       {recommended.length > 0 && (
         <div className="mt-10 text-left">
           <h3 className="font-bold mb-4 flex items-center gap-2">
-            <Icon name="recommend" className="text-[20px] text-primary" />
-            You might also like
-          </h3>
+            <Icon name="recommend" className="text-[20px] text-primary" /> {translate("You might also like")} </h3>
           <div className="reveal-stagger stagger-left flex gap-4 overflow-x-auto no-scrollbar -mx-4 px-4 pb-2">
             {recommended.map((p) => (
               <RecommendedCard key={p.id} product={p} currency={currency} refreshCart={refreshCart} />
@@ -193,21 +191,15 @@ function RecommendedCard({ product, currency, refreshCart }) {
       >
         {adding ? (
           <span className="inline-flex items-center gap-1.5 -ml-3">
-            <Icon name="progress_activity" className="text-[16px] animate-spin" />
-            Adding…
-          </span>
+            <Icon name="progress_activity" className="text-[16px] animate-spin" /> {translate("Adding…")} </span>
         ) : added ? (
           <span className="inline-flex items-center gap-1.5 -ml-3">
-            <Icon name="shopping_cart" className="text-[16px]" />
-            Go to Cart
-          </span>
+            <Icon name="shopping_cart" className="text-[16px]" /> {translate("Go to Cart")} </span>
         ) : outOfStock ? (
-          'Out of stock'
+          translate("Out of stock")
         ) : (
           <span className="inline-flex items-center gap-1.5 -ml-3">
-            <Icon name="add_shopping_cart" className="text-[16px]" />
-            Add to Cart
-          </span>
+            <Icon name="add_shopping_cart" className="text-[16px]" /> {translate("Add to Cart")} </span>
         )}
       </button>
     </div>

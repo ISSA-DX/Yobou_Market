@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const STATUS_STYLES = {
   PENDING: 'bg-secondary/20 text-secondary',
@@ -37,18 +38,16 @@ export default function Changes() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-headline-lg font-bold">My change requests</h1>
-        <p className="text-on-surface-variant text-sm">
-          The status of every product edit, create, or delete you've submitted.
-        </p>
+        <h1 className="text-headline-lg font-bold">{translate("My change requests")}</h1>
+        <p className="text-on-surface-variant text-sm"> {translate("The status of every product edit, create, or delete you've submitted.")} </p>
       </div>
 
       <div className="card p-3 flex items-center gap-1 flex-wrap">
         {[
-          { v: '', label: 'All' },
-          { v: 'PENDING', label: 'Pending' },
-          { v: 'APPROVED', label: 'Approved' },
-          { v: 'REJECTED', label: 'Rejected' },
+          { v: '', label: translate("All") },
+          { v: 'PENDING', label: translate("Pending") },
+          { v: 'APPROVED', label: translate("Approved") },
+          { v: 'REJECTED', label: translate("Rejected") },
         ].map((s) => (
           <button
             key={s.v}
@@ -57,7 +56,7 @@ export default function Changes() {
               statusFilter === s.v ? 'bg-primary text-white' : 'bg-surface-low text-on-surface-variant hover:bg-surface-high'
             }`}
           >
-            {s.label}
+            {translate(s.label)}
           </button>
         ))}
       </div>
@@ -65,15 +64,13 @@ export default function Changes() {
       {loading && !data && (
         <div className="card p-8 text-center text-on-surface-variant">
           <Icon name="progress_activity" className="text-[24px] animate-spin inline-block" />
-          <span className="ml-2">Loading changes…</span>
+          <span className="ml-2">{translate("Loading changes…")}</span>
         </div>
       )}
 
       {!loading && changes.length === 0 && (
-        <div className="card p-8 text-center text-on-surface-variant">
-          No change requests yet. Edit or add a product to submit one.
-          <div className="mt-4">
-            <Link to="/products/new" className="btn-primary">Add product</Link>
+        <div className="card p-8 text-center text-on-surface-variant"> {translate("No change requests yet. Edit or add a product to submit one.")} <div className="mt-4">
+            <Link to="/products/new" className="btn-primary">{translate("Add product")}</Link>
           </div>
         </div>
       )}
@@ -106,13 +103,12 @@ export default function Changes() {
                 </div>
                 {c.adminNote && (
                   <div className="mt-2 p-2 rounded-md bg-surface-low text-sm">
-                    <div className="text-label-md text-on-surface-variant">Admin note</div>
+                    <div className="text-label-md text-on-surface-variant">{translate("Admin note")}</div>
                     <div>{c.adminNote}</div>
                   </div>
                 )}
-                <div className="mt-2 text-label-sm text-on-surface-variant">
-                  Submitted {new Date(c.createdAt).toLocaleString()}
-                  {c.reviewedAt ? ` · Reviewed ${new Date(c.reviewedAt).toLocaleString()}` : ''}
+                <div className="mt-2 text-label-sm text-on-surface-variant"> {translate("Submitted")} {new Date(c.createdAt).toLocaleString(getLocale())}
+                  {c.reviewedAt ? translate(' · Reviewed {date}', { date: new Date(c.reviewedAt).toLocaleString(getLocale()) }) : ''}
                 </div>
               </div>
             </div>
@@ -121,8 +117,7 @@ export default function Changes() {
       </div>
 
       {data?.total != null && (
-        <div className="text-label-md text-on-surface-variant text-center">
-          Showing {changes.length} of {data.total}
+        <div className="text-label-md text-on-surface-variant text-center"> {translate("Showing")} {changes.length} {translate("of")} {data.total}
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Icon from './Icon';
 import { subscribe, dismiss, getTypeMeta } from '../lib/toast';
+import { t as translate } from '../i18n/core';
 
 // Renders active toasts at the bottom of the screen, above the bottom nav.
 // Mounted once in App.jsx.
@@ -51,7 +52,7 @@ export default function ToastHost() {
                 {t.action.label}
               </button>
             ) : null}
-            <button type="button" onClick={() => dismiss(t.id)} className="shrink-0 w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center" aria-label="Dismiss">
+            <button type="button" onClick={() => dismiss(t.id)} className="shrink-0 w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center" aria-label={translate("Dismiss")}>
               <Icon name="close" className="text-[18px]" />
             </button>
           </div>

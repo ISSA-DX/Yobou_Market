@@ -1,3 +1,4 @@
+import { t as translate } from '../i18n/core';
 /**
  * Auth error messages — centralized, consistent error handling across all auth flows.
  * Replaces duplicated humanizeError functions in Login and Register.
@@ -6,17 +7,17 @@
 
 export function humanizeAuthError(code, context = 'login') {
   const messages = {
-    EMAIL_TAKEN: 'An account with that email already exists.',
-    EMAIL_NOT_FOUND: 'No account found with that email. Create an account or try another email.',
-    INVALID_PASSWORD: 'Incorrect password. Please try again or use "Forgot password?"',
-    INVALID_INPUT: 'Please check your details and try again.',
-    INVALID_EMAIL: 'Please enter a valid email address.',
-    PASSWORD_TOO_SHORT: 'Password must be at least 8 characters.',
-    PASSWORD_MISMATCH: 'Passwords do not match.',
-    UNAUTHENTICATED: 'Session expired. Please sign in again.',
-    INSUFFICIENT_PERMISSIONS: 'You do not have permission to access this feature.',
-    NETWORK_ERROR: 'Network error. Please check your connection and try again.',
-    SERVER_ERROR: 'Something went wrong on our end. Please try again later.',
+    EMAIL_TAKEN: translate('An account with that email already exists.'),
+    EMAIL_NOT_FOUND: translate('No account found with that email. Create an account or try another email.'),
+    INVALID_PASSWORD: translate('Incorrect password. Please try again or use "Forgot password?"'),
+    INVALID_INPUT: translate('Please check your details and try again.'),
+    INVALID_EMAIL: translate('Please enter a valid email address.'),
+    PASSWORD_TOO_SHORT: translate('Password must be at least 8 characters.'),
+    PASSWORD_MISMATCH: translate('Passwords do not match.'),
+    UNAUTHENTICATED: translate('Session expired. Please sign in again.'),
+    INSUFFICIENT_PERMISSIONS: translate('You do not have permission to access this feature.'),
+    NETWORK_ERROR: translate('Network error. Please check your connection and try again.'),
+    SERVER_ERROR: translate('Something went wrong on our end. Please try again later.'),
   };
 
   return messages[code] || messages.SERVER_ERROR;

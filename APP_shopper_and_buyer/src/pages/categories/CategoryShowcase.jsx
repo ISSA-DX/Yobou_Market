@@ -16,6 +16,7 @@ import { productImage } from '../../lib/productImage';
 import { formatPrice } from '../../lib/format';
 import { useStore } from '../../store';
 import { categoryPath } from '../../lib/categoryTheme';
+import { t as translate } from '../../i18n/core';
 
 // Fixed card width: a lone card in a rail would otherwise stretch to its
 // image's intrinsic size. Shared with every other rail (components/Rail).
@@ -85,7 +86,7 @@ export function Spotlight({ products, theme, title = 'Top deals' }) {
                   <div>
                     <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider">
                       <Icon name={deal ? 'local_offer' : 'auto_awesome'} fill className="text-[13px]" />
-                      {deal ? title : p.showOnCategorySpotlight ? 'Featured' : 'Just in'}
+                      {deal ? title : p.showOnCategorySpotlight ? translate("Featured") : translate("Just in")}
                     </span>
                     <h3 className="mt-2 text-title-lg font-bold leading-tight line-clamp-2 text-white">{p.name}</h3>
                     {p.subcategory && <p className="text-label-md text-white/80 mt-0.5">{p.subcategory}</p>}
@@ -94,15 +95,14 @@ export function Spotlight({ products, theme, title = 'Top deals' }) {
                     <span className="text-headline-md font-extrabold leading-none">{formatPrice(p.priceCents, currency)}</span>
                     {deal && <span className="text-sm line-through text-white/70">{formatPrice(p.compareAtPriceCents, currency)}</span>}
                   </div>
-                  <span className="mt-3 self-start inline-flex items-center gap-1 rounded-full bg-white text-on-surface px-3.5 py-1.5 text-label-md font-bold">
-                    Shop now <Icon name="arrow_forward" className="text-[16px] transition-transform group-hover:translate-x-0.5" />
+                  <span className="mt-3 self-start inline-flex items-center gap-1 rounded-full bg-white text-on-surface px-3.5 py-1.5 text-label-md font-bold"> {translate("Shop now")} <Icon name="arrow_forward" className="text-[16px] transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </div>
                 <div className="relative w-[42%] shrink-0">
                   <img src={productImage(p)} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
                   {deal && (
                     <span className="absolute top-3 right-3 w-14 h-14 rounded-full bg-sale text-white font-extrabold text-sm flex flex-col items-center justify-center shadow-lg rotate-12 leading-none">
-                      -{dealPercent(p)}%<span className="text-[9px] font-bold mt-0.5">OFF</span>
+                      -{dealPercent(p)}%<span className="text-[9px] font-bold mt-0.5">{translate("OFF")}</span>
                     </span>
                   )}
                 </div>
@@ -132,9 +132,7 @@ export function FlashShelf({ products, onAdd }) {
         <h2 id="flash-h" className="text-title-lg font-bold flex items-center gap-2">
           <span className="w-8 h-8 rounded-full bg-sale text-white flex items-center justify-center">
             <Icon name="bolt" fill className="text-[20px]" />
-          </span>
-          Flash deals
-        </h2>
+          </span> {translate("Flash deals")} </h2>
         <CountdownTimer prefix="Ends in" />
       </div>
       <div className="px-3">
@@ -158,8 +156,7 @@ export function DepartmentShelf({ category, sub, products, theme, onAdd }) {
           <h2 id={`shelf-${sub.slug}`} className="text-title-md font-bold truncate">{sub.name}</h2>
           {sub.description && <p className="text-label-sm text-on-surface-variant truncate">{sub.description}</p>}
         </div>
-        <Link to={categoryPath(category, sub)} className="shrink-0 inline-flex items-center gap-0.5 text-sm text-primary font-semibold">
-          See all <Icon name="chevron_right" className="text-[18px]" />
+        <Link to={categoryPath(category, sub)} className="shrink-0 inline-flex items-center gap-0.5 text-sm text-primary font-semibold"> {translate("See all")} <Icon name="chevron_right" className="text-[18px]" />
         </Link>
       </div>
       <ProductRow products={products} onAdd={onAdd} cardWidth={RAIL_CARD} />
@@ -221,7 +218,7 @@ export function CampaignCarousel({ campaigns, theme }) {
 
   if (count === 0) return null;
   return (
-    <section aria-label="Promotions" className="-mx-4">
+    <section aria-label={translate("Promotions")} className="-mx-4">
       <div
         ref={ref}
         className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-smooth"
@@ -236,13 +233,13 @@ export function CampaignCarousel({ campaigns, theme }) {
                 <div>
                   <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider">
                     <Icon name={c.vendor ? 'storefront' : 'campaign'} fill className="text-[13px]" />
-                    {c.vendor ? c.vendor.businessName : 'Yobou picks'}
+                    {c.vendor ? c.vendor.businessName : translate("Yobou picks")}
                   </span>
-                  <h3 className="mt-2 text-title-lg font-extrabold leading-tight line-clamp-2 text-white">{c.title}</h3>
-                  {c.subtitle && <p className="text-sm text-white/85 mt-1 line-clamp-2">{c.subtitle}</p>}
+                  <h3 className="mt-2 text-title-lg font-extrabold leading-tight line-clamp-2 text-white">{translate(c.title)}</h3>
+                  {c.subtitle && <p className="text-sm text-white/85 mt-1 line-clamp-2">{translate(c.subtitle)}</p>}
                 </div>
                 <span className="mt-3 self-start inline-flex items-center gap-1 rounded-full bg-white text-on-surface px-3.5 py-1.5 text-label-md font-bold">
-                  {c.ctaLabel || 'Shop now'} <Icon name="arrow_forward" className="text-[16px] transition-transform group-hover:translate-x-0.5" />
+                  {c.ctaLabel || translate("Shop now")} <Icon name="arrow_forward" className="text-[16px] transition-transform group-hover:translate-x-0.5" />
                 </span>
               </div>
               {c.imageUrl && (
@@ -275,12 +272,12 @@ export function StoresRow({ stores, category }) {
     <section aria-labelledby="stores-h">
       <div className="flex items-end justify-between gap-3 mb-3">
         <div>
-          <div className="eyebrow">Approved sellers</div>
-          <h2 id="stores-h" className="text-title-lg font-bold">Shop by store</h2>
+          <div className="eyebrow">{translate("Approved sellers")}</div>
+          <h2 id="stores-h" className="text-title-lg font-bold">{translate("Shop by store")}</h2>
         </div>
-        <span className="text-label-md text-on-surface-variant">{stores.length} in {category.name}</span>
+        <span className="text-label-md text-on-surface-variant">{stores.length} {translate("in")} {category.name}</span>
       </div>
-      <Rail label="stores" className="-mx-4 gap-3 snap-x scroll-px-4 px-4 pb-1">
+      <Rail label={translate("stores")} className="-mx-4 gap-3 snap-x scroll-px-4 px-4 pb-1">
         {stores.map((s) => (
           <Link key={s.id} to={`/stores/${s.id}`} className="snap-start shrink-0 w-56 card overflow-hidden group">
             <div className="relative h-16 bg-gradient-to-br from-primary to-primary-container">
@@ -292,11 +289,10 @@ export function StoresRow({ stores, category }) {
               </span>
               <div className="mt-1.5 font-semibold text-sm truncate">{s.businessName}</div>
               <div className="text-label-sm text-on-surface-variant">
-                {s.productCount} product{s.productCount === 1 ? '' : 's'}{s.dealCount ? ` · ${s.dealCount} deal${s.dealCount === 1 ? '' : 's'}` : ''}
+                {s.productCount} {translate("product")}{s.productCount === 1 ? '' : 's'}{s.dealCount ? ` · ${s.dealCount} deal${s.dealCount === 1 ? '' : 's'}` : ''}
               </div>
               {s.description && <p className="text-label-sm text-on-surface-variant line-clamp-2 mt-1">{s.description}</p>}
-              <span className="mt-2 inline-flex items-center gap-0.5 text-label-md font-semibold text-primary">
-                Visit store <Icon name="chevron_right" className="text-[16px]" />
+              <span className="mt-2 inline-flex items-center gap-0.5 text-label-md font-semibold text-primary"> {translate("Visit store")} <Icon name="chevron_right" className="text-[16px]" />
               </span>
             </div>
           </Link>
@@ -315,12 +311,11 @@ export function CollectionShelf({ collection, onAdd }) {
     <section aria-labelledby={`coll-${collection.slug}`} className="rounded-3xl bg-primary/5 ring-1 ring-primary/10 pt-4 pb-2 -mx-1 px-1">
       <div className="px-3 flex items-end justify-between gap-3 mb-3">
         <div className="min-w-0">
-          <div className="eyebrow flex items-center gap-1"><Icon name="collections_bookmark" className="text-[14px]" /> Collection</div>
+          <div className="eyebrow flex items-center gap-1"><Icon name="collections_bookmark" className="text-[14px]" /> {translate("Collection")}</div>
           <h2 id={`coll-${collection.slug}`} className="text-title-lg font-bold truncate">{collection.name}</h2>
           {collection.description && <p className="text-label-md text-on-surface-variant line-clamp-1">{collection.description}</p>}
         </div>
-        <Link to={`/collections/${collection.slug}`} className="shrink-0 inline-flex items-center gap-0.5 text-sm text-primary font-semibold">
-          See all <Icon name="chevron_right" className="text-[18px]" />
+        <Link to={`/collections/${collection.slug}`} className="shrink-0 inline-flex items-center gap-0.5 text-sm text-primary font-semibold"> {translate("See all")} <Icon name="chevron_right" className="text-[18px]" />
         </Link>
       </div>
       <div className="px-3">

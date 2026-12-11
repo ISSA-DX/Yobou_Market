@@ -14,6 +14,7 @@ import Modal from '../../components/Modal';
 import KPICard from '../../components/KPICard';
 import { toast } from '../../lib/toast';
 import { formatPrice } from '../../lib/format';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const KIND = {
   EARNING: { label: 'Sale delivered', icon: 'add_circle', cls: 'text-tertiary' },
@@ -37,17 +38,15 @@ export default function Payouts() {
   const [tab, setTab] = useState('statement');
 
   if (error && !data) return <RetryError message="Couldn't load your payouts." onRetry={refetch} />;
-  if (loading && !data) return <div className="p-8 text-center text-on-surface-variant">Loading…</div>;
+  if (loading && !data) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading…")}</div>;
   const f = data;
 
   return (
     <div className="space-y-5 max-w-5xl">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-headline-lg font-bold">Payouts</h1>
-          <p className="text-on-surface-variant text-sm">
-            Earnings are credited when an order is delivered, minus Yobou&apos;s {(f.commissionBps / 100).toFixed(1)}% commission.
-          </p>
+          <h1 className="text-headline-lg font-bold">{translate("Payouts")}</h1>
+          <p className="text-on-surface-variant text-sm"> {translate("Earnings are credited when an order is delivered, minus Yobou's")} {(f.commissionBps / 100).toFixed(1)}{translate("% commission.")} </p>
         </div>
         <button
           onClick={() => setOpen(true)}
@@ -55,15 +54,14 @@ export default function Payouts() {
           className="btn-primary disabled:opacity-60"
           title={f.balanceCents < f.minPayoutCents ? `Minimum payout is ${fmt(f.minPayoutCents)}` : ''}
         >
-          <Icon name="account_balance" /> Request payout
-        </button>
+          <Icon name="account_balance" /> {translate("Request payout")} </button>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <KPICard label="Available balance" value={fmt(f.balanceCents)} icon="account_balance_wallet" />
-        <KPICard label="Pending delivery" value={fmt(f.pendingCents)} icon="schedule" />
-        <KPICard label="Lifetime sales" value={fmt(f.lifetime.grossCents)} icon="payments" />
-        <KPICard label="Commission paid" value={fmt(f.lifetime.commissionCents)} icon="percent" />
+        <KPICard label={translate("Available balance")} value={fmt(f.balanceCents)} icon="account_balance_wallet" />
+        <KPICard label={translate("Pending delivery")} value={fmt(f.pendingCents)} icon="schedule" />
+        <KPICard label={translate("Lifetime sales")} value={fmt(f.lifetime.grossCents)} icon="payments" />
+        <KPICard label={translate("Commission paid")} value={fmt(f.lifetime.commissionCents)} icon="percent" />
       </div>
 
       <div className="flex gap-2">
@@ -77,27 +75,27 @@ export default function Payouts() {
           <table className="w-full text-sm">
             <thead className="text-left text-label-md text-on-surface-variant">
               <tr>
-                <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Entry</th>
-                <th className="px-4 py-3 text-right">Sales</th>
-                <th className="px-4 py-3 text-right">Commission</th>
-                <th className="px-4 py-3 text-right">Net</th>
+                <th className="px-4 py-3">{translate("Date")}</th>
+                <th className="px-4 py-3">{translate("Entry")}</th>
+                <th className="px-4 py-3 text-right">{translate("Sales")}</th>
+                <th className="px-4 py-3 text-right">{translate("Commission")}</th>
+                <th className="px-4 py-3 text-right">{translate("Net")}</th>
               </tr>
             </thead>
             <tbody>
               {f.ledger.length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-8 text-center text-on-surface-variant">No entries yet — they appear as your orders are delivered.</td></tr>
+                <tr><td colSpan={5} className="px-4 py-8 text-center text-on-surface-variant">{translate("No entries yet — they appear as your orders are delivered.")}</td></tr>
               )}
               {f.ledger.map((e) => {
                 const k = KIND[e.kind] || { label: e.kind, icon: 'receipt', cls: '' };
                 return (
                   <tr key={e.id} className="border-t border-outline-variant/20">
-                    <td className="px-4 py-3 text-on-surface-variant whitespace-nowrap">{new Date(e.createdAt).toLocaleDateString()}</td>
+                    <td className="px-4 py-3 text-on-surface-variant whitespace-nowrap">{new Date(e.createdAt).toLocaleDateString(getLocale())}</td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Icon name={k.icon} className={`text-[18px] ${k.cls}`} />
                         <div>
-                          <div className="font-medium">{k.label}</div>
+                          <div className="font-medium">{translate(k.label)}</div>
                           {e.note && <div className="text-label-md text-on-surface-variant">{e.note}</div>}
                         </div>
                       </div>
@@ -118,20 +116,20 @@ export default function Payouts() {
           <table className="w-full text-sm">
             <thead className="text-left text-label-md text-on-surface-variant">
               <tr>
-                <th className="px-4 py-3">Requested</th>
-                <th className="px-4 py-3">Method</th>
-                <th className="px-4 py-3 text-right">Amount</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Details</th>
+                <th className="px-4 py-3">{translate("Requested")}</th>
+                <th className="px-4 py-3">{translate("Method")}</th>
+                <th className="px-4 py-3 text-right">{translate("Amount")}</th>
+                <th className="px-4 py-3">{translate("Status")}</th>
+                <th className="px-4 py-3">{translate("Details")}</th>
               </tr>
             </thead>
             <tbody>
               {f.payouts.length === 0 && (
-                <tr><td colSpan={5} className="px-4 py-8 text-center text-on-surface-variant">No payouts yet.</td></tr>
+                <tr><td colSpan={5} className="px-4 py-8 text-center text-on-surface-variant">{translate("No payouts yet.")}</td></tr>
               )}
               {f.payouts.map((p) => (
                 <tr key={p.id} className="border-t border-outline-variant/20">
-                  <td className="px-4 py-3 whitespace-nowrap">{new Date(p.requestedAt).toLocaleDateString()}</td>
+                  <td className="px-4 py-3 whitespace-nowrap">{new Date(p.requestedAt).toLocaleDateString(getLocale())}</td>
                   <td className="px-4 py-3">{p.method}</td>
                   <td className="px-4 py-3 text-right font-semibold">{fmt(p.amountCents)}</td>
                   <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
@@ -162,7 +160,7 @@ function RequestModal({ open, finance, fmt, onClose, onDone }) {
     setBusy(true); setErr('');
     try {
       await api('/api/vendor/payouts', { method: 'POST', body: { amountCents: cents, method } });
-      toast.success('Payout requested — the Yobou team will process it.');
+      toast.success(translate("Payout requested — the Yobou team will process it."));
       setAmount('');
       onDone();
     } catch (e) {
@@ -176,34 +174,31 @@ function RequestModal({ open, finance, fmt, onClose, onDone }) {
     <Modal
       open
       onClose={onClose}
-      title="Request a payout"
+      title={translate("Request a payout")}
       footer={(
         <>
-          <button onClick={onClose} className="btn-secondary">Cancel</button>
-          <button onClick={submit} disabled={!valid || busy} className="btn-primary disabled:opacity-60">Request {valid ? fmt(cents) : ''}</button>
+          <button onClick={onClose} className="btn-secondary">{translate("Cancel")}</button>
+          <button onClick={submit} disabled={!valid || busy} className="btn-primary disabled:opacity-60">{translate("Request")} {valid ? fmt(cents) : ''}</button>
         </>
       )}
     >
       <div className="space-y-3 text-sm">
         <div className="flex justify-between">
-          <span className="text-on-surface-variant">Available</span>
+          <span className="text-on-surface-variant">{translate("Available")}</span>
           <button type="button" className="font-semibold text-primary" onClick={() => setAmount(String(finance.balanceCents / 100))}>
-            {fmt(finance.balanceCents)} · use all
-          </button>
+            {fmt(finance.balanceCents)} {translate("· use all")} </button>
         </div>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Amount</span>
+          <span className="text-label-md text-on-surface-variant">{translate("Amount")}</span>
           <input className="input mt-1" type="number" inputMode="decimal" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Pay me via</span>
+          <span className="text-label-md text-on-surface-variant">{translate("Pay me via")}</span>
           <select className="input mt-1" value={method} onChange={(e) => setMethod(e.target.value)}>
             {METHODS.map((m) => <option key={m}>{m}</option>)}
           </select>
         </label>
-        <p className="text-label-md text-on-surface-variant">
-          Minimum {fmt(finance.minPayoutCents)}. The amount is reserved until Yobou sends it; if a payout is rejected it returns to your balance.
-        </p>
+        <p className="text-label-md text-on-surface-variant"> {translate("Minimum")} {fmt(finance.minPayoutCents)}{translate(". The amount is reserved until Yobou sends it; if a payout is rejected it returns to your balance.")} </p>
         {err && <div className="text-error">{err}</div>}
       </div>
     </Modal>

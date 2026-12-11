@@ -5,6 +5,7 @@ import { api } from '../api';
 import { useNotifications } from '../lib/useNotifications';
 import Icon from './Icon';
 import partnerMark from '../assets/yobou-logo-express-mark.svg';
+import { t as translate, getLocale } from '../i18n/core';
 
 function NotificationBell() {
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications(20);
@@ -36,19 +37,17 @@ function NotificationBell() {
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
           <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-lg shadow-xl border border-outline-variant/30 z-30 overflow-hidden">
             <div className="flex items-center justify-between px-4 py-2 border-b border-outline-variant/30">
-              <div className="font-semibold text-sm">Notifications</div>
+              <div className="font-semibold text-sm">{translate("Notifications")}</div>
               {unreadCount > 0 && (
                 <button
                   onClick={(e) => { e.stopPropagation(); markAllRead(); }}
                   className="text-xs text-primary hover:underline"
-                >
-                  Mark all read
-                </button>
+                > {translate("Mark all read")} </button>
               )}
             </div>
             <div className="max-h-[480px] overflow-y-auto">
               {notifications.length === 0 ? (
-                <div className="p-6 text-center text-on-surface-variant text-sm">No notifications yet.</div>
+                <div className="p-6 text-center text-on-surface-variant text-sm">{translate("No notifications yet.")}</div>
               ) : (
                 notifications.map((n) => (
                   <button
@@ -61,10 +60,10 @@ function NotificationBell() {
                     <div className="flex items-start gap-2">
                       {!n.readAt && <span className="mt-1.5 w-2 h-2 rounded-full bg-primary flex-shrink-0" />}
                       <div className="flex-1 min-w-0">
-                        <div className="font-medium text-sm truncate">{n.title}</div>
-                        <div className="text-xs text-on-surface-variant line-clamp-2">{n.body}</div>
+                        <div className="font-medium text-sm truncate">{translate(n.title)}</div>
+                        <div className="text-xs text-on-surface-variant line-clamp-2">{translate(n.body)}</div>
                         <div className="text-[11px] text-on-surface-variant/70 mt-1">
-                          {new Date(n.createdAt).toLocaleString()}
+                          {new Date(n.createdAt).toLocaleString(getLocale())}
                         </div>
                       </div>
                     </div>
@@ -141,9 +140,9 @@ export default function PartnerShell() {
         <div className="flex items-center gap-2 mb-8">
           <img src={partnerMark} alt="" className="w-9 h-9 rounded-md shadow-pop" />
           <div>
-            <div className="font-bold text-on-surface">Yobou Partner</div>
+            <div className="font-bold text-on-surface">{translate("Yobou Partner")}</div>
             <div className="text-label-sm text-on-surface-variant">
-              {user?.vendor?.businessName || 'Vendor portal'}
+              {user?.vendor?.businessName || translate("Vendor portal")}
             </div>
           </div>
         </div>
@@ -158,15 +157,12 @@ export default function PartnerShell() {
             className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-on-surface-variant hover:bg-surface-low"
           >
             <Icon name={dark ? 'light_mode' : 'dark_mode'} className="text-[20px]" />
-            {dark ? 'Light' : 'Dark'} mode
-          </button>
+            {dark ? translate("Light") : translate("Dark")} {translate("mode")} </button>
           <button
             onClick={handleLogout}
             className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-on-surface-variant hover:bg-surface-low"
           >
-            <Icon name="logout" className="text-[20px]" />
-            Logout
-          </button>
+            <Icon name="logout" className="text-[20px]" /> {translate("Logout")} </button>
         </div>
       </aside>
 
@@ -177,11 +173,11 @@ export default function PartnerShell() {
           <div className="flex items-center justify-between px-4 md:px-8 h-16">
             <div className="md:hidden flex items-center gap-2">
               <img src={partnerMark} alt="" className="w-8 h-8 rounded-md shadow-pop" />
-              <div className="font-bold">Yobou <span className="text-on-surface-variant text-xs font-normal">/ Partner</span></div>
+              <div className="font-bold">{translate("Yobou")} <span className="text-on-surface-variant text-xs font-normal">/ Partner</span></div>
             </div>
             <div className="hidden md:flex items-center gap-2 text-on-surface-variant text-sm">
               <Icon name="storefront" className="text-[20px]" />
-              <span>Vendor portal</span>
+              <span>{translate("Vendor portal")}</span>
             </div>
             <div className="flex items-center gap-2">
               <NotificationBell />
@@ -220,7 +216,7 @@ export default function PartnerShell() {
                 }
               >
                 <Icon name={it.icon} className="text-[22px]" />
-                {it.label}
+                {translate(it.label)}
               </NavLink>
             ))}
           </div>

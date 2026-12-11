@@ -14,6 +14,7 @@ import { useRecentlyViewed } from '../../lib/useRecentlyViewed';
 import { toast } from '../../lib/toast';
 import { formatPrice } from '../../lib/format';
 import { themeFor, categoryPath } from '../../lib/categoryTheme';
+import { t as translate } from '../../i18n/core';
 
 // Shown until /api/products/categories answers, so the rail never
 // renders empty. Names match the curated Category table.
@@ -126,16 +127,16 @@ export default function Home() {
           site header (DesktopHeader) instead. */}
       <header className="lg:hidden sticky top-0 z-20 glass border-b border-outline-variant/40 px-4 pt-3 pb-3">
         <div className="flex items-center justify-between">
-          <Link to="/home" className="flex items-center gap-2" aria-label="Yobou home">
+          <Link to="/home" className="flex items-center gap-2" aria-label={translate("Yobou home")}>
             <div className="w-9 h-9 rounded-md bg-gradient-to-br from-primary-container to-primary text-white flex items-center justify-center font-black text-lg shadow-pop">Y</div>
             <div className="leading-tight">
-              <div className="font-extrabold text-lg tracking-tight text-on-surface">Yobou</div>
-              <div className="text-label-sm font-medium text-on-surface-variant">Hi, {user?.name && user.name !== 'Guest' ? user.name.split(' ')[0] : 'there'} 👋</div>
+              <div className="font-extrabold text-lg tracking-tight text-on-surface">{translate("Yobou")}</div>
+              <div className="text-label-sm font-medium text-on-surface-variant">{translate("Hi,")} {user?.name && user.name !== 'Guest' ? user.name.split(' ')[0] : 'there'} 👋</div>
             </div>
           </Link>
           <div className="flex items-center gap-1">
-            <HeaderIcon to="/notifications" icon="notifications" label="Notifications" count={unreadCount} />
-            <HeaderIcon to="/cart" icon="shopping_bag" label="Cart" count={cartCount} />
+            <HeaderIcon to="/notifications" icon="notifications" label={translate("Notifications")} count={unreadCount} />
+            <HeaderIcon to="/cart" icon="shopping_bag" label={translate("Cart")} count={cartCount} />
           </div>
         </div>
         <form
@@ -146,13 +147,13 @@ export default function Home() {
           <Icon name="search" className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
           <input
             className="input rounded-full pl-11 pr-[5.5rem] py-2.5 bg-surface-low border-transparent shadow-none focus:bg-white"
-            placeholder="Search products, brands and categories"
+            placeholder={translate("Search products, brands and categories")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             enterKeyHint="search"
           />
           <CameraSearchButton className="absolute right-11 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full text-primary hover:bg-primary/10 flex items-center justify-center" />
-          <button type="submit" className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center" aria-label="Search">
+          <button type="submit" className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center" aria-label={translate("Search")}>
             <Icon name="arrow_forward" className="text-[18px]" />
           </button>
         </form>
@@ -164,7 +165,7 @@ export default function Home() {
       ) : null}
 
       {/* Category shortcuts — the fastest path into the catalogue. */}
-      <nav aria-label="Categories" className="-mx-4 lg:mx-0">
+      <nav aria-label={translate("Categories")} className="-mx-4 lg:mx-0">
         <div className="reveal-stagger stagger-pop flex gap-3 overflow-x-auto no-scrollbar snap-x scroll-px-4 px-4 lg:px-0 lg:overflow-visible lg:grid lg:grid-cols-[repeat(13,minmax(0,1fr))] lg:gap-2" style={{ "--stagger-step": "45ms" }}>
           {homeCats.slice(0, 12).map((c) => (
             <Link
@@ -182,7 +183,7 @@ export default function Home() {
             <div className="w-14 h-14 lg:w-16 lg:h-16 rounded-2xl flex items-center justify-center bg-white ring-1 ring-outline-variant text-primary">
               <Icon name="apps" className="text-[26px]" />
             </div>
-            <span className="text-label-md font-semibold text-primary">All</span>
+            <span className="text-label-md font-semibold text-primary">{translate("All")}</span>
           </Link>
         </div>
       </nav>
@@ -199,8 +200,7 @@ export default function Home() {
           <div className="relative z-10 flex items-center gap-4 lg:gap-10 lg:w-full">
             <div className="flex-1 min-w-0">
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 text-label-sm font-bold uppercase tracking-wide">
-                <Icon name="bolt" className="text-[14px]" fill /> Today's deal
-              </span>
+                <Icon name="bolt" className="text-[14px]" fill /> {translate("Today's deal")} </span>
               {/* text-white: overrides the global h2 colour on the gradient. */}
               <h2 className="mt-2 lg:mt-4 text-headline-md lg:text-4xl font-extrabold leading-snug lg:leading-tight line-clamp-2 text-white">{topDeal.name}</h2>
               <div className="mt-2 lg:mt-4 flex items-baseline gap-2">
@@ -210,8 +210,7 @@ export default function Home() {
                   -{Math.round(((topDeal.compareAtPriceCents - topDeal.priceCents) / topDeal.compareAtPriceCents) * 100)}%
                 </span>
               </div>
-              <span className="mt-4 lg:mt-6 inline-flex items-center gap-1 bg-white text-primary font-bold px-4 lg:px-6 py-2 lg:py-3 rounded-full text-sm lg:text-base shadow-card">
-                Shop the deal <Icon name="arrow_forward" className="text-[16px]" />
+              <span className="mt-4 lg:mt-6 inline-flex items-center gap-1 bg-white text-primary font-bold px-4 lg:px-6 py-2 lg:py-3 rounded-full text-sm lg:text-base shadow-card"> {translate("Shop the deal")} <Icon name="arrow_forward" className="text-[16px]" />
               </span>
             </div>
             <div className="anim-float w-28 h-28 lg:w-56 lg:h-56 shrink-0 rounded-xl lg:rounded-2xl bg-white/95 p-1.5 lg:p-2 shadow-float rotate-3">
@@ -235,15 +234,12 @@ export default function Home() {
           <HeroDecor />
           <div className="relative z-10 max-w-[78%] lg:max-w-xl">
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 text-label-sm font-bold uppercase tracking-wide">
-              <Icon name="storefront" className="text-[14px]" /> Welcome to Yobou
-            </span>
+              <Icon name="storefront" className="text-[14px]" /> {translate("Welcome to Yobou")} </span>
             {/* text-white: overrides the global h2 colour on the gradient. */}
-            <h2 className="mt-2 text-headline-lg font-extrabold leading-tight text-white">Everything you love, delivered to your door</h2>
+            <h2 className="mt-2 text-headline-lg font-extrabold leading-tight text-white">{translate("Everything you love, delivered to your door")}</h2>
             <p className="mt-1.5 text-label-md opacity-90">
-              {all.length} product{all.length === 1 ? '' : 's'} from trusted local stores.
-            </p>
-            <Link to="/categories" className="mt-4 inline-flex items-center gap-1 bg-white text-primary font-bold px-4 py-2 rounded-full text-sm shadow-card">
-              Start shopping <Icon name="arrow_forward" className="text-[16px]" />
+              {all.length} {translate("product")}{all.length === 1 ? '' : 's'} {translate("from trusted local stores.")} </p>
+            <Link to="/categories" className="mt-4 inline-flex items-center gap-1 bg-white text-primary font-bold px-4 py-2 rounded-full text-sm shadow-card"> {translate("Start shopping")} <Icon name="arrow_forward" className="text-[16px]" />
             </Link>
           </div>
         </div>
@@ -254,16 +250,16 @@ export default function Home() {
         <Link to="/search/photo" className="group relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-secondary/30 to-secondary/5 ring-1 ring-secondary/30 flex flex-col justify-between hover:shadow-card transition-shadow">
           <span className="w-12 h-12 rounded-2xl bg-white text-primary shadow-card flex items-center justify-center"><Icon name="photo_camera" className="text-[26px]" /></span>
           <span>
-            <span className="block text-title-lg font-bold text-on-surface">Search with a photo</span>
-            <span className="block text-sm text-on-surface-variant">Seen it somewhere? Snap it and find it here.</span>
+            <span className="block text-title-lg font-bold text-on-surface">{translate("Search with a photo")}</span>
+            <span className="block text-sm text-on-surface-variant">{translate("Seen it somewhere? Snap it and find it here.")}</span>
           </span>
           <Icon name="arrow_forward" className="absolute top-6 right-6 text-primary transition-transform group-hover:translate-x-1" />
         </Link>
         <Link to="/categories" className="group relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-tertiary/20 to-tertiary/5 ring-1 ring-tertiary/25 flex flex-col justify-between hover:shadow-card transition-shadow">
           <span className="w-12 h-12 rounded-2xl bg-white text-tertiary shadow-card flex items-center justify-center"><Icon name="grid_view" className="text-[26px]" /></span>
           <span>
-            <span className="block text-title-lg font-bold text-on-surface">Browse every department</span>
-            <span className="block text-sm text-on-surface-variant">{homeCats.length} categories from approved local sellers.</span>
+            <span className="block text-title-lg font-bold text-on-surface">{translate("Browse every department")}</span>
+            <span className="block text-sm text-on-surface-variant">{homeCats.length} {translate("categories from approved local sellers.")}</span>
           </span>
           <Icon name="arrow_forward" className="absolute top-6 right-6 text-tertiary transition-transform group-hover:translate-x-1" />
         </Link>
@@ -293,11 +289,9 @@ export default function Home() {
         <section className="reveal reveal-blur">
           <div className="flex items-center justify-between mb-3">
             <h2 className="section-title flex items-center gap-2">
-              <Icon name="auto_awesome" className="text-secondary" /> Featured for you
-            </h2>
+              <Icon name="auto_awesome" className="text-secondary" /> {translate("Featured for you")} </h2>
             <span className="lg:hidden text-label-md text-on-surface-variant flex items-center gap-1">
-              <Icon name="swipe" className="text-[14px]" /> Swipe
-            </span>
+              <Icon name="swipe" className="text-[14px]" /> {translate("Swipe")} </span>
           </div>
           <AutoCarousel interval={4000} ariaLabel="Featured products — auto-rotating carousel">
             {featuredProducts.map((p) => (
@@ -312,13 +306,11 @@ export default function Home() {
         <section className="reveal reveal-fade-up">
           <div className="flex items-center justify-between mb-3">
             <h2 className="section-title flex items-center gap-2">
-              <Icon name="bolt" className="text-secondary" /> Deals
-            </h2>
+              <Icon name="bolt" className="text-secondary" /> {translate("Deals")} </h2>
             <span className="text-label-md text-on-surface-variant">
-              {dealCount} item{dealCount === 1 ? '' : 's'} on sale
-            </span>
+              {dealCount} {translate("item")}{dealCount === 1 ? '' : 's'} {translate("on sale")} </span>
           </div>
-          <Rail label="deals" className="reveal-stagger stagger-left gap-3 -mx-4 px-4">
+          <Rail label={translate("deals")} className="reveal-stagger stagger-left gap-3 -mx-4 px-4">
             {deals.slice(0, 10).map((p) => (
               <div key={p.id} className={RAIL_ITEM}>
                 <ProductCard product={p} onAdd={quickAdd} />
@@ -336,14 +328,11 @@ export default function Home() {
             <h2 className="section-title flex items-center gap-2">
               <span className="w-8 h-8 rounded-full bg-sale text-white flex items-center justify-center">
                 <Icon name="local_offer" className="text-[18px]" fill />
-              </span>
-              Recent deals
-            </h2>
-            <Link to="/search?showOnRecentDeals=true&sort=newest" className="text-sm font-semibold text-sale flex items-center">
-              See all <Icon name="chevron_right" className="text-[18px]" />
+              </span> {translate("Recent deals")} </h2>
+            <Link to="/search?showOnRecentDeals=true&sort=newest" className="text-sm font-semibold text-sale flex items-center"> {translate("See all")} <Icon name="chevron_right" className="text-[18px]" />
             </Link>
           </div>
-          <Rail label="recent deals" className="reveal-stagger stagger-pop gap-3 -mx-4 px-4 pb-1">
+          <Rail label={translate("recent deals")} className="reveal-stagger stagger-pop gap-3 -mx-4 px-4 pb-1">
             {recentDeals.map((p) => (
               <div key={p.id} className={RAIL_ITEM}>
                 <ProductCard product={p} onAdd={quickAdd} />
@@ -360,20 +349,16 @@ export default function Home() {
           <div className="flex items-center justify-between mb-3">
             <div>
               <h2 className="section-title flex items-center gap-2">
-                <Icon name="new_releases" className="text-primary" fill /> New arrivals
-              </h2>
-              <p className="text-label-md text-on-surface-variant mt-0.5">Just landed from our stores</p>
+                <Icon name="new_releases" className="text-primary" fill /> {translate("New arrivals")} </h2>
+              <p className="text-label-md text-on-surface-variant mt-0.5">{translate("Just landed from our stores")}</p>
             </div>
-            <Link to="/search?showOnNewArrivals=true&sort=newest" className="text-sm font-semibold text-primary flex items-center">
-              See all <Icon name="chevron_right" className="text-[18px]" />
+            <Link to="/search?showOnNewArrivals=true&sort=newest" className="text-sm font-semibold text-primary flex items-center"> {translate("See all")} <Icon name="chevron_right" className="text-[18px]" />
             </Link>
           </div>
           <div className="reveal-stagger stagger-zoom grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 lg:gap-4">
             {newArrivals.slice(0, 5).map((p, i) => (
               <div key={p.id} className={`relative ${i === 4 ? 'hidden lg:block' : ''}`}>
-                <span className="absolute z-10 -top-1.5 left-2 px-2 py-0.5 rounded-full bg-primary text-white text-label-sm font-black tracking-wide shadow-pop">
-                  NEW
-                </span>
+                <span className="absolute z-10 -top-1.5 left-2 px-2 py-0.5 rounded-full bg-primary text-white text-label-sm font-black tracking-wide shadow-pop"> {translate("NEW")} </span>
                 <ProductCard product={p} onAdd={quickAdd} />
               </div>
             ))}
@@ -389,13 +374,12 @@ export default function Home() {
         <section className="reveal reveal-wipe">
           <div className="flex items-center justify-between mb-3">
             <h2 className="section-title flex items-center gap-2">
-              <Icon name="flash_on" className="text-tertiary" /> Flash deals
-            </h2>
+              <Icon name="flash_on" className="text-tertiary" /> {translate("Flash deals")} </h2>
             <span className="text-label-md text-on-surface-variant">
-              {flashDeals.length} pick{flashDeals.length === 1 ? '' : 's'}
+              {flashDeals.length} {translate("pick")}{flashDeals.length === 1 ? '' : 's'}
             </span>
           </div>
-          <Rail label="flash deals" className="reveal-stagger stagger-zoom gap-3 -mx-4 px-4">
+          <Rail label={translate("flash deals")} className="reveal-stagger stagger-zoom gap-3 -mx-4 px-4">
             {flashDeals.map((p) => (
               <div key={p.id} className={RAIL_ITEM}>
                 <ProductCard product={p} onAdd={quickAdd} />
@@ -422,17 +406,14 @@ export default function Home() {
           <section className="reveal reveal-slide-right">
             <div className="flex items-center justify-between mb-3">
               <h2 className="section-title flex items-center gap-2">
-                <Icon name="history" className="text-on-surface-variant" /> Recently viewed
-              </h2>
+                <Icon name="history" className="text-on-surface-variant" /> {translate("Recently viewed")} </h2>
               <button
                 onClick={clearRecent}
                 className="text-label-md text-on-surface-variant hover:text-primary"
-                aria-label="Clear recently viewed"
-              >
-                Clear
-              </button>
+                aria-label={translate("Clear recently viewed")}
+              > {translate("Clear")} </button>
             </div>
-            <Rail label="recently viewed" className="gap-3 -mx-4 px-4">
+            <Rail label={translate("recently viewed")} className="gap-3 -mx-4 px-4">
               {recent.map((p) => (
                 <div key={p.id} className={RAIL_ITEM}>
                   <ProductCard product={p} onAdd={quickAdd} />
@@ -449,8 +430,8 @@ export default function Home() {
       {all.length > 0 && (
         <section className="reveal reveal-fade-up">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="section-title">Recommended for you</h2>
-            <span className="text-label-md text-on-surface-variant">{all.length} items</span>
+            <h2 className="section-title">{translate("Recommended for you")}</h2>
+            <span className="text-label-md text-on-surface-variant">{all.length} {translate("items")}</span>
           </div>
           <div className="reveal-stagger stagger-flip grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
             {all.map((p) => (
@@ -461,7 +442,7 @@ export default function Home() {
       )}
 
       {!loading && all.length === 0 && !error && (
-        <div className="text-center py-12 text-on-surface-variant">No products available right now.</div>
+        <div className="text-center py-12 text-on-surface-variant">{translate("No products available right now.")}</div>
       )}
       </div>
     </div>

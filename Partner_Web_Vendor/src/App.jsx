@@ -12,6 +12,7 @@ import ToastHost from './components/ToastHost';
 import Login from './pages/auth/Login';
 import Logout from './pages/auth/Logout';
 import Register from './pages/auth/Register';
+import { t as translate } from './i18n/core';
 
 // Pages below are lazy-loaded: each route downloads its chunk only when
 // the user navigates there. On cold start the WebView only parses the
@@ -42,7 +43,7 @@ function AuthPage({ children }) {
 function RouteFallback() {
   return (
     <div className="min-h-screen flex items-center justify-center text-on-surface-variant">
-      <span className="material-symbols-outlined text-4xl animate-spin">progress_activity</span>
+      <span className="material-symbols-outlined text-4xl animate-spin">{translate("progress_activity")}</span>
     </div>
   );
 }

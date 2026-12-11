@@ -11,6 +11,7 @@ import { useMemo } from 'react';
 import { useApi } from '../useApi';
 import { useProductLiveSync } from '../lib/useProductLiveSync';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 export default function SubcategoryPicker({ category, value, onChange, id, error }) {
   const { data, refetch } = useApi('/api/categories');
@@ -38,21 +39,21 @@ export default function SubcategoryPicker({ category, value, onChange, id, error
           className={`w-full appearance-none px-3 py-2 pr-9 rounded-md border bg-white text-left disabled:bg-surface-low disabled:text-on-surface-variant ${error ? 'border-error' : 'border-outline-variant'}`}
         >
           <option value="">
-            {!category ? 'Choose a category first' : subs.length === 0 && !orphan ? 'No subcategories yet' : 'None — category only'}
+            {!category ? translate("Choose a category first") : subs.length === 0 && !orphan ? translate("No subcategories yet") : translate("None — category only")}
           </option>
           {subs.map((s) => (
             <option key={s.id} value={s.name}>
               {s.name}{s.productCount != null ? ` (${s.productCount})` : ''}
             </option>
           ))}
-          {orphan && <option value={value}>{value} (archived)</option>}
+          {orphan && <option value={value}>{value} {translate("(archived)")}</option>}
         </select>
         <Icon name="expand_more" className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[20px] text-on-surface-variant" />
       </div>
       <div className="text-label-sm text-on-surface-variant mt-1">
         {subs.length > 0
-          ? 'Helps shoppers find this product on the category page.'
-          : category ? 'This category has no subcategories.' : ''}
+          ? translate("Helps shoppers find this product on the category page.")
+          : category ? translate("This category has no subcategories.") : ''}
       </div>
     </>
   );

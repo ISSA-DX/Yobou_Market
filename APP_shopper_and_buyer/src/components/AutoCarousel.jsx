@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 /**
  * Auto-rotating horizontal carousel — Amazon-style "deal of the day"
@@ -182,7 +183,7 @@ export default function AutoCarousel({
         <>
           <button
             type="button"
-            aria-label="Previous featured product"
+            aria-label={translate("Previous featured product")}
             onClick={() => scrollToIndex(activeIndex - 1)}
             className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 backdrop-blur shadow-card flex items-center justify-center hover:bg-white transition-opacity opacity-70 hover:opacity-100"
           >
@@ -190,7 +191,7 @@ export default function AutoCarousel({
           </button>
           <button
             type="button"
-            aria-label="Next featured product"
+            aria-label={translate("Next featured product")}
             onClick={() => scrollToIndex(activeIndex + 1)}
             className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 backdrop-blur shadow-card flex items-center justify-center hover:bg-white transition-opacity opacity-70 hover:opacity-100"
           >
@@ -206,7 +207,7 @@ export default function AutoCarousel({
               key={i}
               type="button"
               onClick={() => scrollToIndex(i)}
-              aria-label={`Show featured product ${i + 1}`}
+              aria-label={translate('Show featured product {number}', { number: i + 1 })}
               className={`h-1.5 rounded-full transition-all ${i === activeIndex ? 'w-4 bg-primary' : 'w-1.5 bg-outline-variant hover:bg-on-surface-variant'}`}
             />
           ))}

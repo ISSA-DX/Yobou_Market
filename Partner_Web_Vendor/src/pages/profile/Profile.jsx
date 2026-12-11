@@ -4,7 +4,9 @@ import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { useStore } from '../../store';
 import { toast } from '../../lib/toast';
+import { LanguageSettings } from '../../i18n/react.jsx';
 import { storeUrl } from '../../lib/storefront';
+import { t as translate } from '../../i18n/core';
 
 const SUGGESTED_CATEGORIES = [
   'Electronics', 'Fashion', 'Home', 'Beauty', 'Grocery',
@@ -100,7 +102,7 @@ export default function Profile() {
     setErr('');
     try {
       await api('/api/vendors/me', { method: 'PATCH', body: form });
-      toast.success('Business profile updated');
+      toast.success(translate("Business profile updated"));
       setSaved(true);
       profileApi.refetch();
     } catch (e) {
@@ -138,11 +140,11 @@ export default function Profile() {
     setPwErr('');
     setPwOk('');
     if (pw.next.length < 8) {
-      setPwErr('New password must be at least 8 characters.');
+      setPwErr(translate("New password must be at least 8 characters."));
       return;
     }
     if (pw.next !== pw.confirm) {
-      setPwErr('New passwords do not match.');
+      setPwErr(translate("New passwords do not match."));
       return;
     }
     setPwBusy(true);
@@ -151,7 +153,7 @@ export default function Profile() {
         method: 'POST',
         body: { currentPassword: pw.current, newPassword: pw.next },
       });
-      setPwOk('Password updated.');
+      setPwOk(translate("Password updated."));
       setPw({ current: '', next: '', confirm: '' });
     } catch (e) {
       setPwErr(e.data?.error || e.message || 'Could not change password.');
@@ -165,7 +167,7 @@ export default function Profile() {
     try {
       const res = await api('/api/auth/me', { method: 'PATCH', body: prefs });
       if (res?.user) setUser(res.user);
-      toast.success('Notification preferences saved');
+      toast.success(translate("Notification preferences saved"));
     } catch (e) {
       toast.error(e.data?.error || e.message || 'Could not save preferences.');
     } finally {
@@ -180,62 +182,66 @@ export default function Profile() {
   return (
     <div className="space-y-5 max-w-3xl">
       <div>
-        <h1 className="text-headline-lg font-bold">My profile</h1>
-        <p className="text-on-surface-variant text-sm">Manage your business profile, brand assets, payouts, and account settings.</p>
+        <h1 className="text-headline-lg font-bold">{translate("My profile")}</h1>
+        <p className="text-on-surface-variant text-sm">{translate("Manage your business profile, brand assets, payouts, and account settings.")}</p>
       </div>
 
       {/* Account */}
       <div className="card p-5 space-y-3">
-        <h2 className="font-bold">Account</h2>
+        <h2 className="font-bold">{translate("Account")}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
           <div>
-            <div className="text-label-md text-on-surface-variant">Name</div>
+            <div className="text-label-md text-on-surface-variant">{translate("Name")}</div>
             <div className="font-semibold">{user?.name || '—'}</div>
           </div>
           <div>
-            <div className="text-label-md text-on-surface-variant">Email</div>
+            <div className="text-label-md text-on-surface-variant">{translate("Email")}</div>
             <div className="font-semibold">{user?.email || '—'}</div>
           </div>
           <div>
-            <div className="text-label-md text-on-surface-variant">Role</div>
+            <div className="text-label-md text-on-surface-variant">{translate("Role")}</div>
             <div className="font-semibold">{user?.role || '—'}</div>
           </div>
           <div>
-            <div className="text-label-md text-on-surface-variant">Status</div>
+            <div className="text-label-md text-on-surface-variant">{translate("Status")}</div>
             <div className="font-semibold">{user?.vendor?.status || '—'}</div>
           </div>
         </div>
       </div>
 
+      <div className="card p-5 space-y-3">
+        <h2 className="font-bold">{translate("Language")}</h2>
+        <LanguageSettings onChange={async (code) => {
+          try {
+            const res = await api('/api/auth/me', { method: 'PATCH', body: { language: code } });
+            if (res?.user) setUser(res.user);
+          } catch { /* device choice already applied instantly */ }
+        }} />
+      </div>
+
       {/* Brand assets: logo + banner */}
       <div className="card p-5 space-y-4">
-        <h2 className="font-bold">Brand assets</h2>
-        <p className="text-label-md text-on-surface-variant">
-          The logo and banner are shown on your store listings. Square logo recommended (e.g. 512×512). Banner works best at 1200×400.
-        </p>
+        <h2 className="font-bold">{translate("Brand assets")}</h2>
+        <p className="text-label-md text-on-surface-variant"> {translate("The logo and banner are shown on your store listings. Square logo recommended (e.g. 512×512). Banner works best at 1200×400.")} </p>
 
         {/* Banner — wide preview */}
         <div>
-          <label className="text-label-md text-on-surface-variant">Banner</label>
+          <label className="text-label-md text-on-surface-variant">{translate("Banner")}</label>
           <div className="mt-2 h-32 rounded-lg bg-surface-low border border-outline-variant/30 overflow-hidden flex items-center justify-center">
             {form.bannerUrl ? (
-              <img src={form.bannerUrl} alt="Banner preview" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+              <img src={form.bannerUrl} alt={translate("Banner preview")} loading="lazy" decoding="async" className="w-full h-full object-cover" />
             ) : (
               <div className="text-on-surface-variant text-sm flex items-center gap-2">
-                <Icon name="image" /> No banner yet
-              </div>
+                <Icon name="image" /> {translate("No banner yet")} </div>
             )}
           </div>
           <div className="mt-2 flex items-center gap-2">
             <input ref={bannerInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile('banner', e)} />
             <button type="button" onClick={() => bannerInputRef.current?.click()} disabled={uploadingBanner} className="btn-secondary">
               {uploadingBanner ? <Icon name="progress_activity" className="text-[18px] animate-spin" /> : <Icon name="upload" />}
-              {form.bannerUrl ? 'Replace' : 'Upload'} banner
-            </button>
+              {form.bannerUrl ? translate("Replace") : translate("Upload")} {translate("banner")} </button>
             {form.bannerUrl && (
-              <button type="button" onClick={() => update('bannerUrl', '')} className="text-label-md text-error hover:underline">
-                Remove
-              </button>
+              <button type="button" onClick={() => update('bannerUrl', '')} className="text-label-md text-error hover:underline"> {translate("Remove")} </button>
             )}
           </div>
         </div>
@@ -244,10 +250,9 @@ export default function Profile() {
             "Shop by store" on category pages. */}
         <div>
           <div className="flex items-center justify-between gap-2">
-            <label htmlFor="store-description" className="text-label-md text-on-surface-variant">Store description</label>
+            <label htmlFor="store-description" className="text-label-md text-on-surface-variant">{translate("Store description")}</label>
             {profileApi.data?.vendor?.id && (
-              <a href={storeUrl(profileApi.data.vendor.id)} target="_blank" rel="noreferrer" className="text-label-md text-primary font-semibold inline-flex items-center gap-1">
-                View my store <Icon name="open_in_new" className="text-[16px]" />
+              <a href={storeUrl(profileApi.data.vendor.id)} target="_blank" rel="noreferrer" className="text-label-md text-primary font-semibold inline-flex items-center gap-1"> {translate("View my store")} <Icon name="open_in_new" className="text-[16px]" />
               </a>
             )}
           </div>
@@ -257,18 +262,18 @@ export default function Profile() {
             maxLength={600}
             value={form.description}
             onChange={(e) => update('description', e.target.value)}
-            placeholder="What you sell, where you deliver from, and what makes your store special."
+            placeholder={translate("What you sell, where you deliver from, and what makes your store special.")}
           />
           <div className="text-label-sm text-on-surface-variant mt-1">{form.description.length}/600 · Shown on your public store page.</div>
         </div>
 
         {/* Logo — square preview */}
         <div>
-          <label className="text-label-md text-on-surface-variant">Logo</label>
+          <label className="text-label-md text-on-surface-variant">{translate("Logo")}</label>
           <div className="mt-2 flex items-center gap-4">
             <div className="w-24 h-24 rounded-lg bg-surface-low border border-outline-variant/30 overflow-hidden flex items-center justify-center shrink-0">
               {form.logoUrl ? (
-                <img src={form.logoUrl} alt="Logo preview" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                <img src={form.logoUrl} alt={translate("Logo preview")} loading="lazy" decoding="async" className="w-full h-full object-cover" />
               ) : (
                 <Icon name="storefront" className="text-[36px] text-on-surface-variant" />
               )}
@@ -277,12 +282,9 @@ export default function Profile() {
               <input ref={logoInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => onFile('logo', e)} />
               <button type="button" onClick={() => logoInputRef.current?.click()} disabled={uploadingLogo} className="btn-secondary">
                 {uploadingLogo ? <Icon name="progress_activity" className="text-[18px] animate-spin" /> : <Icon name="upload" />}
-                {form.logoUrl ? 'Replace' : 'Upload'} logo
-              </button>
+                {form.logoUrl ? translate("Replace") : translate("Upload")} {translate("logo")} </button>
               {form.logoUrl && (
-                <button type="button" onClick={() => update('logoUrl', '')} className="text-label-md text-error hover:underline">
-                  Remove
-                </button>
+                <button type="button" onClick={() => update('logoUrl', '')} className="text-label-md text-error hover:underline"> {translate("Remove")} </button>
               )}
             </div>
           </div>
@@ -295,11 +297,9 @@ export default function Profile() {
       <div className="card p-5 space-y-3">
         <div className="flex items-center gap-2">
           <Icon name="palette" className="text-[22px] text-primary" />
-          <h2 className="font-bold">Appearance</h2>
+          <h2 className="font-bold">{translate("Appearance")}</h2>
         </div>
-        <p className="text-label-md text-on-surface-variant">
-          Choose how the partner portal looks. Your choice syncs across devices.
-        </p>
+        <p className="text-label-md text-on-surface-variant"> {translate("Choose how the partner portal looks. Your choice syncs across devices.")} </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {THEMES.map((t) => {
             const active = theme === t.code;
@@ -313,7 +313,7 @@ export default function Profile() {
                   try {
                     await setTheme(t.code, true);
                   } catch (e) {
-                    toast.error(e?.data?.error || e?.message || 'Could not save theme.');
+                    toast.error(e?.data?.error || e?.message || translate("Could not save theme."));
                   } finally {
                     setThemeSaving(false);
                   }
@@ -328,22 +328,21 @@ export default function Profile() {
               >
                 <div className="flex items-center gap-2">
                   <Icon name={t.icon} className={`text-[20px] ${active ? 'text-primary' : 'text-on-surface-variant'}`} />
-                  <span className={`text-sm font-semibold ${active ? 'text-primary' : 'text-on-surface'}`}>{t.label}</span>
+                  <span className={`text-sm font-semibold ${active ? 'text-primary' : 'text-on-surface'}`}>{translate(t.label)}</span>
                 </div>
-                <div className="text-label-sm text-on-surface-variant">{t.desc}</div>
+                <div className="text-label-sm text-on-surface-variant">{translate(t.desc)}</div>
               </button>
             );
           })}
         </div>
-        <p className="text-label-sm text-on-surface-variant">
-          Current look: <span className="font-medium text-on-surface">{dark ? 'Dark' : 'Light'}</span>
-          {theme === 'system' && ' (following your device)'}
+        <p className="text-label-sm text-on-surface-variant"> {translate("Current look:")} <span className="font-medium text-on-surface">{dark ? translate("Dark") : translate("Light")}</span>
+          {theme === 'system' && translate("(following your device)")}
         </p>
       </div>
 
       {/* Business */}
       <div className="card p-5 space-y-4">
-        <h2 className="font-bold">Business profile</h2>
+        <h2 className="font-bold">{translate("Business profile")}</h2>
         {err && (
           <div className="card p-3 bg-error/10 text-error text-sm flex items-start gap-2">
             <Icon name="error" className="text-[18px] shrink-0" />
@@ -353,11 +352,11 @@ export default function Profile() {
         {saved && (
           <div className="card p-3 bg-tertiary/10 text-tertiary text-sm flex items-start gap-2">
             <Icon name="check_circle" className="text-[18px] shrink-0" />
-            <span>Profile saved. Admin will be notified of category changes.</span>
+            <span>{translate("Profile saved. Admin will be notified of category changes.")}</span>
           </div>
         )}
         <div>
-          <label className="text-label-md text-on-surface-variant">Business name</label>
+          <label className="text-label-md text-on-surface-variant">{translate("Business name")}</label>
           <input
             value={form.businessName}
             onChange={(e) => update('businessName', e.target.value)}
@@ -365,7 +364,7 @@ export default function Profile() {
           />
         </div>
         <div>
-          <label className="text-label-md text-on-surface-variant">Phone</label>
+          <label className="text-label-md text-on-surface-variant">{translate("Phone")}</label>
           <input
             value={form.phone}
             onChange={(e) => update('phone', e.target.value)}
@@ -373,7 +372,7 @@ export default function Profile() {
           />
         </div>
         <div>
-          <label className="text-label-md text-on-surface-variant">Business license URL</label>
+          <label className="text-label-md text-on-surface-variant">{translate("Business license URL")}</label>
           <input
             value={form.licenseUrl}
             onChange={(e) => update('licenseUrl', e.target.value)}
@@ -382,7 +381,7 @@ export default function Profile() {
           />
         </div>
         <div>
-          <label className="text-label-md text-on-surface-variant">Categories</label>
+          <label className="text-label-md text-on-surface-variant">{translate("Categories")}</label>
           <div className="mt-2 flex flex-wrap gap-2">
             {SUGGESTED_CATEGORIES.map((cat) => {
               const on = form.categories.includes(cat);
@@ -403,9 +402,7 @@ export default function Profile() {
         </div>
         <div className="pt-2 flex justify-end">
           <button onClick={saveProfile} disabled={busy} className="btn-primary">
-            {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-            Save business profile
-          </button>
+            {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Save business profile")} </button>
         </div>
       </div>
 
@@ -413,34 +410,24 @@ export default function Profile() {
       <div className="card p-5 space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <h2 className="font-bold">Payout details</h2>
-            <p className="text-label-md text-on-surface-variant">
-              Where Yobou will send your earnings. Real Stripe Connect integration is coming soon.
-            </p>
+            <h2 className="font-bold">{translate("Payout details")}</h2>
+            <p className="text-label-md text-on-surface-variant"> {translate("Where Yobou will send your earnings. Real Stripe Connect integration is coming soon.")} </p>
           </div>
           <span className="chip">
-            <Icon name="hourglass_empty" className="text-[14px]" />
-            Coming soon
-          </span>
+            <Icon name="hourglass_empty" className="text-[14px]" /> {translate("Coming soon")} </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="p-3 rounded-md bg-surface-low text-label-md text-on-surface-variant flex items-center gap-2">
-            <Icon name="account_balance" />
-            Bank account · not configured
-          </div>
+            <Icon name="account_balance" /> {translate("Bank account · not configured")} </div>
           <div className="p-3 rounded-md bg-surface-low text-label-md text-on-surface-variant flex items-center gap-2">
-            <Icon name="credit_card" />
-            Payout method · not configured
-          </div>
+            <Icon name="credit_card" /> {translate("Payout method · not configured")} </div>
         </div>
-        <div className="text-label-sm text-on-surface-variant">
-          Yobou will notify you when Stripe Connect onboarding is available. Until then, payouts are tracked manually each cycle.
-        </div>
+        <div className="text-label-sm text-on-surface-variant"> {translate("Yobou will notify you when Stripe Connect onboarding is available. Until then, payouts are tracked manually each cycle.")} </div>
       </div>
 
       {/* Password */}
       <div className="card p-5 space-y-4">
-        <h2 className="font-bold">Change password</h2>
+        <h2 className="font-bold">{translate("Change password")}</h2>
         {pwErr && (
           <div className="card p-3 bg-error/10 text-error text-sm">{pwErr}</div>
         )}
@@ -448,7 +435,7 @@ export default function Profile() {
           <div className="card p-3 bg-tertiary/10 text-tertiary text-sm">{pwOk}</div>
         )}
         <div>
-          <label className="text-label-md text-on-surface-variant">Current password</label>
+          <label className="text-label-md text-on-surface-variant">{translate("Current password")}</label>
           <input
             type="password"
             value={pw.current}
@@ -458,7 +445,7 @@ export default function Profile() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="text-label-md text-on-surface-variant">New password</label>
+            <label className="text-label-md text-on-surface-variant">{translate("New password")}</label>
             <input
               type="password"
               value={pw.next}
@@ -467,7 +454,7 @@ export default function Profile() {
             />
           </div>
           <div>
-            <label className="text-label-md text-on-surface-variant">Confirm new password</label>
+            <label className="text-label-md text-on-surface-variant">{translate("Confirm new password")}</label>
             <input
               type="password"
               value={pw.confirm}
@@ -478,19 +465,17 @@ export default function Profile() {
         </div>
         <div className="pt-2 flex justify-end">
           <button onClick={changePassword} disabled={pwBusy} className="btn-primary">
-            {pwBusy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-            Update password
-          </button>
+            {pwBusy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Update password")} </button>
         </div>
       </div>
 
       {/* Notification preferences */}
       <div className="card p-5 space-y-4">
-        <h2 className="font-bold">Notifications</h2>
+        <h2 className="font-bold">{translate("Notifications")}</h2>
         {[
-          { k: 'notifyOrderUpdates', label: 'Order updates', desc: 'New orders, status changes, payment events.' },
-          { k: 'notifyShipping', label: 'Shipping alerts', desc: 'Carrier updates, delivery confirmations.' },
-          { k: 'notifyPromotions', label: 'Promotions', desc: 'Newsletters, tips, product announcements.' },
+          { k: 'notifyOrderUpdates', label: translate("Order updates"), desc: translate("New orders, status changes, payment events.") },
+          { k: 'notifyShipping', label: translate("Shipping alerts"), desc: translate("Carrier updates, delivery confirmations.") },
+          { k: 'notifyPromotions', label: translate("Promotions"), desc: translate("Newsletters, tips, product announcements.") },
         ].map((row) => (
           <label key={row.k} className="flex items-start gap-3 cursor-pointer">
             <input
@@ -500,16 +485,14 @@ export default function Profile() {
               className="mt-1"
             />
             <div>
-              <div className="font-semibold text-sm">{row.label}</div>
-              <div className="text-label-md text-on-surface-variant">{row.desc}</div>
+              <div className="font-semibold text-sm">{translate(row.label)}</div>
+              <div className="text-label-md text-on-surface-variant">{translate(row.desc)}</div>
             </div>
           </label>
         ))}
         <div className="pt-2 flex justify-end">
           <button onClick={savePrefs} disabled={prefsBusy} className="btn-primary">
-            {prefsBusy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-            Save preferences
-          </button>
+            {prefsBusy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Save preferences")} </button>
         </div>
       </div>
     </div>

@@ -25,6 +25,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { apiForm } from '../api';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 // Common color suggestions — same as Material Design 3's "Suggested colors"
 // set, just trimmed to what apparel/electronics vendors actually pick.
@@ -267,14 +268,12 @@ export default function VariantsEditor({ form, update, errors = {} }) {
     <section aria-labelledby="pf-variants" className="space-y-3 pt-3 border-t border-outline-variant/30">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 id="pf-variants" className="font-bold text-base">Variants <span className="text-on-surface-variant font-normal text-sm">(optional)</span></h3>
-          <p className="text-label-md text-on-surface-variant">
-            Add colors and sizes with per-option stock. Skip this section if your product is one-size / one-color.
-          </p>
+          <h3 id="pf-variants" className="font-bold text-base">{translate("Variants")} <span className="text-on-surface-variant font-normal text-sm">{translate("(optional)")}</span></h3>
+          <p className="text-label-md text-on-surface-variant"> {translate("Add colors and sizes with per-option stock. Skip this section if your product is one-size / one-color.")} </p>
         </div>
         {hasVariants && (
           <div className="text-right shrink-0">
-            <div className="text-label-sm text-on-surface-variant">Total stock</div>
+            <div className="text-label-sm text-on-surface-variant">{translate("Total stock")}</div>
             <div className="text-title-md font-bold">{totalStock}</div>
           </div>
         )}
@@ -283,12 +282,12 @@ export default function VariantsEditor({ form, update, errors = {} }) {
       {/* ───── Quick add ───── */}
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_5rem_auto] gap-2">
         <div>
-          <label htmlFor="ve-color" className="sr-only">Color</label>
+          <label htmlFor="ve-color" className="sr-only">{translate("Color")}</label>
           <input
             id="ve-color"
             list="ve-color-list"
             className="input w-full"
-            placeholder="Color (e.g. Black)"
+            placeholder={translate("Color (e.g. Black)")}
             value={draftColor}
             onChange={(e) => setDraftColor(e.target.value)}
             onKeyDown={onDraftKey}
@@ -298,12 +297,12 @@ export default function VariantsEditor({ form, update, errors = {} }) {
           </datalist>
         </div>
         <div>
-          <label htmlFor="ve-size" className="sr-only">Size</label>
+          <label htmlFor="ve-size" className="sr-only">{translate("Size")}</label>
           <input
             id="ve-size"
             list="ve-size-list"
             className="input w-full"
-            placeholder="Size (e.g. M)"
+            placeholder={translate("Size (e.g. M)")}
             value={draftSize}
             onChange={(e) => setDraftSize(e.target.value)}
             onKeyDown={onDraftKey}
@@ -313,13 +312,13 @@ export default function VariantsEditor({ form, update, errors = {} }) {
           </datalist>
         </div>
         <div>
-          <label htmlFor="ve-stock" className="sr-only">Stock</label>
+          <label htmlFor="ve-stock" className="sr-only">{translate("Stock")}</label>
           <input
             id="ve-stock"
             type="number"
             min="0"
             className="input w-full"
-            placeholder="Stock"
+            placeholder={translate("Stock")}
             value={draftStock}
             onChange={(e) => setDraftStock(e.target.value)}
             onKeyDown={onDraftKey}
@@ -330,20 +329,16 @@ export default function VariantsEditor({ form, update, errors = {} }) {
           className="btn-secondary whitespace-nowrap"
           onClick={commitDraft}
           disabled={!draftColor.trim() || !draftSize.trim()}
-          aria-label="Add variant"
+          aria-label={translate("Add variant")}
         >
-          <Icon name="add" className="text-[18px]" />
-          Add variant
-        </button>
+          <Icon name="add" className="text-[18px]" /> {translate("Add variant")} </button>
       </div>
 
       {/* ───── Variant list ───── */}
       {variants.length === 0 ? (
-        <div className="text-label-md text-on-surface-variant italic">
-          No variants yet. The product will use a single stock count.
-        </div>
+        <div className="text-label-md text-on-surface-variant italic"> {translate("No variants yet. The product will use a single stock count.")} </div>
       ) : (
-        <ol className="space-y-2" aria-label="Product variants">
+        <ol className="space-y-2" aria-label={translate("Product variants")}>
           {variants.map((v, i) => {
             const err = rowErrors[i];
             const imgs = Array.isArray(v.imageUrls) ? v.imageUrls : [];
@@ -376,7 +371,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
                       onChange={(e) => updateRow(i, { size: e.target.value })}
                     />
                     <input
-                      aria-label={`Variant ${i + 1} stock`}
+                      aria-label={translate('Variant {number} stock', { number: i + 1 })}
                       type="number"
                       min="0"
                       className="input"
@@ -389,7 +384,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
                     onClick={() => removeRow(i)}
                     className="w-9 h-9 rounded-md text-error hover:bg-error/10 shrink-0"
                     aria-label={`Remove variant ${v.color} / ${v.size}`}
-                    title="Remove variant"
+                    title={translate("Remove variant")}
                   >
                     <Icon name="delete" className="text-[20px]" />
                   </button>
@@ -406,7 +401,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-label-sm text-on-surface-variant">
                       {imgs.length === 0
-                        ? 'Cover image (optional) — falls back to product images'
+                        ? translate("Cover image (optional) — falls back to product images")
                         : `${imgs.length} / ${MAX_VARIANT_IMAGES} image${imgs.length === 1 ? '' : 's'} for this color`}
                     </div>
                     <input
@@ -429,13 +424,11 @@ export default function VariantsEditor({ form, update, errors = {} }) {
                     >
                       {uploadingRow ? (
                         <>
-                          <Icon name="progress_activity" className="text-[16px] animate-spin" />
-                          Uploading…
-                        </>
+                          <Icon name="progress_activity" className="text-[16px] animate-spin" /> {translate("Uploading…")} </>
                       ) : (
                         <>
                           <Icon name="add_photo_alternate" className="text-[16px]" />
-                          {imgs.length === 0 ? 'Add cover image' : 'Add image'}
+                          {imgs.length === 0 ? translate("Add cover image") : translate("Add image")}
                         </>
                       )}
                     </button>
@@ -458,16 +451,14 @@ export default function VariantsEditor({ form, update, errors = {} }) {
                             onError={(e) => { e.currentTarget.src = FALLBACK; }}
                           />
                           {j === 0 && (
-                            <span className="absolute bottom-0 left-0 right-0 text-center text-[10px] bg-primary text-white px-1">
-                              Cover
-                            </span>
+                            <span className="absolute bottom-0 left-0 right-0 text-center text-[10px] bg-primary text-white px-1"> {translate("Cover")} </span>
                           )}
                           <button
                             type="button"
                             onClick={() => removeVariantImage(i, j)}
                             className="absolute top-0 right-0 w-5 h-5 rounded-full bg-white/90 text-error shadow-card flex items-center justify-center"
                             aria-label={`Remove image ${j + 1} from ${v.color} / ${v.size}`}
-                            title="Remove"
+                            title={translate("Remove")}
                           >
                             <Icon name="close" className="text-[14px]" />
                           </button>
@@ -490,18 +481,16 @@ export default function VariantsEditor({ form, update, errors = {} }) {
         <div className="flex justify-end">
           {confirmClear ? (
             <div className="flex items-center gap-2 text-sm">
-              <span>Remove all variants?</span>
-              <button type="button" className="btn-secondary py-1 px-2" onClick={() => setConfirmClear(false)}>Cancel</button>
-              <button type="button" className="btn-primary py-1 px-2 bg-error text-white" onClick={clearAll}>Clear all</button>
+              <span>{translate("Remove all variants?")}</span>
+              <button type="button" className="btn-secondary py-1 px-2" onClick={() => setConfirmClear(false)}>{translate("Cancel")}</button>
+              <button type="button" className="btn-primary py-1 px-2 bg-error text-white" onClick={clearAll}>{translate("Clear all")}</button>
             </div>
           ) : (
             <button
               type="button"
               onClick={() => setConfirmClear(true)}
               className="text-label-md text-error hover:underline"
-            >
-              Clear all variants
-            </button>
+            > {translate("Clear all variants")} </button>
           )}
         </div>
       )}

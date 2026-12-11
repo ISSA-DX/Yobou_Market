@@ -22,6 +22,7 @@ import { isShownDeal, onPage, dealPercent } from './CategoryShowcase';
 import { api } from '../../api';
 import { useStore } from '../../store';
 import { toast } from '../../lib/toast';
+import { t as translate } from '../../i18n/core';
 
 // Cards in the narrow right-hand pane: two visible on a phone.
 const PANE_CARD = 'w-[150px] md:w-[180px] lg:w-[200px] shrink-0';
@@ -78,21 +79,21 @@ export default function Categories() {
           says where you are. */}
       <div className="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-outline-variant/40 px-4 py-3 lg:static lg:!h-auto lg:bg-transparent lg:backdrop-blur-none lg:border-0 lg:pt-8 lg:pb-5 lg:flex lg:items-end lg:justify-between lg:gap-6" style={{ height: SEARCH_BAR_H }}>
         <div className="hidden lg:block">
-          <h1 className="text-headline-lg font-bold">All categories</h1>
-          <p className="text-sm text-on-surface-variant mt-1">Every department on Yobou, from approved local sellers.</p>
+          <h1 className="text-headline-lg font-bold">{translate("All categories")}</h1>
+          <p className="text-sm text-on-surface-variant mt-1">{translate("Every department on Yobou, from approved local sellers.")}</p>
         </div>
         <div className="relative lg:w-[420px]">
           <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
           <input
             className="input pl-10 pr-10 w-full h-11"
-            placeholder="Search categories and departments"
+            placeholder={translate("Search categories and departments")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search categories and departments"
+            aria-label={translate("Search categories and departments")}
             type="search"
           />
           {query && (
-            <button type="button" onClick={() => setQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-on-surface-variant" aria-label="Clear search">
+            <button type="button" onClick={() => setQuery('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-on-surface-variant" aria-label={translate("Clear search")}>
               <Icon name="close" className="text-[20px]" />
             </button>
           )}
@@ -101,8 +102,8 @@ export default function Categories() {
 
       {error && !data && (
         <div className="m-4 card p-4 bg-error/10 text-error text-sm flex items-center justify-between">
-          <span>Could not load categories.</span>
-          <button type="button" onClick={refetch} className="text-primary font-semibold">Retry</button>
+          <span>{translate("Could not load categories.")}</span>
+          <button type="button" onClick={refetch} className="text-primary font-semibold">{translate("Retry")}</button>
         </div>
       )}
 
@@ -129,7 +130,7 @@ function CategoryRail({ categories, selected, onSelect }) {
 
   return (
     <nav
-      aria-label="Categories"
+      aria-label={translate("Categories")}
       className="sticky self-start overflow-y-auto no-scrollbar bg-surface-low border-r border-outline-variant/40 lg:!top-[160px] lg:!max-h-[calc(100vh-180px)] lg:bg-white lg:border lg:rounded-2xl lg:py-2"
       style={{ top: SEARCH_BAR_H, maxHeight: `calc(100dvh - ${SEARCH_BAR_H}px - 5rem - env(safe-area-inset-bottom))` }}
     >
@@ -173,13 +174,11 @@ function SelectedPane({ category }) {
         <div className="relative z-10 max-w-[78%]">
           {category.featured && (
             <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide mb-1.5">
-              <Icon name="star" fill className="text-[12px]" /> Featured
-            </span>
+              <Icon name="star" fill className="text-[12px]" /> {translate("Featured")} </span>
           )}
           <h1 id="pane-h" className="text-title-lg lg:text-headline-lg font-bold text-white leading-tight">{category.name}</h1>
           {category.tagline && <p className="text-label-md text-white/85 mt-1 line-clamp-2">{category.tagline}</p>}
-          <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white text-on-surface px-3 py-1.5 text-label-md font-semibold">
-            Shop all{category.productCount > 0 ? ` ${category.productCount}` : ''}
+          <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white text-on-surface px-3 py-1.5 text-label-md font-semibold"> {translate("Shop all")}{category.productCount > 0 ? ` ${category.productCount}` : ''}
             <Icon name="arrow_forward" className="text-[16px] transition-transform group-hover:translate-x-0.5" />
           </span>
         </div>
@@ -189,7 +188,7 @@ function SelectedPane({ category }) {
       {/* Departments */}
       {subs.length > 0 ? (
         <div>
-          <h2 className="text-title-md font-semibold mb-3">Shop by department</h2>
+          <h2 className="text-title-md font-semibold mb-3">{translate("Shop by department")}</h2>
           <ul className="reveal-stagger stagger-pop grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-2 gap-y-4 lg:gap-y-6" style={{ '--stagger-step': '30ms' }}>
             {subs.map((s) => (
               <li key={s.slug}>
@@ -209,7 +208,7 @@ function SelectedPane({ category }) {
           </ul>
         </div>
       ) : (
-        <p className="text-sm text-on-surface-variant">Browse everything in {category.name} from the banner above.</p>
+        <p className="text-sm text-on-surface-variant">{translate("Browse everything in")} {category.name} {translate("from the banner above.")}</p>
       )}
 
       <PaneProducts category={category} />
@@ -219,8 +218,8 @@ function SelectedPane({ category }) {
           <Icon name="tips_and_updates" className="text-[22px]" />
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block text-sm font-semibold">{category.name} buying guide</span>
-          <span className="block text-label-sm text-on-surface-variant">Tips and answers before you buy</span>
+          <span className="block text-sm font-semibold">{category.name} {translate("buying guide")}</span>
+          <span className="block text-label-sm text-on-surface-variant">{translate("Tips and answers before you buy")}</span>
         </span>
         <Icon name="chevron_right" className="text-[20px] text-on-surface-variant" />
       </Link>
@@ -251,7 +250,7 @@ function PaneProducts({ category }) {
     <div className="space-y-6">
       {deals.length > 0 && (
         <ProductRow
-          title="Top deals"
+          title={translate("Top deals")}
           icon="local_offer"
           actionTo={categoryPath(category)}
           products={deals}
@@ -281,16 +280,15 @@ function SearchResults({ results, query }) {
         <div className="w-16 h-16 rounded-full bg-surface-low mx-auto flex items-center justify-center mb-3">
           <Icon name="search_off" className="text-[28px]" />
         </div>
-        <p className="font-medium text-on-surface">No categories match “{query.trim()}”</p>
-        <p className="text-sm mt-1">Try a product name instead — we’ll search the whole store.</p>
-        <Link to={`/search?q=${encodeURIComponent(query.trim())}`} className="btn-primary mt-4 inline-flex px-5 py-2.5">
-          Search products for “{query.trim()}”
+        <p className="font-medium text-on-surface">{translate("No categories match “")}{query.trim()}”</p>
+        <p className="text-sm mt-1">{translate("Try a product name instead — we’ll search the whole store.")}</p>
+        <Link to={`/search?q=${encodeURIComponent(query.trim())}`} className="btn-primary mt-4 inline-flex px-5 py-2.5"> {translate("Search products for “")}{query.trim()}”
         </Link>
       </div>
     );
   }
   const rows = [
-    ...cats.map((c) => ({ key: c.slug, to: categoryPath(c), icon: themeFor(c).icon, tile: themeFor(c).tile, title: c.name, meta: `Category · ${countLabel(c.productCount)}` })),
+    ...cats.map((c) => ({ key: c.slug, to: categoryPath(c), icon: themeFor(c).icon, tile: themeFor(c).tile, title: c.name, meta: translate('Category · {count}', { count: countLabel(c.productCount) }) })),
     ...subs.map(({ category, sub }) => ({
       key: `${category.slug}/${sub.slug}`,
       to: categoryPath(category, sub),
@@ -302,7 +300,7 @@ function SearchResults({ results, query }) {
   ];
   return (
     <div className="p-4 space-y-3">
-      <p className="text-label-md text-on-surface-variant">{rows.length} result{rows.length === 1 ? '' : 's'}</p>
+      <p className="text-label-md text-on-surface-variant">{rows.length} {translate("result")}{rows.length === 1 ? '' : 's'}</p>
       <ul className="card divide-y divide-outline-variant/40 overflow-hidden">
         {rows.map((r) => (
           <li key={r.key}>
@@ -311,7 +309,7 @@ function SearchResults({ results, query }) {
                 <Icon name={r.icon} className="text-[20px]" />
               </span>
               <span className="flex-1 min-w-0">
-                <span className="block font-medium truncate"><Highlight text={r.title} query={query} /></span>
+                <span className="block font-medium truncate"><Highlight text={translate(r.title)} query={query} /></span>
                 <span className="block text-label-sm text-on-surface-variant">{r.meta}</span>
               </span>
               <Icon name="chevron_right" className="text-[20px] text-on-surface-variant" />
@@ -319,8 +317,7 @@ function SearchResults({ results, query }) {
           </li>
         ))}
       </ul>
-      <Link to={`/search?q=${encodeURIComponent(query.trim())}`} className="block text-center text-sm text-primary font-semibold py-2">
-        Search products for “{query.trim()}” →
+      <Link to={`/search?q=${encodeURIComponent(query.trim())}`} className="block text-center text-sm text-primary font-semibold py-2"> {translate("Search products for “")}{query.trim()}” →
       </Link>
     </div>
   );

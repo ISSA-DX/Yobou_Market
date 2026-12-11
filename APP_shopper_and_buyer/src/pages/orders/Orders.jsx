@@ -9,6 +9,7 @@ import { formatPrice, userLocale } from '../../lib/format';
 import { useStore } from '../../store';
 import { useNotificationStream } from '../../lib/useSse';
 import { toast } from '../../lib/toast';
+import { t as translate } from '../../i18n/core';
 
 // Human-readable label per status for the live-update banner.
 const STATUS_LABEL = {
@@ -93,11 +94,11 @@ export default function Orders() {
     }
     setBusyId(null);
     if (added === 0) {
-      toast.error('These items are no longer available.');
+      toast.error(translate("These items are no longer available."));
       return;
     }
     await useStore.getState().refreshCartCount();
-    toast.success(`${added} item${added === 1 ? '' : 's'} added to your cart`);
+    toast.success(translate('{count} items added to your cart', { count: added }));
     navigate('/cart');
   }
 
@@ -119,8 +120,8 @@ export default function Orders() {
     <div className="px-4 pt-4 pb-6 space-y-4">
       <div className="reveal reveal-fade-down flex items-end justify-between">
         <div>
-          <h1 className="page-title">My orders</h1>
-          <p className="page-subtitle">{orders.length} order{orders.length === 1 ? '' : 's'} · track, re-order or get help</p>
+          <h1 className="page-title">{translate("My orders")}</h1>
+          <p className="page-subtitle">{orders.length} {translate("order")}{orders.length === 1 ? '' : 's'} {translate("· track, re-order or get help")}</p>
         </div>
       </div>
 
@@ -150,10 +151,8 @@ export default function Orders() {
           <div className="flex items-center gap-2">
             <Icon name="notifications_active" className="text-primary text-[20px]" />
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-sm">{banner.title}</div>
-              <div className="text-label-md text-on-surface-variant">
-                Order #{banner.orderId.slice(-6).toUpperCase()} {STATUS_LABEL[banner.status] || 'updated'} · Tap to view
-              </div>
+              <div className="font-semibold text-sm">{translate(banner.title)}</div>
+              <div className="text-label-md text-on-surface-variant"> {translate("Order #")}{banner.orderId.slice(-6).toUpperCase()} {STATUS_LABEL[banner.status] || 'updated'} {translate("· Tap to view")} </div>
             </div>
             <Icon name="chevron_right" className="text-on-surface-variant" />
           </div>
@@ -163,7 +162,7 @@ export default function Orders() {
       {orders.length === 0 ? (
         <EmptyState />
       ) : visible.length === 0 ? (
-        <div className="card p-8 text-center text-sm text-on-surface-variant">No orders in this view.</div>
+        <div className="card p-8 text-center text-sm text-on-surface-variant">{translate("No orders in this view.")}</div>
       ) : (
         <div className="reveal-stagger stagger-tilt space-y-3">
           {visible.map((o) => (
@@ -227,7 +226,7 @@ function OrderCard({ order: o, locale, currency, language, highlight, busy, onBu
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-sm line-clamp-1">{title}</div>
             <div className="text-label-md text-on-surface-variant">
-              {items.length > 1 ? `and ${items.length - 1} more · ` : ''}{units} item{units === 1 ? '' : 's'}
+              {items.length > 1 ? `and ${items.length - 1} more · ` : ''}{units} {translate("item")}{units === 1 ? '' : 's'}
             </div>
             <div className="mt-0.5 font-extrabold text-on-surface">{formatPrice(o.totalCents, currency, language)}</div>
           </div>
@@ -247,18 +246,18 @@ function OrderCard({ order: o, locale, currency, language, highlight, busy, onBu
         </div>
         {refund && (
           <div className="mt-2 text-label-md text-on-surface-variant flex items-center gap-1.5">
-            <Icon name="assignment_return" className="text-[16px]" /> Refund <StatusBadge status={refund.status} />
+            <Icon name="assignment_return" className="text-[16px]" /> {translate("Refund")} <StatusBadge status={refund.status} />
           </div>
         )}
       </Link>
 
       <div className="flex border-t border-outline-variant/50 divide-x divide-outline-variant/50">
         <Link to={`/orders/${o.id}/track`} className="flex-1 py-2.5 text-center text-sm font-semibold text-primary hover:bg-primary/5">
-          {ACTIVE.includes(o.status) ? 'Track order' : 'View details'}
+          {ACTIVE.includes(o.status) ? translate("Track order") : translate("View details")}
         </Link>
         {(o.status === 'DELIVERED' || closed) && (
           <button type="button" onClick={onBuyAgain} disabled={busy} className="flex-1 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface-low disabled:opacity-60">
-            {busy ? 'Adding…' : 'Buy again'}
+            {busy ? translate("Adding…") : translate("Buy again")}
           </button>
         )}
       </div>
@@ -272,9 +271,9 @@ function EmptyState() {
       <div className="mx-auto w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center">
         <Icon name="receipt_long" className="text-[44px] text-primary" />
       </div>
-      <h2 className="mt-5 section-title">No orders yet</h2>
-      <p className="mt-1.5 text-on-surface-variant text-sm">When you place an order, you can track it here.</p>
-      <Link to="/home" className="btn-primary mt-6 inline-flex">Start shopping</Link>
+      <h2 className="mt-5 section-title">{translate("No orders yet")}</h2>
+      <p className="mt-1.5 text-on-surface-variant text-sm">{translate("When you place an order, you can track it here.")}</p>
+      <Link to="/home" className="btn-primary mt-6 inline-flex">{translate("Start shopping")}</Link>
     </div>
   );
 }

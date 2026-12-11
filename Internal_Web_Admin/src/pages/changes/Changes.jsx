@@ -6,6 +6,7 @@ import Icon from '../../components/Icon';
 import { pinsFromProduct, pinLabel } from '../../lib/placement';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const STATUS_TONE = {
   PENDING: 'bg-secondary/20 text-on-secondary',
@@ -72,10 +73,8 @@ export default function Changes() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-headline-lg font-bold">Product change requests</h1>
-          <p className="text-on-surface-variant text-sm">
-            Approve or reject product changes proposed by partners. Approved changes apply to the storefront immediately.
-          </p>
+          <h1 className="text-headline-lg font-bold">{translate("Product change requests")}</h1>
+          <p className="text-on-surface-variant text-sm"> {translate("Approve or reject product changes proposed by partners. Approved changes apply to the storefront immediately.")} </p>
         </div>
       </div>
 
@@ -97,14 +96,14 @@ export default function Changes() {
           { id: 'PENDING', label: `Pending (${counts.PENDING || 0})` },
           { id: 'APPROVED', label: `Approved (${counts.APPROVED || 0})` },
           { id: 'REJECTED', label: `Rejected (${counts.REJECTED || 0})` },
-          { id: 'ALL', label: 'All' },
+          { id: 'ALL', label: translate("All") },
         ].map((t) => (
           <button
             key={t.id}
             onClick={() => setFilter(t.id)}
             className={`px-3 py-1.5 rounded-full text-label-md font-semibold whitespace-nowrap ${filter === t.id ? 'bg-primary text-white' : 'bg-surface-high text-on-surface-variant'}`}
           >
-            {t.label}
+            {translate(t.label)}
           </button>
         ))}
       </div>
@@ -119,7 +118,7 @@ export default function Changes() {
         {changes.length === 0 && !loading && (
           <div className="text-center py-12 text-on-surface-variant card">
             <Icon name="inventory_2" className="text-[44px]" />
-            <p className="mt-2 text-sm">No change requests in this category.</p>
+            <p className="mt-2 text-sm">{translate("No change requests in this category.")}</p>
           </div>
         )}
         {changes.map((c) => (
@@ -146,8 +145,7 @@ export default function Changes() {
                       </>
                     )}
                   </div>
-                  <div className="text-label-md text-on-surface-variant mt-0.5">
-                    Submitted {new Date(c.createdAt).toLocaleString()}
+                  <div className="text-label-md text-on-surface-variant mt-0.5"> {translate("Submitted")} {new Date(c.createdAt).toLocaleString(getLocale())}
                   </div>
                 </div>
               </div>
@@ -158,24 +156,21 @@ export default function Changes() {
 
             {c.adminNote && (
               <div className="bg-error/5 border border-error/20 rounded-md p-3 text-sm">
-                <span className="font-semibold text-error">Admin note: </span>
+                <span className="font-semibold text-error">{translate("Admin note:")} </span>
                 <span>{c.adminNote}</span>
               </div>
             )}
             {c.reviewedBy && c.reviewedAt && (
-              <div className="text-label-md text-on-surface-variant">
-                Reviewed by {c.reviewedBy.name} on {new Date(c.reviewedAt).toLocaleString()}
+              <div className="text-label-md text-on-surface-variant"> {translate("Reviewed by")} {c.reviewedBy.name} {translate("on")} {new Date(c.reviewedAt).toLocaleString(getLocale())}
               </div>
             )}
 
             {c.status === 'PENDING' && (
               <div className="flex gap-2 pt-2 border-t border-outline-variant/20">
                 <button onClick={() => approve(c)} className="btn-primary flex-1 py-2">
-                  <Icon name="check" /> Approve & apply
-                </button>
+                  <Icon name="check" /> {translate("Approve & apply")} </button>
                 <button onClick={() => reject(c)} className="btn-secondary py-2 text-error">
-                  <Icon name="close" /> Reject
-                </button>
+                  <Icon name="close" /> {translate("Reject")} </button>
               </div>
             )}
           </div>
@@ -188,59 +183,57 @@ export default function Changes() {
 function ChangeDiff({ change }) {
   if (change.action === 'DELETE') {
     return (
-      <div className="bg-error/5 rounded-md p-3 text-sm">
-        Vendor wants to <strong>remove this product</strong>. On approval it will be hidden from the storefront (order history preserved).
-      </div>
+      <div className="bg-error/5 rounded-md p-3 text-sm"> {translate("Vendor wants to")} <strong>{translate("remove this product")}</strong>{translate(". On approval it will be hidden from the storefront (order history preserved).")} </div>
     );
   }
 
   const fields = [];
-  if (change.proposedName !== null) fields.push({ label: 'Name', value: change.proposedName });
+  if (change.proposedName !== null) fields.push({ label: translate("Name"), value: change.proposedName });
   if (change.proposedDescription !== null && change.action === 'CREATE') {
-    fields.push({ label: 'Description', value: change.proposedDescription || '(empty)' });
+    fields.push({ label: translate("Description"), value: change.proposedDescription || '(empty)' });
   }
   if (change.proposedDescription !== null && change.action === 'UPDATE' && change.proposedDescription) {
-    fields.push({ label: 'Description', value: change.proposedDescription });
+    fields.push({ label: translate("Description"), value: change.proposedDescription });
   }
   if (change.proposedPriceCents !== null) {
-    fields.push({ label: 'Price', value: `$${(change.proposedPriceCents / 100).toFixed(2)}` });
+    fields.push({ label: translate("Price"), value: `$${(change.proposedPriceCents / 100).toFixed(2)}` });
   }
-  if (change.proposedCategory !== null) fields.push({ label: 'Category', value: change.proposedCategory });
-  if (change.proposedSubcategory != null) fields.push({ label: 'Subcategory', value: change.proposedSubcategory || '— (cleared)' });
-  if (change.proposedStock !== null) fields.push({ label: 'Stock', value: change.proposedStock });
-  if (change.proposedStatus !== null) fields.push({ label: 'Visibility', value: change.proposedStatus });
+  if (change.proposedCategory !== null) fields.push({ label: translate("Category"), value: change.proposedCategory });
+  if (change.proposedSubcategory != null) fields.push({ label: translate("Subcategory"), value: change.proposedSubcategory || '— (cleared)' });
+  if (change.proposedStock !== null) fields.push({ label: translate("Stock"), value: change.proposedStock });
+  if (change.proposedStatus !== null) fields.push({ label: translate("Visibility"), value: change.proposedStatus });
   // Placements — only show the row when the vendor touched the flag
   // (null = "leave the existing Product column alone" on UPDATE, the
   // standard proposed* convention). On CREATE any non-null value
   // should render; null falls through to the schema defaults.
   if (change.proposedShowOnHome !== null) {
-    fields.push({ label: 'Show on Home', value: change.proposedShowOnHome ? 'On' : 'Off' });
+    fields.push({ label: translate("Show on Home"), value: change.proposedShowOnHome ? 'On' : 'Off' });
   }
   if (change.proposedShowOnDeals !== null) {
-    fields.push({ label: 'Show on Deals', value: change.proposedShowOnDeals ? 'On' : 'Off' });
+    fields.push({ label: translate("Show on Deals"), value: change.proposedShowOnDeals ? 'On' : 'Off' });
   }
   if (change.proposedShowOnFlashDeals !== null) {
-    fields.push({ label: 'Show on Flash', value: change.proposedShowOnFlashDeals ? 'On' : 'Off' });
+    fields.push({ label: translate("Show on Flash"), value: change.proposedShowOnFlashDeals ? 'On' : 'Off' });
   }
   if (change.proposedShowOnSearch !== null) {
-    fields.push({ label: 'Show in Search', value: change.proposedShowOnSearch ? 'On' : 'Off' });
+    fields.push({ label: translate("Show in Search"), value: change.proposedShowOnSearch ? 'On' : 'Off' });
   }
   if (change.proposedShowOnRecentDeals != null) {
-    fields.push({ label: 'Recent deals', value: change.proposedShowOnRecentDeals ? 'On' : 'Off' });
+    fields.push({ label: translate("Recent deals"), value: change.proposedShowOnRecentDeals ? 'On' : 'Off' });
   }
   if (change.proposedShowOnNewArrivals != null) {
-    fields.push({ label: 'New arrivals', value: change.proposedShowOnNewArrivals ? 'On' : 'Off' });
+    fields.push({ label: translate("New arrivals"), value: change.proposedShowOnNewArrivals ? 'On' : 'Off' });
   }
   if (change.proposedShowOnCategorySpotlight != null) {
-    fields.push({ label: 'Category spotlight', value: change.proposedShowOnCategorySpotlight ? 'On' : 'Off' });
+    fields.push({ label: translate("Category spotlight"), value: change.proposedShowOnCategorySpotlight ? 'On' : 'Off' });
   }
 
   return (
     <div className="bg-surface-low rounded-md p-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
         {fields.map((f) => (
-          <div key={f.label}>
-            <span className="text-on-surface-variant">{f.label}: </span>
+          <div key={translate(f.label)}>
+            <span className="text-on-surface-variant">{translate(f.label)}: </span>
             <span className="font-semibold">{f.value}</span>
           </div>
         ))}
@@ -275,11 +268,9 @@ function ChangeDiff({ change }) {
           (CREATE). */}
       {Array.isArray(change.proposedExtraCategories) && (
         <div className="mt-2">
-          <div className="text-on-surface-variant text-sm">Also show in: </div>
+          <div className="text-on-surface-variant text-sm">{translate("Also show in:")} </div>
           {change.proposedExtraCategories.length === 0 ? (
-            <div className="text-sm italic text-on-surface-variant mt-0.5">
-              (none — removes all pinned pages)
-            </div>
+            <div className="text-sm italic text-on-surface-variant mt-0.5"> {translate("(none — removes all pinned pages)")} </div>
           ) : (
             <ul className="flex flex-wrap gap-1.5 mt-1">
               {pinsFromProduct({ extraCategories: change.proposedExtraCategories }).map((pin) => (

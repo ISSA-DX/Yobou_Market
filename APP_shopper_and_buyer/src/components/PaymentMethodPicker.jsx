@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 const METHODS = [
   { id: 'CARD', label: 'Credit / Debit card', icon: 'credit_card', sub: 'Visa, Mastercard, Amex' },
@@ -28,7 +29,7 @@ export default function PaymentMethodPicker({ value, onChange }) {
               <Icon name={m.icon} className="text-[22px]" />
             </div>
             <div className="flex-1 text-left">
-              <div className="font-semibold text-on-surface">{m.label}</div>
+              <div className="font-semibold text-on-surface">{translate(m.label)}</div>
               <div className="text-label-md text-on-surface-variant">{m.sub}</div>
             </div>
             <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${active ? 'border-primary' : 'border-outline-variant'}`}>
@@ -48,7 +49,7 @@ export function PaymentMethodDisplay({ method }) {
   return (
     <div className="flex items-center gap-2">
       <Icon name={m.icon} className="text-[18px] text-primary" />
-      <span className="text-sm font-medium">{m.label}</span>
+      <span className="text-sm font-medium">{translate(m.label)}</span>
     </div>
   );
 }

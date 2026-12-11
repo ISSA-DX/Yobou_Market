@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../../store';
 import Icon from '../../components/Icon';
-import { formatPrice, CURRENCIES, LANGUAGES } from '../../lib/format';
+import { formatPrice, CURRENCIES } from '../../lib/format';
+import { LanguageSettings } from '../../i18n/react.jsx';
+import { getLanguage } from '../../i18n/core';
+import { t as translate } from '../../i18n/core';
 
 const THEMES = [
   { code: 'light', label: 'Light', icon: 'light_mode' },
@@ -21,7 +24,7 @@ export default function ProfilePreferences() {
   const updatePreferences = useStore((s) => s.updatePreferences);
 
   const [prefs, setPrefs] = useState({
-    language: 'en',
+    language: getLanguage(),
     currency: 'USD',
     notifyOrderUpdates: true,
     notifyPromotions: false,
@@ -35,7 +38,7 @@ export default function ProfilePreferences() {
   useEffect(() => {
     if (user) {
       setPrefs({
-        language: user.language || 'en',
+        language: user.language || getLanguage(),
         currency: user.currency || 'USD',
         notifyOrderUpdates: user.notifyOrderUpdates ?? true,
         notifyPromotions: user.notifyPromotions ?? false,
@@ -118,12 +121,11 @@ export default function ProfilePreferences() {
             <Icon name="arrow_back" className="text-[22px]" />
           </button>
           {/* text-on-surface dropped — v0.3.20 h1 default = brand blue. */}
-          <h1 className="text-lg font-bold">Preferences</h1>
-          {isSaving && <span className="ml-auto text-label-sm text-on-surface-variant">Saving…</span>}
+          <h1 className="text-lg font-bold">{translate("Preferences")}</h1>
+          {isSaving && <span className="ml-auto text-label-sm text-on-surface-variant">{translate("Saving…")}</span>}
           {!isSaving && savedFields.size > 0 && (
             <span className="ml-auto text-label-sm text-green-600 flex items-center gap-1">
-              <Icon name="check_circle" className="text-[16px]" /> Saved
-            </span>
+              <Icon name="check_circle" className="text-[16px]" /> {translate("Saved")} </span>
           )}
         </div>
       </header>
@@ -139,8 +141,7 @@ export default function ProfilePreferences() {
         <section className="reveal reveal-fade-up card p-4 md:p-5">
           {/* text-on-surface dropped (v0.3.20 h2 default = brand blue). */}
           <h2 className="text-base font-semibold mb-4 flex items-center gap-2">
-            <Icon name="palette" className="text-[20px] text-primary" /> Appearance
-          </h2>
+            <Icon name="palette" className="text-[20px] text-primary" /> {translate("Appearance")} </h2>
           <div className="reveal-stagger stagger-pop grid grid-cols-1 sm:grid-cols-3 gap-3">
             {THEMES.map((t) => (
               <button
@@ -154,13 +155,12 @@ export default function ProfilePreferences() {
                 } ${savingFields.has('theme') ? 'opacity-60' : ''}`}
               >
                 <Icon name={t.icon} className="text-[22px]" />
-                <span className="text-sm font-medium">{t.label}</span>
+                <span className="text-sm font-medium">{translate(t.label)}</span>
               </button>
             ))}
           </div>
-          <p className="mt-3 text-xs text-on-surface-variant">
-            Current look: <span className="font-medium text-on-surface">{dark ? 'Dark' : 'Light'}</span>
-            {theme === 'system' && ' (following your device)'}
+          <p className="mt-3 text-xs text-on-surface-variant"> {translate("Current look:")} <span className="font-medium text-on-surface">{dark ? translate("Dark") : translate("Light")}</span>
+            {theme === 'system' && translate("(following your device)")}
           </p>
         </section>
 
@@ -168,32 +168,20 @@ export default function ProfilePreferences() {
         <section className="reveal reveal-slide-left card p-4 md:p-5">
           {/* text-on-surface dropped (v0.3.20 h2 default = brand blue). */}
           <h2 className="text-base font-semibold mb-4 flex items-center gap-2">
-            <Icon name="language" className="text-[20px] text-primary" /> Region
-          </h2>
+            <Icon name="language" className="text-[20px] text-primary" /> {translate("Region")} </h2>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">Language</label>
-              <select
-                value={prefs.language}
-                onChange={(e) => change('language', e.target.value)}
+              <label className="block text-sm font-medium text-on-surface mb-1.5">{translate("Language")}</label>
+              <LanguageSettings
                 disabled={savingFields.has('language')}
-                className="w-full rounded-lg border border-outline-variant/50 bg-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-60"
-              >
-                {LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
-              <p className="mt-1.5 text-xs text-on-surface-variant">
-                Saved language: <span className="font-medium text-on-surface">{prefs.language.toUpperCase()}</span>.
-                Full translations will be applied across the app in a future release.
-              </p>
+                onChange={(code) => change('language', code)}
+              />
+              <p className="mt-1.5 text-xs text-on-surface-variant"> {translate("Saved language:")} <span className="font-medium text-on-surface">{prefs.language.toUpperCase()}</span> </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-on-surface mb-1.5">Currency</label>
+              <label className="block text-sm font-medium text-on-surface mb-1.5">{translate("Currency")}</label>
               <select
                 value={prefs.currency}
                 onChange={(e) => change('currency', e.target.value)}
@@ -206,8 +194,7 @@ export default function ProfilePreferences() {
                   </option>
                 ))}
               </select>
-              <p className="mt-1.5 text-xs text-on-surface-variant">
-                Sample price display: <span className="font-medium text-on-surface">{samplePrice}</span>
+              <p className="mt-1.5 text-xs text-on-surface-variant"> {translate("Sample price display:")} <span className="font-medium text-on-surface">{samplePrice}</span>
               </p>
             </div>
           </div>
@@ -217,13 +204,12 @@ export default function ProfilePreferences() {
         <section className="reveal reveal-slide-right card p-4 md:p-5">
           {/* text-on-surface dropped (v0.3.20 h2 default = brand blue). */}
           <h2 className="text-base font-semibold mb-4 flex items-center gap-2">
-            <Icon name="notifications" className="text-[20px] text-primary" /> Notifications
-          </h2>
+            <Icon name="notifications" className="text-[20px] text-primary" /> {translate("Notifications")} </h2>
 
           <div className="space-y-4">
             <Toggle
               icon="local_shipping"
-              label="Order & shipping updates"
+              label={translate("Order & shipping updates")}
               desc="Get notified when your order is confirmed, shipped, and delivered."
               checked={prefs.notifyShipping}
               onChange={() => toggle('notifyShipping')}
@@ -231,7 +217,7 @@ export default function ProfilePreferences() {
             />
             <Toggle
               icon="receipt_long"
-              label="Order status changes"
+              label={translate("Order status changes")}
               desc="Alerts when an order is paid, processing, or cancelled."
               checked={prefs.notifyOrderUpdates}
               onChange={() => toggle('notifyOrderUpdates')}
@@ -239,7 +225,7 @@ export default function ProfilePreferences() {
             />
             <Toggle
               icon="sell"
-              label="Promotions and deals"
+              label={translate("Promotions and deals")}
               desc="Occasional emails about sales, new arrivals, and recommendations."
               checked={prefs.notifyPromotions}
               onChange={() => toggle('notifyPromotions')}
@@ -247,7 +233,7 @@ export default function ProfilePreferences() {
             />
             <Toggle
               icon="campaign"
-              label="Marketing consent"
+              label={translate("Marketing consent")}
               desc="Allow Yobou to use your preferences to personalize offers."
               checked={prefs.marketingConsent}
               onChange={() => toggle('marketingConsent')}
@@ -258,11 +244,10 @@ export default function ProfilePreferences() {
 
         <section className="card p-4 md:p-5">
           <h2 className="text-base font-semibold text-on-surface mb-4 flex items-center gap-2">
-            <Icon name="data_saver_on" className="text-[20px] text-primary" /> Data saver
-          </h2>
+            <Icon name="data_saver_on" className="text-[20px] text-primary" /> {translate("Data saver")} </h2>
           <Toggle
             icon="data_saver_on"
-            label="Reduce data usage"
+            label={translate("Reduce data usage")}
             desc="Disable auto-playing carousels, image zoom animations, and non-essential media."
             checked={dataSaver}
             onChange={toggleDataSaver}
@@ -272,11 +257,9 @@ export default function ProfilePreferences() {
 
         <section className="card p-4 md:p-5">
           <h2 className="text-base font-semibold text-on-surface mb-2 flex items-center gap-2">
-            <Icon name="info" className="text-[20px] text-primary" /> About
-          </h2>
-          <p className="text-sm text-on-surface-variant">
-            Yobou v1.0.0 ·{' '}
-            <Link to="/help" className="text-primary hover:underline">Help center</Link>
+            <Icon name="info" className="text-[20px] text-primary" /> {translate("About")} </h2>
+          <p className="text-sm text-on-surface-variant"> {translate("Yobou v1.0.0 ·")}{' '}
+            <Link to="/help" className="text-primary hover:underline">{translate("Help center")}</Link>
           </p>
         </section>
       </main>

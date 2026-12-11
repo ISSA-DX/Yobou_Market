@@ -1,3 +1,4 @@
+import { t as translate } from '../i18n/core';
 // StatusBadge — the one status vocabulary for the whole system.
 // IDENTICAL in APP_shopper_and_buyer, Partner_Web_Vendor and
 // Internal_Web_Admin. Covers orders, deliveries, payouts, refunds,
@@ -45,7 +46,8 @@ export function statusTone(status) {
 }
 
 export function statusLabel(status) {
-  return (MAP[status] || [null, status ? String(status).replace(/_/g, ' ').toLowerCase() : '—'])[1];
+  const label = (MAP[status] || [null, status ? String(status).replace(/_/g, ' ').toLowerCase() : '—'])[1];
+  return translate(label);
 }
 
 export default function StatusBadge({ status, label, className = '' }) {

@@ -21,6 +21,7 @@ import DirtyGuardModal from '../../components/DirtyGuardModal';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { useFormDraft } from '../../lib/useFormDraft';
 import { toast } from '../../lib/toast';
+import { t as translate } from '../../i18n/core';
 
 const EMPTY_FORM = {
   name: '',
@@ -170,7 +171,7 @@ export default function ProductNew() {
     const fieldErrors = validate(normalized);
     if (Object.keys(fieldErrors).length) {
       setErrors(fieldErrors);
-      setErr('Please fix the highlighted fields before submitting.');
+      setErr(translate("Please fix the highlighted fields before submitting."));
       const first = Object.keys(fieldErrors)[0];
       if (first === 'variants') {
         document.querySelector('[aria-labelledby="pf-variants-accordion"]')
@@ -197,7 +198,7 @@ export default function ProductNew() {
         await api('/api/products', { method: 'POST', body: normalized });
       }
       clearDraft();
-      toast.success('Submitted for review');
+      toast.success(translate("Submitted for review"));
       setSubmitted(true);
     } catch (e) {
       setErr(e.data?.error || e.message || 'Could not submit product.');
@@ -242,14 +243,11 @@ export default function ProductNew() {
           <div className="mx-auto w-20 h-20 rounded-full bg-secondary/20 flex items-center justify-center">
             <Icon name="pending_actions" className="text-secondary text-[40px]" />
           </div>
-          <h1 className="mt-5 text-headline-lg font-bold">Submitted for review</h1>
-          <p className="mt-2 text-on-surface-variant">
-            Your {isEdit ? 'update' : 'new product'} is queued. The admin team reviews changes within 1–2 business days.
-            We'll send you a notification once it's approved.
-          </p>
+          <h1 className="mt-5 text-headline-lg font-bold">{translate("Submitted for review")}</h1>
+          <p className="mt-2 text-on-surface-variant"> {translate("Your")} {isEdit ? 'update' : translate("new product")} {translate("is queued. The admin team reviews changes within 1–2 business days. We'll send you a notification once it's approved.")} </p>
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Link to="/changes" className="btn-primary py-3">View submission status</Link>
-            <Link to="/products" className="btn-secondary py-3">Back to my products</Link>
+            <Link to="/changes" className="btn-primary py-3">{translate("View submission status")}</Link>
+            <Link to="/products" className="btn-secondary py-3">{translate("Back to my products")}</Link>
           </div>
         </div>
       </div>
@@ -262,25 +260,25 @@ export default function ProductNew() {
       <div className="flex items-start sm:items-center justify-between gap-3 flex-col sm:flex-row">
         <div>
           <div className="flex items-center gap-2 text-label-md text-on-surface-variant mb-1">
-            <Link to="/products" className="hover:text-primary">Products</Link>
+            <Link to="/products" className="hover:text-primary">{translate("Products")}</Link>
             <Icon name="chevron_right" className="text-[16px]" />
-            <span>{isEdit ? 'Edit' : 'New'}</span>
+            <span>{isEdit ? translate("Edit") : translate("New")}</span>
           </div>
           <h1 className="text-headline-lg font-bold">
-            {isEdit ? 'Edit product' : 'Add a new product'}
+            {isEdit ? translate("Edit product") : translate("Add a new product")}
           </h1>
           <p className="text-on-surface-variant text-sm">
             {isEdit
-              ? 'Submit changes for admin approval before they go live.'
-              : 'Submit a new product. An admin will review and publish it.'}
+              ? translate("Submit changes for admin approval before they go live.")
+              : translate("Submit a new product. An admin will review and publish it.")}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={handleCancel} className="btn-secondary">Cancel</button>
+          <button onClick={handleCancel} className="btn-secondary">{translate("Cancel")}</button>
           <button onClick={submit} disabled={busy} className="btn-primary">
             {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
             <Icon name="send" className="text-[18px]" />
-            {isEdit ? 'Submit changes' : 'Submit for review'}
+            {isEdit ? translate("Submit changes") : translate("Submit for review")}
           </button>
         </div>
       </div>
@@ -298,9 +296,8 @@ export default function ProductNew() {
         <div className="card p-4 bg-secondary/10 text-on-surface flex items-start gap-3">
           <Icon name="history" className="text-[22px] shrink-0 text-secondary" />
           <div className="flex-1 text-sm">
-            <div className="font-semibold">Restore unsaved draft?</div>
-            <div className="text-on-surface-variant mt-1">
-              You started filling in a product earlier. Your draft is {timeAgo(pendingDraft.savedAt)}.
+            <div className="font-semibold">{translate("Restore unsaved draft?")}</div>
+            <div className="text-on-surface-variant mt-1"> {translate("You started filling in a product earlier. Your draft is")} {timeAgo(pendingDraft.savedAt)}.
             </div>
             <div className="mt-2 flex items-center gap-2">
               <button
@@ -310,16 +307,12 @@ export default function ProductNew() {
                   const draft = restoreDraft();
                   if (draft) setForm(draft);
                 }}
-              >
-                Restore draft
-              </button>
+              > {translate("Restore draft")} </button>
               <button
                 type="button"
                 className="btn-secondary py-1 px-3 text-sm"
                 onClick={dismissDraft}
-              >
-                Discard draft
-              </button>
+              > {translate("Discard draft")} </button>
             </div>
           </div>
         </div>
@@ -333,24 +326,18 @@ export default function ProductNew() {
 
         <aside className="lg:col-span-2 space-y-4 lg:sticky lg:top-4 lg:self-start">
           <div className="card p-4">
-            <div className="text-label-md text-on-surface-variant mb-2">Live preview</div>
+            <div className="text-label-md text-on-surface-variant mb-2">{translate("Live preview")}</div>
             <ProductPreviewCard form={form} />
-            <p className="text-label-sm text-on-surface-variant mt-3">
-              This is what shoppers will see after an admin approves your submission.
-            </p>
+            <p className="text-label-sm text-on-surface-variant mt-3"> {translate("This is what shoppers will see after an admin approves your submission.")} </p>
           </div>
 
           <div className="card p-4 space-y-3">
             <div className="text-label-md text-on-surface-variant pt-2 border-t border-outline-variant/30 space-y-1">
               <div>
-                {isEdit ? <>Editing product <strong>#{id.slice(-6)}</strong>.</> : <>New product submission.</>}
+                {isEdit ? <>{translate("Editing product")} <strong>#{id.slice(-6)}</strong>.</> : <>{translate("New product submission.")}</>}
               </div>
-              <div className="text-label-sm pt-1">
-                Your draft auto-saves every 1.5 seconds while you edit.
-              </div>
-              <div className="text-label-sm">
-                All submissions require admin review. You'll be notified once approved or rejected.
-              </div>
+              <div className="text-label-sm pt-1"> {translate("Your draft auto-saves every 1.5 seconds while you edit.")} </div>
+              <div className="text-label-sm"> {translate("All submissions require admin review. You'll be notified once approved or rejected.")} </div>
             </div>
           </div>
         </aside>
@@ -367,9 +354,9 @@ export default function ProductNew() {
 
 function timeAgo(ts) {
   const s = Math.max(1, Math.round((Date.now() - ts) / 1000));
-  if (s < 60) return `${s} second${s === 1 ? '' : 's'} ago`;
+  if (s < 60) return translate('{count} seconds ago', { count: s });
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} minute${m === 1 ? '' : 's'} ago`;
+  if (m < 60) return translate('{count} minutes ago', { count: m });
   const h = Math.round(m / 60);
-  return `${h} hour${h === 1 ? '' : 's'} ago`;
+  return translate('{count} hours ago', { count: h });
 }

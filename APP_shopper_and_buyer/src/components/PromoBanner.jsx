@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 /**
  * Dismissible app-exclusive coupon banner.
@@ -29,7 +30,7 @@ export default function PromoBanner({ code = 'YOBAPP20', discount = '20% off' })
         type="button"
         onClick={dismiss}
         className="absolute top-2 right-2 p-1 rounded-full bg-white/15 hover:bg-white/25 transition"
-        aria-label="Dismiss promotion"
+        aria-label={translate("Dismiss promotion")}
       >
         <Icon name="close" className="text-[16px]" />
       </button>
@@ -39,9 +40,9 @@ export default function PromoBanner({ code = 'YOBAPP20', discount = '20% off' })
           <Icon name="card_giftcard" className="text-[22px]" />
         </div>
         <div className="min-w-0">
-          <div className="text-[11px] font-bold uppercase tracking-wide opacity-90">App exclusive</div>
+          <div className="text-[11px] font-bold uppercase tracking-wide opacity-90">{translate("App exclusive")}</div>
           <div className="text-sm sm:text-base font-bold leading-tight">
-            {discount} with code <span className="inline-block px-1.5 py-0.5 rounded bg-white/20 font-mono text-[13px]">{code}</span>
+            {discount} {translate("with code")} <span className="inline-block px-1.5 py-0.5 rounded bg-white/20 font-mono text-[13px]">{code}</span>
           </div>
         </div>
       </div>

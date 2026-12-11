@@ -7,6 +7,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 const TIPS = [
   ['center_focus_strong', 'Fill the frame'],
@@ -53,23 +54,19 @@ export default function PhotoSearchSheet({ open, onClose, onPick }) {
                 <Icon name="photo_camera" className="text-[24px]" />
               </span>
               <div className="flex-1 min-w-0">
-                <h2 id="photo-sheet-h" className="text-title-lg font-bold">Search with a photo</h2>
-                <p className="text-sm text-on-surface-variant">Snap a product or pick a picture — we&apos;ll find it, or the closest match, on Yobou.</p>
+                <h2 id="photo-sheet-h" className="text-title-lg font-bold">{translate("Search with a photo")}</h2>
+                <p className="text-sm text-on-surface-variant">{translate("Snap a product or pick a picture — we'll find it, or the closest match, on Yobou.")}</p>
               </div>
-              <button type="button" onClick={onClose} className="p-1.5 -mr-1.5 rounded-full hover:bg-surface-low" aria-label="Close">
+              <button type="button" onClick={onClose} className="p-1.5 -mr-1.5 rounded-full hover:bg-surface-low" aria-label={translate("Close")}>
                 <Icon name="close" />
               </button>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
               <button type="button" onClick={() => cameraRef.current?.click()} className="rounded-2xl bg-primary text-white p-4 flex flex-col items-center gap-1.5 font-semibold active:scale-[.98] transition-transform">
-                <Icon name="photo_camera" className="text-[28px]" />
-                Take a photo
-              </button>
+                <Icon name="photo_camera" className="text-[28px]" /> {translate("Take a photo")} </button>
               <button type="button" onClick={() => galleryRef.current?.click()} className="rounded-2xl bg-surface-low border border-outline-variant/50 p-4 flex flex-col items-center gap-1.5 font-semibold active:scale-[.98] transition-transform">
-                <Icon name="photo_library" className="text-[28px] text-primary" />
-                Choose a photo
-              </button>
+                <Icon name="photo_library" className="text-[28px] text-primary" /> {translate("Choose a photo")} </button>
             </div>
 
             <ul className="mt-4 flex justify-between gap-2 text-label-md text-on-surface-variant">

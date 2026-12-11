@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useStore } from '../../store';
 import Icon from '../../components/Icon';
+import { t as translate } from '../../i18n/core';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ export default function Login() {
       // "awaiting approval" page; APPROVED vendors go to the dashboard.
       if (user.role !== 'VENDOR') {
         await useStore.getState().logout();
-        setErr('This portal is for partners (vendors) and Yobou couriers only.');
+        setErr(translate("This portal is for partners (vendors) and Yobou couriers only."));
         return;
       }
       if (user.vendor?.status === 'PENDING') {
@@ -36,7 +37,7 @@ export default function Login() {
       }
       if (user.vendor?.status === 'REJECTED' || user.vendor?.status === 'SUSPENDED') {
         await useStore.getState().logout();
-        setErr('Your vendor account is not active. Contact the Yobou team for help.');
+        setErr(translate("Your vendor account is not active. Contact the Yobou team for help."));
         return;
       }
       const from = location.state?.from?.pathname;
@@ -54,30 +55,30 @@ export default function Login() {
         <div className="flex items-center gap-2 mb-6">
           <div className="w-10 h-10 rounded-md bg-gradient-to-br from-primary-container to-primary text-white flex items-center justify-center font-black shadow-pop text-lg">Y</div>
           <div>
-            <div className="font-bold text-xl">Yobou Partner</div>
-            <div className="text-label-md text-on-surface-variant">Vendor portal</div>
+            <div className="font-bold text-xl">{translate("Yobou Partner")}</div>
+            <div className="text-label-md text-on-surface-variant">{translate("Vendor portal")}</div>
           </div>
         </div>
 
         <div className="card p-6">
-          <h1 className="text-headline-lg font-bold">Sign in</h1>
-          <p className="mt-1 text-on-surface-variant text-sm">Manage your products, orders, and analytics — or your deliveries if you&apos;re a Yobou courier.</p>
+          <h1 className="text-headline-lg font-bold">{translate("Sign in")}</h1>
+          <p className="mt-1 text-on-surface-variant text-sm">{translate("Manage your products, orders, and analytics — or your deliveries if you're a Yobou courier.")}</p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="text-label-md text-on-surface-variant">Email</label>
+              <label className="text-label-md text-on-surface-variant">{translate("Email")}</label>
               <input
                 className="input mt-1"
                 type="email"
                 required
                 autoFocus
-                placeholder="vendor@example.com"
+                placeholder={translate("vendor@example.com")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
             <div>
-              <label className="text-label-md text-on-surface-variant">Password</label>
+              <label className="text-label-md text-on-surface-variant">{translate("Password")}</label>
               <div className="relative mt-1">
                 <input
                   className="input pr-10"
@@ -91,7 +92,7 @@ export default function Login() {
                   type="button"
                   onClick={() => setShow((s) => !s)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant"
-                  aria-label="Show password"
+                  aria-label={translate("Show password")}
                 >
                   <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
                 </button>
@@ -106,17 +107,14 @@ export default function Login() {
             )}
 
             <button type="submit" disabled={busy} className="btn-primary w-full py-3 disabled:opacity-60">
-              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-              Sign in
-            </button>
+              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Sign in")} </button>
             <div className="text-center">
-              <Link to="/forgot-password" className="text-sm text-primary font-medium">Forgot password?</Link>
+              <Link to="/forgot-password" className="text-sm text-primary font-medium">{translate("Forgot password?")}</Link>
             </div>
           </form>
 
-          <div className="mt-6 text-center text-sm text-on-surface-variant">
-            Not a partner yet?{' '}
-            <Link to="/register" className="text-primary font-semibold">Apply to be a partner →</Link>
+          <div className="mt-6 text-center text-sm text-on-surface-variant"> {translate("Not a partner yet?")}{' '}
+            <Link to="/register" className="text-primary font-semibold">{translate("Apply to be a partner →")}</Link>
           </div>
         </div>
       </div>

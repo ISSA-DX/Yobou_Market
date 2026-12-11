@@ -5,6 +5,7 @@
 import { useRef, useState } from 'react';
 import { apiForm } from '../api';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 export default function ImageField({ value, onChange, aspect = 'aspect-[16/7]', hint }) {
   const fileRef = useRef(null);
@@ -35,26 +36,25 @@ export default function ImageField({ value, onChange, aspect = 'aspect-[16/7]', 
         ) : (
           <div className="text-center text-on-surface-variant text-sm px-4">
             <Icon name="image" className="text-[28px]" />
-            <div>{busy ? 'Uploading…' : 'No image — the category colours are used'}</div>
+            <div>{busy ? translate("Uploading…") : translate("No image — the category colours are used")}</div>
           </div>
         )}
       </div>
       <div className="flex flex-wrap gap-2 items-center">
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
         <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()} disabled={busy}>
-          <Icon name="upload" /> {busy ? 'Uploading…' : value ? 'Replace' : 'Upload'}
+          <Icon name="upload" /> {busy ? translate("Uploading…") : value ? translate("Replace") : translate("Upload")}
         </button>
         {value && (
           <button type="button" className="btn-secondary text-error" onClick={() => onChange('')} disabled={busy}>
-            <Icon name="delete" /> Remove
-          </button>
+            <Icon name="delete" /> {translate("Remove")} </button>
         )}
         <input
           className="input flex-1 min-w-[180px]"
-          placeholder="…or paste an image URL"
+          placeholder={translate("…or paste an image URL")}
           value={value || ''}
           onChange={(e) => onChange(e.target.value.trim())}
-          aria-label="Image URL"
+          aria-label={translate("Image URL")}
         />
       </div>
       {hint && <p className="text-label-sm text-on-surface-variant">{hint}</p>}

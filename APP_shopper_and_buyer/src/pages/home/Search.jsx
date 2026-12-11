@@ -8,6 +8,7 @@ import CameraSearchButton from '../../components/CameraSearchButton';
 import FilterSections, { SearchSidebar } from './FilterSections';
 import { useCatalogStream } from '../../lib/useSse';
 import { toast } from '../../lib/toast';
+import { t as translate } from '../../i18n/core';
 
 // URL ↔ UI naming for the sort dropdown. `featured` is the server alias
 // for createdAt desc; we label it "Newest" because that's honest about
@@ -128,7 +129,7 @@ export default function Search() {
         pagination: result.pagination || null,
       });
     } catch {
-      setError('Could not search products. Check your connection and try again.');
+      setError(translate("Could not search products. Check your connection and try again."));
     } finally {
       setLoading(false);
     }
@@ -231,7 +232,7 @@ export default function Search() {
   }
   const heading = state.showOnNewArrivals ? 'New arrivals'
     : state.showOnRecentDeals ? 'Recent deals'
-      : state.q ? `Results for "${state.q}"` : 'All products';
+      : state.q ? `Results for "${translate(state.q)}"` : 'All products';
 
   return (
     <div className="px-4 pt-4 pb-6 lg:pt-8 lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-8 lg:items-start">
@@ -240,7 +241,7 @@ export default function Search() {
       <h1 className="hidden lg:block text-headline-lg font-bold text-on-surface">{heading}</h1>
       {/* Search input — primary surface */}
       <header className="flex items-center gap-2 lg:hidden">
-        <Link to="/home" className="p-2 -ml-2" aria-label="Back">
+        <Link to="/home" className="p-2 -ml-2" aria-label={translate("Back")}>
           <Icon name="arrow_back" className="text-[24px]" />
         </Link>
         <form
@@ -254,10 +255,10 @@ export default function Search() {
             <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
             <input
               className="input pl-10 pr-12 w-full"
-              placeholder="Search products…"
+              placeholder={translate("Search products…")}
               value={inputQ}
               onChange={(e) => setInputQ(e.target.value)}
-              aria-label="Search products"
+              aria-label={translate("Search products")}
               autoFocus
             />
             <CameraSearchButton className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full text-primary hover:bg-primary/10 flex items-center justify-center" />
@@ -272,9 +273,7 @@ export default function Search() {
           className="lg:hidden h-10 px-3 rounded-lg border border-outline/40 bg-surface-low flex items-center gap-1.5 text-sm font-medium relative"
           aria-label={`Open filters${activeFilterCount > 0 ? ` (${activeFilterCount} active)` : ''}`}
         >
-          <Icon name="tune" className="text-[18px]" />
-          Filters
-          {activeFilterCount > 0 && (
+          <Icon name="tune" className="text-[18px]" /> {translate("Filters")} {activeFilterCount > 0 && (
             <span className="bg-primary text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center">
               {activeFilterCount}
             </span>
@@ -307,7 +306,7 @@ export default function Search() {
                       role="option"
                       aria-selected={state.sort === s.key}
                     >
-                      {s.label}
+                      {translate(s.label)}
                       {state.sort === s.key && <Icon name="check" className="text-[18px]" />}
                     </button>
                   </li>
@@ -318,7 +317,7 @@ export default function Search() {
         </div>
 
         <div className="flex-1 text-right text-label-md text-on-surface-variant tabular-nums">
-          {loading ? '…' : data.pagination ? `${data.pagination.total} match${data.pagination.total === 1 ? '' : 'es'}` : ''}
+          {loading ? '…' : data.pagination ? translate('{count} matches', { count: data.pagination.total }) : ''}
         </div>
       </div>
 
@@ -327,15 +326,13 @@ export default function Search() {
         <div className="reveal reveal-fade-down flex items-center gap-2 rounded-lg bg-primary/[0.06] border border-primary/15 px-3 py-2">
           <Icon name={state.showOnNewArrivals ? 'new_releases' : 'local_offer'} className="text-primary text-[20px]" />
           <span className="flex-1 text-sm font-semibold">
-            {state.showOnNewArrivals ? 'New arrivals' : 'Recent deals'}
+            {state.showOnNewArrivals ? translate("New arrivals") : translate("Recent deals")}
           </span>
           <button
             type="button"
             onClick={() => setParams({ ...state, showOnNewArrivals: false, showOnRecentDeals: false, page: 1 })}
             className="text-label-md font-semibold text-primary"
-          >
-            Show all products
-          </button>
+          > {translate("Show all products")} </button>
         </div>
       )}
 
@@ -378,16 +375,13 @@ export default function Search() {
             <button
               onClick={() => setDraft({ ...draft, inStock: false })}
               className="chip flex items-center gap-1"
-            >
-              In stock <Icon name="close" className="text-[16px]" />
+            > {translate("In stock")} <Icon name="close" className="text-[16px]" />
             </button>
           )}
           <button
             onClick={clearAllFilters}
             className="text-sm text-primary font-semibold px-2 self-center"
-          >
-            Clear all
-          </button>
+          > {translate("Clear all")} </button>
         </div>
       )}
 
@@ -395,7 +389,7 @@ export default function Search() {
       {error && (
         <div className="card p-4 bg-error/10 text-error text-sm flex items-center justify-between">
           <span>{error}</span>
-          <button type="button" onClick={() => fetchProducts(state)} className="text-primary font-semibold">Retry</button>
+          <button type="button" onClick={() => fetchProducts(state)} className="text-primary font-semibold">{translate("Retry")}</button>
         </div>
       )}
 
@@ -415,24 +409,22 @@ export default function Search() {
             <Icon name={state.q ? 'search_off' : 'filter_alt_off'} className="text-[28px]" />
           </div>
           <p className="text-title-md font-medium text-on-surface">
-            {state.q ? `No products match “${state.q}”.` : 'No products match all your filters.'}
+            {state.q ? `No products match “${translate(state.q)}”.` : translate("No products match all your filters.")}
           </p>
-          <p className="text-sm mt-1">Try removing some filters or broadening your search.</p>
+          <p className="text-sm mt-1">{translate("Try removing some filters or broadening your search.")}</p>
           {(state.q || activeFilterCount > 0) && (
             <button
               onClick={wipeAll}
               className="mt-4 inline-flex items-center gap-1 bg-primary text-white px-5 py-2.5 rounded-full text-sm font-semibold"
             >
-              <Icon name="filter_alt_off" className="text-[18px]" /> Clear filters
-            </button>
+              <Icon name="filter_alt_off" className="text-[18px]" /> {translate("Clear filters")} </button>
           )}
           {!state.q && activeFilterCount === 0 && (
             <Link
               to="/categories"
               className="mt-4 inline-flex items-center gap-1 bg-primary text-white px-5 py-2.5 rounded-full text-sm font-semibold"
             >
-              <Icon name="explore" className="text-[18px]" /> Browse categories
-            </Link>
+              <Icon name="explore" className="text-[18px]" /> {translate("Browse categories")} </Link>
           )}
         </div>
       )}
@@ -445,23 +437,20 @@ export default function Search() {
           </div>
 
           {data.pagination && data.pagination.totalPages > 1 && (
-            <nav className="flex items-center justify-between pt-2" aria-label="Pagination">
+            <nav className="flex items-center justify-between pt-2" aria-label={translate("Pagination")}>
               <button
                 onClick={() => goToPage(data.pagination.page - 1)}
                 disabled={data.pagination.page <= 1}
                 className="h-10 px-4 rounded-lg border border-outline/40 bg-surface-low flex items-center gap-1 text-sm font-medium disabled:opacity-40"
               >
-                <Icon name="chevron_left" className="text-[18px]" /> Prev
-              </button>
-              <span className="text-sm text-on-surface-variant tabular-nums">
-                Page {data.pagination.page} of {data.pagination.totalPages}
+                <Icon name="chevron_left" className="text-[18px]" /> {translate("Prev")} </button>
+              <span className="text-sm text-on-surface-variant tabular-nums"> {translate("Page")} {data.pagination.page} {translate("of")} {data.pagination.totalPages}
               </span>
               <button
                 onClick={() => goToPage(data.pagination.page + 1)}
                 disabled={!data.pagination.hasMore}
                 className="h-10 px-4 rounded-lg border border-outline/40 bg-surface-low flex items-center gap-1 text-sm font-medium disabled:opacity-40"
-              >
-                Next <Icon name="chevron_right" className="text-[18px]" />
+              > {translate("Next")} <Icon name="chevron_right" className="text-[18px]" />
               </button>
             </nav>
           )}
@@ -494,11 +483,11 @@ function FilterSheet({ facets, draft, setDraft, onApply, onClear, onClose }) {
   return (
     <div className="anim-sheet fixed inset-0 z-50 flex flex-col bg-surface">
       <header className="flex items-center justify-between px-4 h-14 border-b border-outline-variant/30 flex-none">
-        <button type="button" onClick={onClose} className="p-2 -ml-2" aria-label="Close filters">
+        <button type="button" onClick={onClose} className="p-2 -ml-2" aria-label={translate("Close filters")}>
           <Icon name="close" className="text-[24px]" />
         </button>
-        <span className="font-bold">Filters</span>
-        <button type="button" onClick={onClear} className="text-sm text-primary font-semibold px-2">Clear</button>
+        <span className="font-bold">{translate("Filters")}</span>
+        <button type="button" onClick={onClear} className="text-sm text-primary font-semibold px-2">{translate("Clear")}</button>
       </header>
 
       <div className="flex-1 overflow-y-auto px-4 py-4">
@@ -509,15 +498,11 @@ function FilterSheet({ facets, draft, setDraft, onApply, onClear, onClose }) {
         <button
           onClick={onClose}
           className="flex-1 h-12 rounded-full border border-outline/40 font-semibold"
-        >
-          Cancel
-        </button>
+        > {translate("Cancel")} </button>
         <button
           onClick={onApply}
           className="flex-[2] h-12 rounded-full bg-primary text-white font-semibold"
-        >
-          Apply filters
-        </button>
+        > {translate("Apply filters")} </button>
       </footer>
     </div>
   );

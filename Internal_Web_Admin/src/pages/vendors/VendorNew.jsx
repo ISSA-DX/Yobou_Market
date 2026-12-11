@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
+import { t as translate } from '../../i18n/core';
 
 const CATEGORY_OPTIONS = [
   'Electronics', 'Fashion', 'Home', 'Beauty', 'Gaming', 'Fitness', 'Books', 'Toys',
@@ -34,11 +35,11 @@ export default function VendorNew() {
 
   async function submit() {
     if (!form.name || !form.email || !form.password || !form.businessName || !form.phone) {
-      setErr('Please fill in name, email, password, business name, and phone.');
+      setErr(translate("Please fill in name, email, password, business name, and phone."));
       return;
     }
     if (form.password.length < 8) {
-      setErr('Password must be at least 8 characters.');
+      setErr(translate("Password must be at least 8 characters."));
       return;
     }
     setBusy(true); setErr('');
@@ -62,32 +63,30 @@ export default function VendorNew() {
         <div className="card p-6 bg-tertiary-container/20 text-tertiary">
           <div className="flex items-center gap-2 mb-2">
             <Icon name="check_circle" className="text-[24px]" />
-            <h2 className="font-bold text-lg">Vendor onboarded</h2>
+            <h2 className="font-bold text-lg">{translate("Vendor onboarded")}</h2>
           </div>
           <p className="text-sm text-on-surface">
-            <strong>{created.businessName}</strong> has been created with an APPROVED vendor account.
-            Share the credentials below with them securely — they can log in immediately.
-          </p>
+            <strong>{created.businessName}</strong> {translate("has been created with an APPROVED vendor account. Share the credentials below with them securely — they can log in immediately.")} </p>
         </div>
 
         <div className="card p-5 space-y-3">
-          <Row label="Business" value={created.businessName} />
-          <Row label="Vendor ID" value={created.id} />
-          <Row label="Email" value={form.email} />
-          <Row label="Initial password" value={form.password} />
-          <Row label="Phone" value={form.phone} />
-          <Row label="Status" value={created.status} />
+          <Row label={translate("Business")} value={created.businessName} />
+          <Row label={translate("Vendor ID")} value={created.id} />
+          <Row label={translate("Email")} value={form.email} />
+          <Row label={translate("Initial password")} value={form.password} />
+          <Row label={translate("Phone")} value={form.phone} />
+          <Row label={translate("Status")} value={created.status} />
           {created.categories?.length > 0 && (
-            <Row label="Categories" value={created.categories.join(', ')} />
+            <Row label={translate("Categories")} value={created.categories.join(', ')} />
           )}
         </div>
 
         <div className="flex gap-2">
-          <Link to="/vendors" className="btn-secondary">Back to vendors</Link>
+          <Link to="/vendors" className="btn-secondary">{translate("Back to vendors")}</Link>
           <button onClick={() => {
             setCreated(null);
             setForm({ name: '', email: '', password: '', businessName: '', phone: '', licenseUrl: '', categories: [] });
-          }} className="btn-primary">Onboard another</button>
+          }} className="btn-primary">{translate("Onboard another")}</button>
         </div>
       </div>
     );
@@ -97,14 +96,12 @@ export default function VendorNew() {
     <div className="space-y-5 max-w-3xl">
       <div>
         <div className="flex items-center gap-2 text-label-md text-on-surface-variant mb-1">
-          <Link to="/vendors" className="hover:text-primary">Vendors</Link>
+          <Link to="/vendors" className="hover:text-primary">{translate("Vendors")}</Link>
           <Icon name="chevron_right" className="text-[16px]" />
-          <span>New</span>
+          <span>{translate("New")}</span>
         </div>
-        <h1 className="text-headline-lg font-bold">Onboard a vendor</h1>
-        <p className="text-on-surface-variant text-sm">
-          Create a vendor account directly. The vendor will be APPROVED and can log in immediately with the initial password.
-        </p>
+        <h1 className="text-headline-lg font-bold">{translate("Onboard a vendor")}</h1>
+        <p className="text-on-surface-variant text-sm"> {translate("Create a vendor account directly. The vendor will be APPROVED and can log in immediately with the initial password.")} </p>
       </div>
 
       {err && (
@@ -115,34 +112,34 @@ export default function VendorNew() {
       )}
 
       <div className="card p-5 space-y-4">
-        <h2 className="font-bold">Account</h2>
+        <h2 className="font-bold">{translate("Account")}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Contact name *">
+          <Field label={translate("Contact name *")}>
             <input className="input" value={form.name} onChange={(e) => update('name', e.target.value)} />
           </Field>
-          <Field label="Email *">
+          <Field label={translate("Email *")}>
             <input type="email" className="input" value={form.email} onChange={(e) => update('email', e.target.value)} />
           </Field>
-          <Field label="Initial password (min 8) *">
+          <Field label={translate("Initial password (min 8) *")}>
             <input type="text" className="input" value={form.password} onChange={(e) => update('password', e.target.value)} minLength={8} />
           </Field>
-          <Field label="Phone *">
+          <Field label={translate("Phone *")}>
             <input className="input" value={form.phone} onChange={(e) => update('phone', e.target.value)} />
           </Field>
         </div>
       </div>
 
       <div className="card p-5 space-y-4">
-        <h2 className="font-bold">Business</h2>
-        <Field label="Business name *">
+        <h2 className="font-bold">{translate("Business")}</h2>
+        <Field label={translate("Business name *")}>
           <input className="input" value={form.businessName} onChange={(e) => update('businessName', e.target.value)} />
         </Field>
-        <Field label="License URL (optional)">
+        <Field label={translate("License URL (optional)")}>
           <input className="input" placeholder="https://…" value={form.licenseUrl} onChange={(e) => update('licenseUrl', e.target.value)} />
         </Field>
 
         <div>
-          <div className="text-label-md text-on-surface-variant mb-1">Product categories</div>
+          <div className="text-label-md text-on-surface-variant mb-1">{translate("Product categories")}</div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {CATEGORY_OPTIONS.map((c) => {
               const active = form.categories.includes(c);
@@ -163,11 +160,9 @@ export default function VendorNew() {
       </div>
 
       <div className="flex gap-2 justify-end">
-        <button onClick={() => navigate('/vendors')} className="btn-secondary">Cancel</button>
+        <button onClick={() => navigate('/vendors')} className="btn-secondary">{translate("Cancel")}</button>
         <button onClick={submit} disabled={busy} className="btn-primary">
-          {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-          Create vendor
-        </button>
+          {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Create vendor")} </button>
       </div>
     </div>
   );

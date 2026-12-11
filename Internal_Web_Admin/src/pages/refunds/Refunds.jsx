@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const STATUS_TONE = {
   PENDING: 'bg-secondary/20 text-on-secondary',
@@ -58,10 +59,8 @@ export default function Refunds() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-headline-lg font-bold">Refund requests</h1>
-        <p className="text-on-surface-variant text-sm">
-          Approve refunds to flip the order to REFUNDED, restore stock, and record the transaction.
-        </p>
+        <h1 className="text-headline-lg font-bold">{translate("Refund requests")}</h1>
+        <p className="text-on-surface-variant text-sm"> {translate("Approve refunds to flip the order to REFUNDED, restore stock, and record the transaction.")} </p>
       </div>
 
       {err && (
@@ -82,14 +81,14 @@ export default function Refunds() {
           { id: 'PENDING', label: `Pending (${counts.PENDING || 0})` },
           { id: 'PROCESSED', label: `Processed (${counts.PROCESSED || 0})` },
           { id: 'REJECTED', label: `Rejected (${counts.REJECTED || 0})` },
-          { id: 'ALL', label: 'All' },
+          { id: 'ALL', label: translate("All") },
         ].map((t) => (
           <button
             key={t.id}
             onClick={() => setFilter(t.id)}
             className={`px-3 py-1.5 rounded-full text-label-md font-semibold whitespace-nowrap ${filter === t.id ? 'bg-primary text-white' : 'bg-surface-high text-on-surface-variant'}`}
           >
-            {t.label}
+            {translate(t.label)}
           </button>
         ))}
       </div>
@@ -104,7 +103,7 @@ export default function Refunds() {
         {refunds.length === 0 && !loading && (
           <div className="text-center py-12 text-on-surface-variant card">
             <Icon name="assignment_return" className="text-[44px]" />
-            <p className="mt-2 text-sm">No refund requests in this category.</p>
+            <p className="mt-2 text-sm">{translate("No refund requests in this category.")}</p>
           </div>
         )}
         {refunds.map((r) => (
@@ -112,48 +111,44 @@ export default function Refunds() {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="font-bold flex items-center gap-2 flex-wrap">
-                  {r.requestedBy?.name || 'Customer'}
+                  {r.requestedBy?.name || translate("Customer")}
                   <span className="text-on-surface-variant text-sm font-normal">·</span>
                   <span className="text-on-surface-variant text-sm font-normal">{r.requestedBy?.email}</span>
                 </div>
-                <div className="text-label-md text-on-surface-variant">
-                  Order{' '}
+                <div className="text-label-md text-on-surface-variant"> {translate("Order")}{' '}
                   <Link to={`/orders/${r.orderId}/track`} className="text-primary font-semibold">
                     #{r.orderId.slice(-6).toUpperCase()}
                   </Link>
                   {' · '}
-                  ${(r.amountCents / 100).toFixed(2)} · {new Date(r.createdAt).toLocaleString()}
+                  ${(r.amountCents / 100).toFixed(2)} · {new Date(r.createdAt).toLocaleString(getLocale())}
                 </div>
               </div>
               <StatusBadge status={r.status} />
             </div>
 
             <div className="bg-surface-low rounded-md p-3 text-sm">
-              <div className="text-label-md text-on-surface-variant mb-1">Reason</div>
+              <div className="text-label-md text-on-surface-variant mb-1">{translate("Reason")}</div>
               <div>{r.reason}</div>
             </div>
 
             {r.adminNote && (
               <div className="bg-error/5 border border-error/20 rounded-md p-3 text-sm">
-                <span className="font-semibold text-error">Admin note: </span>
+                <span className="font-semibold text-error">{translate("Admin note:")} </span>
                 <span>{r.adminNote}</span>
               </div>
             )}
             {r.reviewedBy && r.reviewedAt && (
-              <div className="text-label-md text-on-surface-variant">
-                Reviewed by {r.reviewedBy.name} on {new Date(r.reviewedAt).toLocaleString()}
-                {r.refundTxnId && <> · txn <code>{r.refundTxnId}</code></>}
+              <div className="text-label-md text-on-surface-variant"> {translate("Reviewed by")} {r.reviewedBy.name} {translate("on")} {new Date(r.reviewedAt).toLocaleString(getLocale())}
+                {r.refundTxnId && <> {translate("· txn")} <code>{r.refundTxnId}</code></>}
               </div>
             )}
 
             {r.status === 'PENDING' && (
               <div className="flex gap-2 pt-2 border-t border-outline-variant/20">
                 <button onClick={() => approve(r)} className="btn-primary flex-1 py-2">
-                  <Icon name="check" /> Approve & process refund
-                </button>
+                  <Icon name="check" /> {translate("Approve & process refund")} </button>
                 <button onClick={() => reject(r)} className="btn-secondary py-2 text-error">
-                  <Icon name="close" /> Reject
-                </button>
+                  <Icon name="close" /> {translate("Reject")} </button>
               </div>
             )}
           </div>

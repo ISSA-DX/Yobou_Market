@@ -11,6 +11,7 @@ import { useProductLiveSync } from '../../lib/useProductLiveSync';
 import { shopperHomeUrl } from '../../lib/config';
 import { parseCsv } from '../../lib/csv';
 import { SURFACES, pinsFromProduct, pinLabel } from '../../lib/placement';
+import { t as translate } from '../../i18n/core';
 
 const STATUS_STYLES = {
   LIVE: 'bg-tertiary-container/20 text-tertiary border-0',
@@ -110,7 +111,7 @@ export default function Products() {
     } catch (e) {
       const msg = e.data?.error;
       if (msg === 'PRODUCT_HAS_ORDERS') {
-        flash(false, `“${p.name}” has existing orders and cannot be deleted. Set status to HIDDEN instead.`);
+        flash(false, translate('“{name}” has existing orders and cannot be deleted. Set status to HIDDEN instead.', { name: p.name }));
       } else {
         flash(false, e.data?.error || e.message || 'Could not delete product.');
       }
@@ -129,9 +130,9 @@ export default function Products() {
     try {
       const r = await api('/api/admin/products/bulk', { method: 'POST', body });
       const parts = [];
-      if (r.updated) parts.push(`${r.updated} updated`);
+      if (r.updated) parts.push(translate('{count} updated', { count: r.updated }));
       if (r.deleted) parts.push(`${r.deleted} deleted`);
-      if (r.hidden) parts.push(`${r.hidden} hidden (have order history)`);
+      if (r.hidden) parts.push(translate('{count} hidden (have order history)', { count: r.hidden }));
       if (r.skipped?.length) parts.push(`${r.skipped.length} skipped`);
       flash(true, parts.join(' · ') || 'Nothing changed.');
       setSelected(new Set());
@@ -190,10 +191,8 @@ export default function Products() {
     <div className="space-y-5">
       <div className="flex items-start sm:items-center justify-between gap-3 flex-col sm:flex-row">
         <div>
-          <h1 className="text-headline-lg font-bold">All products</h1>
-          <p className="text-on-surface-variant text-sm">
-            The full catalogue across every store. Admin changes go live immediately; partner edits arrive in Changes for approval.
-          </p>
+          <h1 className="text-headline-lg font-bold">{translate("All products")}</h1>
+          <p className="text-on-surface-variant text-sm"> {translate("The full catalogue across every store. Admin changes go live immediately; partner edits arrive in Changes for approval.")} </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <a
@@ -201,21 +200,16 @@ export default function Products() {
             target="_blank"
             rel="noopener noreferrer"
             className="btn-secondary"
-            title="Open the customer storefront in a new tab"
+            title={translate("Open the customer storefront in a new tab")}
           >
-            <Icon name="open_in_new" />
-            Storefront
-          </a>
-          <button onClick={exportCsv} className="btn-secondary" title="Download the current view as CSV">
-            <Icon name="download" /> Export CSV
-          </button>
-          <button onClick={() => fileRef.current?.click()} disabled={busy} className="btn-secondary" title="Create or update products from a CSV">
-            <Icon name="upload" /> Import CSV
-          </button>
+            <Icon name="open_in_new" /> {translate("Storefront")} </a>
+          <button onClick={exportCsv} className="btn-secondary" title={translate("Download the current view as CSV")}>
+            <Icon name="download" /> {translate("Export CSV")} </button>
+          <button onClick={() => fileRef.current?.click()} disabled={busy} className="btn-secondary" title={translate("Create or update products from a CSV")}>
+            <Icon name="upload" /> {translate("Import CSV")} </button>
           <input ref={fileRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => importCsv(e.target.files?.[0])} />
           <Link to="/products/new" className="btn-primary">
-            <Icon name="add" /> Add product
-          </Link>
+            <Icon name="add" /> {translate("Add product")} </Link>
         </div>
       </div>
 
@@ -238,29 +232,29 @@ export default function Products() {
           <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
           <input
             className="input pl-10"
-            placeholder="Search name, category, description or ID"
-            value={filters.q}
+            placeholder={translate("Search name, category, description or ID")}
+            value={translate(filters.q)}
             onChange={(e) => setFilter('q', e.target.value)}
           />
         </div>
         <select className="input w-auto" value={filters.vendor} onChange={(e) => setFilter('vendor', e.target.value)}>
-          <option value="">All stores</option>
-          <option value="direct">Yobou Direct</option>
+          <option value="">{translate("All stores")}</option>
+          <option value="direct">{translate("Yobou Direct")}</option>
           {vendors.map((v) => <option key={v.vendorId} value={v.vendorId}>{v.businessName}</option>)}
         </select>
         <select className="input w-auto" value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
-          <option value="">Any status</option>
-          <option value="LIVE">Live</option>
-          <option value="DRAFT">Draft</option>
-          <option value="HIDDEN">Hidden</option>
+          <option value="">{translate("Any status")}</option>
+          <option value="LIVE">{translate("Live")}</option>
+          <option value="DRAFT">{translate("Draft")}</option>
+          <option value="HIDDEN">{translate("Hidden")}</option>
         </select>
         <select className="input w-auto" value={filters.stock} onChange={(e) => setFilter('stock', e.target.value)}>
-          <option value="">Any stock</option>
-          <option value="low">Low (1–5)</option>
-          <option value="out">Out of stock</option>
+          <option value="">{translate("Any stock")}</option>
+          <option value="low">{translate("Low (1–5)")}</option>
+          <option value="out">{translate("Out of stock")}</option>
         </select>
         {filtered && (
-          <button onClick={() => { setFilters(EMPTY_FILTERS); setSelected(new Set()); }} className="btn-secondary py-2 px-3">Clear</button>
+          <button onClick={() => { setFilters(EMPTY_FILTERS); setSelected(new Set()); }} className="btn-secondary py-2 px-3">{translate("Clear")}</button>
         )}
         <PhotoSearchButton endpoint="/api/admin/products/search-image" onResult={setPhotoFilter} />
       </div>
@@ -269,7 +263,7 @@ export default function Products() {
 
       {selected.size > 0 && (
         <div className="card p-3 flex flex-wrap items-center gap-2 border border-primary/30 sticky top-2 z-10">
-          <span className="font-semibold text-sm mr-2">{selected.size} selected</span>
+          <span className="font-semibold text-sm mr-2">{selected.size} {translate("selected")}</span>
           {Object.entries(BULK_ACTIONS).map(([key, a]) => (
             <button
               key={key}
@@ -284,15 +278,15 @@ export default function Products() {
               })}
               className={`btn-secondary py-1.5 px-3 text-sm ${key === 'delete' ? 'text-error' : ''}`}
             >
-              <Icon name={a.icon} className="text-[18px]" /> {a.label}
+              <Icon name={a.icon} className="text-[18px]" /> {translate(a.label)}
             </button>
           ))}
-          <button onClick={() => setSelected(new Set())} className="ml-auto text-sm text-on-surface-variant hover:underline">Clear selection</button>
+          <button onClick={() => setSelected(new Set())} className="ml-auto text-sm text-on-surface-variant hover:underline">{translate("Clear selection")}</button>
         </div>
       )}
 
       <div className="text-label-md text-on-surface-variant">
-        {loading && !data ? 'Loading…' : `${products.length} product${products.length === 1 ? '' : 's'}`}
+        {loading && !data ? translate("Loading…") : `${products.length} product${products.length === 1 ? '' : 's'}`}
       </div>
 
       <div className="card overflow-x-auto">
@@ -300,15 +294,15 @@ export default function Products() {
           <thead className="text-left text-label-md text-on-surface-variant">
             <tr>
               <th className="px-4 py-3 w-10">
-                <input type="checkbox" checked={allChecked} onChange={toggleAll} aria-label="Select all" />
+                <input type="checkbox" checked={allChecked} onChange={toggleAll} aria-label={translate("Select all")} />
               </th>
-              <th className="px-4 py-3">Product</th>
-              <th className="px-4 py-3">Category</th>
-              <th className="px-4 py-3">Price</th>
-              <th className="px-4 py-3">Stock</th>
-              <th className="px-4 py-3">Store</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3">{translate("Product")}</th>
+              <th className="px-4 py-3">{translate("Category")}</th>
+              <th className="px-4 py-3">{translate("Price")}</th>
+              <th className="px-4 py-3">{translate("Stock")}</th>
+              <th className="px-4 py-3">{translate("Store")}</th>
+              <th className="px-4 py-3">{translate("Status")}</th>
+              <th className="px-4 py-3 text-right">{translate("Actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -316,7 +310,7 @@ export default function Products() {
               <tr>
                 <td colSpan={8} className="px-4 py-8 text-center text-on-surface-variant">
                   <Icon name="progress_activity" className="text-[24px] animate-spin inline-block" />
-                  <span className="ml-2">Loading products…</span>
+                  <span className="ml-2">{translate("Loading products…")}</span>
                 </td>
               </tr>
             )}
@@ -324,7 +318,7 @@ export default function Products() {
             {!loading && products.length === 0 && (
               <tr>
                 <td colSpan={8} className="px-4 py-8 text-center text-on-surface-variant">
-                  {photo ? 'No products look like that photo.' : filtered ? 'No products match these filters.' : 'No products yet.'}
+                  {photo ? translate("No products look like that photo.") : filtered ? translate("No products match these filters.") : translate("No products yet.")}
                 </td>
               </tr>
             )}
@@ -346,7 +340,7 @@ export default function Products() {
                       <div className="font-semibold line-clamp-1">{p.name}</div>
                       <div className="text-label-md text-on-surface-variant line-clamp-1">
                         {p.id.slice(-8).toUpperCase()}
-                        {p.orderCount > 0 && ` · ${p.orderCount} sold`}
+                        {p.orderCount > 0 && translate(' · {count} sold', { count: p.orderCount })}
                         {p.variantCount > 0 && ` · ${p.variantCount} variants`}
                       </div>
                     </div>
@@ -363,7 +357,7 @@ export default function Products() {
                   )}
                 </td>
                 <td className={`px-4 py-3 ${p.stock === 0 ? 'text-error font-semibold' : p.stock <= 5 ? 'text-secondary font-semibold' : ''}`}>{p.stock}</td>
-                <td className="px-4 py-3 text-on-surface-variant">{p.vendor?.businessName || 'Yobou Direct'}</td>
+                <td className="px-4 py-3 text-on-surface-variant">{p.vendor?.businessName || translate("Yobou Direct")}</td>
                 <td className="px-4 py-3">
                   <div className="flex flex-col gap-1 items-start">
                     <StatusBadge status={p.status} />
@@ -371,11 +365,10 @@ export default function Products() {
                       <Link
                         to="/changes"
                         className="chip bg-secondary/20 text-secondary flex items-center gap-1"
-                        title="View pending change requests"
+                        title={translate("View pending change requests")}
                       >
                         <Icon name="pending_actions" className="text-[14px]" />
-                        {p.pendingChanges.length} pending
-                      </Link>
+                        {p.pendingChanges.length} {translate("pending")} </Link>
                     )}
                   </div>
                 </td>
@@ -384,14 +377,14 @@ export default function Products() {
                     <Link
                       to={`/products/${p.id}/edit`}
                       className="p-2 rounded-md hover:bg-surface-low text-on-surface-variant"
-                      title="Edit"
+                      title={translate("Edit")}
                     >
                       <Icon name="edit" className="text-[20px]" />
                     </Link>
                     <button
                       onClick={() => remove(p)}
                       className="p-2 rounded-md hover:bg-error/10 text-error"
-                      title="Delete"
+                      title={translate("Delete")}
                     >
                       <Icon name="delete" className="text-[20px]" />
                     </button>
@@ -408,29 +401,26 @@ export default function Products() {
       <Modal
         open={Boolean(importResult)}
         onClose={() => setImportResult(null)}
-        title="Import finished"
-        footer={<button onClick={() => setImportResult(null)} className="btn-primary">Done</button>}
+        title={translate("Import finished")}
+        footer={<button onClick={() => setImportResult(null)} className="btn-primary">{translate("Done")}</button>}
       >
         {importResult && (
           <div className="space-y-3 text-sm">
             <div className="text-on-surface-variant">{importResult.fileName}</div>
             <div className="flex gap-4">
-              <div><span className="font-bold text-lg">{importResult.created}</span> created</div>
-              <div><span className="font-bold text-lg">{importResult.updated}</span> updated</div>
+              <div><span className="font-bold text-lg">{importResult.created}</span> {translate("created")}</div>
+              <div><span className="font-bold text-lg">{importResult.updated}</span> {translate("updated")}</div>
               <div className={importResult.errors.length ? 'text-error' : ''}>
-                <span className="font-bold text-lg">{importResult.errors.length}</span> errors
-              </div>
+                <span className="font-bold text-lg">{importResult.errors.length}</span> {translate("errors")} </div>
             </div>
             {importResult.errors.length > 0 && (
               <ul className="max-h-60 overflow-y-auto space-y-1 bg-error/5 rounded-md p-3">
                 {importResult.errors.map((e, i) => (
-                  <li key={i}><span className="font-semibold">Line {e.line}:</span> {e.message}</li>
+                  <li key={i}><span className="font-semibold">{translate("Line")} {e.line}:</span> {e.message}</li>
                 ))}
               </ul>
             )}
-            <p className="text-label-md text-on-surface-variant">
-              Tip: export first to get the exact columns. Rows with an <code>id</code> update that product; rows without one create a new product
-              (name, category and priceCents required). Prices are in cents; separate image URLs with <code>|</code>.
+            <p className="text-label-md text-on-surface-variant"> {translate("Tip: export first to get the exact columns. Rows with an")} <code>{translate("id")}</code> {translate("update that product; rows without one create a new product (name, category and priceCents required). Prices are in cents; separate image URLs with")} <code>|</code>.
             </p>
           </div>
         )}
@@ -453,16 +443,16 @@ function BulkModal({ bulk, setBulk, count, vendors, busy, onRun }) {
     <Modal
       open
       onClose={() => setBulk(null)}
-      title={`${meta.label} · ${count} product${count === 1 ? '' : 's'}`}
+      title={`${translate(meta.label)} · ${count} product${count === 1 ? '' : 's'}`}
       footer={(
         <>
-          <button onClick={() => setBulk(null)} className="btn-secondary">Cancel</button>
+          <button onClick={() => setBulk(null)} className="btn-secondary">{translate("Cancel")}</button>
           <button
             onClick={onRun}
             disabled={!valid || busy}
             className={`${bulk.action === 'delete' ? 'btn-danger' : 'btn-primary'} disabled:opacity-60`}
           >
-            {busy ? 'Working…' : 'Apply'}
+            {busy ? translate("Working…") : translate("Apply")}
           </button>
         </>
       )}
@@ -470,26 +460,26 @@ function BulkModal({ bulk, setBulk, count, vendors, busy, onRun }) {
       <div className="space-y-3 text-sm">
         {bulk.action === 'setStatus' && (
           <select className="input" value={bulk.value} onChange={(e) => set(e.target.value)}>
-            <option value="LIVE">Live — visible on the storefront</option>
-            <option value="DRAFT">Draft</option>
-            <option value="HIDDEN">Hidden</option>
+            <option value="LIVE">{translate("Live — visible on the storefront")}</option>
+            <option value="DRAFT">{translate("Draft")}</option>
+            <option value="HIDDEN">{translate("Hidden")}</option>
           </select>
         )}
         {bulk.action === 'assignVendor' && (
           <>
             <select className="input" value={bulk.value} onChange={(e) => set(e.target.value)}>
-              <option value="direct">Yobou Direct (admin-owned)</option>
+              <option value="direct">{translate("Yobou Direct (admin-owned)")}</option>
               {vendors.map((v) => <option key={v.vendorId} value={v.vendorId}>{v.businessName}</option>)}
             </select>
-            <p className="text-on-surface-variant">From now on the products appear only in that store&apos;s partner dashboard.</p>
+            <p className="text-on-surface-variant">{translate("From now on the products appear only in that store's partner dashboard.")}</p>
           </>
         )}
         {bulk.action === 'setPlacement' && (
           <>
             <label className="block">
-              <span className="label">Section</span>
+              <span className="label">{translate("Section")}</span>
               <select className="input" value={bulk.value.flag} onChange={(e) => set({ ...bulk.value, flag: e.target.value })}>
-                {SURFACES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+                {SURFACES.map((s) => <option key={s.key} value={s.key}>{translate(s.label)}</option>)}
               </select>
               <span className="block text-label-sm text-on-surface-variant mt-1">{SURFACES.find((s) => s.key === bulk.value.flag)?.helper}</span>
             </label>
@@ -505,14 +495,14 @@ function BulkModal({ bulk, setBulk, count, vendors, busy, onRun }) {
                 </button>
               ))}
             </div>
-            <p className="text-on-surface-variant">Applies immediately on the storefront.</p>
+            <p className="text-on-surface-variant">{translate("Applies immediately on the storefront.")}</p>
           </>
         )}
         {(bulk.action === 'setDepartment' || bulk.action === 'pin') && (
           <DepartmentPicker value={bulk.value} onChange={set} allowWhole />
         )}
         {bulk.action === 'setDepartment' && (
-          <p className="text-on-surface-variant">Sets each product’s main category page. Pinned pages are kept.</p>
+          <p className="text-on-surface-variant">{translate("Sets each product’s main category page. Pinned pages are kept.")}</p>
         )}
         {bulk.action === 'pin' && (
           <>
@@ -523,26 +513,23 @@ function BulkModal({ bulk, setBulk, count, vendors, busy, onRun }) {
                 </button>
               ))}
             </div>
-            <p className="text-on-surface-variant">Pinned products also appear on that category or department page. Up to 10 pins per product; existing pins are kept.</p>
+            <p className="text-on-surface-variant">{translate("Pinned products also appear on that category or department page. Up to 10 pins per product; existing pins are kept.")}</p>
           </>
         )}
         {bulk.action === 'adjustPrice' && (
           <>
-            <input className="input" type="number" min={-90} max={500} step="0.5" placeholder="e.g. -10 for 10% off" value={bulk.value} onChange={(e) => set(e.target.value)} />
-            <p className="text-on-surface-variant">Negative lowers prices, positive raises them. Deals whose list price is no longer higher are removed.</p>
+            <input className="input" type="number" min={-90} max={500} step="0.5" placeholder={translate("e.g. -10 for 10% off")} value={bulk.value} onChange={(e) => set(e.target.value)} />
+            <p className="text-on-surface-variant">{translate("Negative lowers prices, positive raises them. Deals whose list price is no longer higher are removed.")}</p>
           </>
         )}
         {bulk.action === 'setStock' && (
           <>
             <input className="input" type="number" min={0} step="1" value={bulk.value} onChange={(e) => set(e.target.value)} />
-            <p className="text-on-surface-variant">Products with colour/size variants are skipped — edit their stock per variant.</p>
+            <p className="text-on-surface-variant">{translate("Products with colour/size variants are skipped — edit their stock per variant.")}</p>
           </>
         )}
         {bulk.action === 'delete' && (
-          <p>
-            Permanently delete the selected products? Products that already appear in customer orders will be
-            <strong> hidden</strong> instead, so order history stays intact.
-          </p>
+          <p> {translate("Permanently delete the selected products? Products that already appear in customer orders will be")} <strong> {translate("hidden")}</strong> {translate("instead, so order history stays intact.")} </p>
         )}
       </div>
     </Modal>
@@ -563,7 +550,7 @@ function PlacementBadges({ product }) {
   return (
     <div className="mt-1 flex flex-wrap gap-1 max-w-[220px]">
       {curated.map((s) => (
-        <span key={s.key} title={s.label} className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-semibold">
+        <span key={s.key} title={translate(s.label)} className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-semibold">
           <Icon name={s.icon} className="text-[11px]" />{s.short}
         </span>
       ))}
@@ -574,7 +561,7 @@ function PlacementBadges({ product }) {
       ))}
       {hiddenDefaults.length > 0 && (
         <span title={hiddenDefaults.map((s) => s.label).join(', ')} className="inline-flex items-center gap-0.5 rounded-full bg-surface-high text-on-surface-variant px-1.5 py-0.5 text-[10px] font-semibold">
-          <Icon name="visibility_off" className="text-[11px]" />Not on: {hiddenDefaults.map((s) => s.short).join(', ')}
+          <Icon name="visibility_off" className="text-[11px]" />{translate("Not on:")} {hiddenDefaults.map((s) => s.short).join(', ')}
         </span>
       )}
     </div>
@@ -589,16 +576,16 @@ function DepartmentPicker({ value, onChange, allowWhole }) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
       <label className="block">
-        <span className="label">Category</span>
+        <span className="label">{translate("Category")}</span>
         <select className="input" value={value.category} onChange={(e) => onChange({ ...value, category: e.target.value, subcategory: '' })}>
-          <option value="">Choose…</option>
+          <option value="">{translate("Choose…")}</option>
           {cats.map((c) => <option key={c.id || c.name} value={c.name}>{c.name}</option>)}
         </select>
       </label>
       <label className="block">
-        <span className="label">Department</span>
+        <span className="label">{translate("Department")}</span>
         <select className="input" value={value.subcategory} onChange={(e) => onChange({ ...value, subcategory: e.target.value })} disabled={!value.category || subs.length === 0}>
-          <option value="">{allowWhole ? 'Whole category' : 'None'}</option>
+          <option value="">{allowWhole ? translate("Whole category") : translate("None")}</option>
           {subs.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
         </select>
       </label>

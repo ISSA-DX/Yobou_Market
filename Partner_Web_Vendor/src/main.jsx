@@ -2,7 +2,9 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
+import { I18nProvider } from './i18n/react.jsx';
 import './styles/index.css';
+import './i18n/layout.css';
 
 // basename lets the React Router tree match the URL prefix where this app
 // is served. In production each build picks the right prefix via the
@@ -47,7 +49,7 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <BrowserRouter basename={basename}>
-      <App />
+      <I18nProvider><App /></I18nProvider>
     </BrowserRouter>
   </React.StrictMode>
 );

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../../store';
 import Icon from '../../components/Icon';
+import { t as translate } from '../../i18n/core';
 
 export default function Logout() {
   const logout = useStore((s) => s.logout);
@@ -19,17 +20,15 @@ export default function Logout() {
             <Icon name="check" className="text-[18px]" />
           </div>
         </div>
-        <h1 className="mt-6 text-headline-lg font-bold">You've been logged out</h1>
-        <p className="mt-2 text-on-surface-variant">Your partner session has ended.</p>
+        <h1 className="mt-6 text-headline-lg font-bold">{translate("You've been logged out")}</h1>
+        <p className="mt-2 text-on-surface-variant">{translate("Your partner session has ended.")}</p>
 
         <div className="mt-8 space-y-3">
-          <Link to="/login" className="btn-primary w-full py-3">Sign in again</Link>
+          <Link to="/login" className="btn-primary w-full py-3">{translate("Sign in again")}</Link>
         </div>
 
         <div className="mt-10 p-4 rounded-lg bg-surface-low text-label-md text-on-surface-variant flex items-start gap-2 text-left">
-          <Icon name="shield" className="text-[18px]" />
-          For your security, always sign out on shared devices.
-        </div>
+          <Icon name="shield" className="text-[18px]" /> {translate("For your security, always sign out on shared devices.")} </div>
       </div>
     </div>
   );

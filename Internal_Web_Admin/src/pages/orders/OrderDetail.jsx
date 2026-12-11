@@ -19,6 +19,7 @@ import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { productImage } from '../../lib/productImage';
 import LiveTracking from '../../components/LiveTracking';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const STATUS_COLORS = {
   PLACED: 'bg-surface-high text-on-surface',
@@ -51,7 +52,7 @@ function StatusPill({ status }) {
 }
 
 function fmtMoney(cents) { return `$${(cents / 100).toFixed(2)}`; }
-function fmtDate(iso) { if (!iso) return '—'; return new Date(iso).toLocaleString(); }
+function fmtDate(iso) { if (!iso) return '—'; return new Date(iso).toLocaleString(getLocale()); }
 
 export default function OrderDetail() {
   const { id } = useParams();
@@ -88,7 +89,7 @@ export default function OrderDetail() {
     return (
       <div className="card p-6 bg-error/10 text-error">
         {error}
-        <button onClick={() => navigate('/orders')} className="ml-3 text-primary font-semibold">Back to orders</button>
+        <button onClick={() => navigate('/orders')} className="ml-3 text-primary font-semibold">{translate("Back to orders")}</button>
       </div>
     );
   }
@@ -105,29 +106,25 @@ export default function OrderDetail() {
       <div className="flex flex-wrap items-center gap-3 justify-between">
         <div>
           <div className="text-label-md text-on-surface-variant">
-            <Link to="/orders" className="hover:underline">← All orders</Link>
+            <Link to="/orders" className="hover:underline">{translate("← All orders")}</Link>
           </div>
-          <h1 className="text-headline-lg font-bold">
-            Order #{order.id.slice(-6).toUpperCase()}
+          <h1 className="text-headline-lg font-bold"> {translate("Order #")}{order.id.slice(-6).toUpperCase()}
           </h1>
-          <div className="text-sm text-on-surface-variant">Placed {fmtDate(order.createdAt)}</div>
+          <div className="text-sm text-on-surface-variant">{translate("Placed")} {fmtDate(order.createdAt)}</div>
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge status={order.status} className="text-label-md px-3 py-1" />
           {canCancel && (
             <button onClick={() => setCancelOpen(true)} className="btn-secondary text-error">
-              <Icon name="block" className="text-[18px]" /> Cancel order
-            </button>
+              <Icon name="block" className="text-[18px]" /> {translate("Cancel order")} </button>
           )}
           {canShip && (
             <button onClick={() => setShipOpen(true)} className="btn-primary">
-              <Icon name="local_shipping" className="text-[18px]" /> Mark shipped
-            </button>
+              <Icon name="local_shipping" className="text-[18px]" /> {translate("Mark shipped")} </button>
           )}
           {canRefund && (
             <Link to="/refunds" className="btn-secondary">
-              <Icon name="undo" className="text-[18px]" /> Issue refund
-            </Link>
+              <Icon name="undo" className="text-[18px]" /> {translate("Issue refund")} </Link>
           )}
         </div>
       </div>
@@ -141,7 +138,7 @@ export default function OrderDetail() {
         <div className="lg:col-span-2 space-y-5">
           {/* Items */}
           <section className="card p-5">
-            <h2 className="font-bold text-lg mb-3">Items</h2>
+            <h2 className="font-bold text-lg mb-3">{translate("Items")}</h2>
             <div className="divide-y divide-outline-variant/20">
               {order.items.map((it) => (
                 <div key={it.id} className="flex items-center gap-4 py-3">
@@ -160,20 +157,20 @@ export default function OrderDetail() {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="font-medium truncate">{it.product?.name || 'Removed product'}</div>
+                    <div className="font-medium truncate">{it.product?.name || translate("Removed product")}</div>
                     <div className="text-sm text-on-surface-variant">
-                      {it.product?.vendor?.businessName ? `${it.product.vendor.businessName} · ` : 'Yobou Direct · '}qty {it.quantity}
+                      {it.product?.vendor?.businessName ? `${it.product.vendor.businessName} · ` : translate("Yobou Direct ·")}{translate("qty")} {it.quantity}
                     </div>
                   </div>
                   <div className="text-right">
                     <div className="font-semibold">{fmtMoney(it.priceCents * it.quantity)}</div>
-                    <div className="text-label-md text-on-surface-variant">{fmtMoney(it.priceCents)} ea</div>
+                    <div className="text-label-md text-on-surface-variant">{fmtMoney(it.priceCents)} {translate("ea")}</div>
                   </div>
                 </div>
               ))}
             </div>
             <div className="border-t border-outline-variant/30 mt-3 pt-3 flex justify-end gap-6 text-sm">
-              <div className="text-on-surface-variant">Subtotal</div>
+              <div className="text-on-surface-variant">{translate("Subtotal")}</div>
               {/* Older orders stored 0 — fall back to the line items. */}
               <div className="font-semibold">
                 {fmtMoney(order.subtotalCents || order.items.reduce((s, it) => s + it.priceCents * it.quantity, 0))}
@@ -181,30 +178,30 @@ export default function OrderDetail() {
             </div>
             {order.discountCents > 0 && (
               <div className="flex justify-end gap-6 text-sm">
-                <div className="text-on-surface-variant">Promo {order.couponCode}</div>
+                <div className="text-on-surface-variant">{translate("Promo")} {order.couponCode}</div>
                 <div className="font-semibold text-tertiary">−{fmtMoney(order.discountCents)}</div>
               </div>
             )}
             <div className="flex justify-end gap-6 text-sm">
-              <div className="text-on-surface-variant">Shipping</div>
+              <div className="text-on-surface-variant">{translate("Shipping")}</div>
               <div className="font-semibold">{fmtMoney(order.shippingCents)}</div>
             </div>
             <div className="flex justify-end gap-6 mt-2 text-base">
-              <div className="font-bold">Total</div>
+              <div className="font-bold">{translate("Total")}</div>
               <div className="font-bold">{fmtMoney(order.totalCents)}</div>
             </div>
           </section>
 
           {/* Last-mile courier */}
           <CourierSection order={order} onUpdated={load} />
-          {order.delivery && <LiveTracking orderId={order.id} title="Live courier tracking" />}
+          {order.delivery && <LiveTracking orderId={order.id} title={translate("Live courier tracking")} />}
 
           {/* Tracking */}
           <TrackingSection order={order} onUpdated={load} />
 
           {/* Timeline */}
           <section className="card p-5">
-            <h2 className="font-bold text-lg mb-3">Timeline</h2>
+            <h2 className="font-bold text-lg mb-3">{translate("Timeline")}</h2>
             <ol className="relative">
               {order.timeline?.length ? order.timeline.map((ev, i) => (
                 <li key={ev.id} className="relative flex gap-3 pb-4 last:pb-0">
@@ -221,8 +218,7 @@ export default function OrderDetail() {
                       <StatusBadge status={ev.status} />
                       <span className="text-on-surface-variant">{fmtDate(ev.at)}</span>
                       {ev.actorRole && (
-                        <span className="text-label-sm font-semibold text-on-surface-variant">
-                          by {ev.actorRole.toLowerCase()}
+                        <span className="text-label-sm font-semibold text-on-surface-variant"> {translate("by")} {ev.actorRole.toLowerCase()}
                         </span>
                       )}
                     </div>
@@ -230,7 +226,7 @@ export default function OrderDetail() {
                   </div>
                 </li>
               )) : (
-                <li className="text-on-surface-variant text-sm">No timeline events yet.</li>
+                <li className="text-on-surface-variant text-sm">{translate("No timeline events yet.")}</li>
               )}
             </ol>
           </section>
@@ -240,14 +236,14 @@ export default function OrderDetail() {
         <div className="space-y-5">
           {/* Customer */}
           <section className="card p-5">
-            <h2 className="font-bold text-lg mb-2">Customer</h2>
+            <h2 className="font-bold text-lg mb-2">{translate("Customer")}</h2>
             <div className="font-medium">{order.user?.name || '—'}</div>
             <div className="text-sm text-on-surface-variant">{order.user?.email}</div>
           </section>
 
           {/* Shipping */}
           <section className="card p-5">
-            <h2 className="font-bold text-lg mb-2">Shipping address</h2>
+            <h2 className="font-bold text-lg mb-2">{translate("Shipping address")}</h2>
             {(order.snapshotLine1 || order.address) ? (
               <address className="not-italic text-sm space-y-0.5">
                 {(order.snapshotName || order.address?.recipientName) && (
@@ -259,22 +255,21 @@ export default function OrderDetail() {
                 </div>
               </address>
             ) : (
-              <div className="text-sm text-on-surface-variant">No shipping address.</div>
+              <div className="text-sm text-on-surface-variant">{translate("No shipping address.")}</div>
             )}
           </section>
 
           {/* Payment */}
           <section className="card p-5">
-            <h2 className="font-bold text-lg mb-2">Payment</h2>
-            <div className="text-sm">Method: <span className="font-medium">{order.paymentMethod}</span></div>
-            <div className="text-sm">
-              Status:{' '}
+            <h2 className="font-bold text-lg mb-2">{translate("Payment")}</h2>
+            <div className="text-sm">{translate("Method:")} <span className="font-medium">{order.paymentMethod}</span></div>
+            <div className="text-sm"> {translate("Status:")}{' '}
               <span className="font-medium">
-                {order.paymentTxnId ? 'Paid' : order.paymentMethod === 'COD' ? 'Due on delivery' : 'Unpaid'}
+                {order.paymentTxnId ? translate("Paid") : order.paymentMethod === 'COD' ? translate("Due on delivery") : translate("Unpaid")}
               </span>
             </div>
             {order.paymentTxnId && (
-              <div className="text-label-md text-on-surface-variant break-all">Txn {order.paymentTxnId}</div>
+              <div className="text-label-md text-on-surface-variant break-all">{translate("Txn")} {order.paymentTxnId}</div>
             )}
           </section>
         </div>
@@ -345,33 +340,31 @@ function CourierSection({ order, onUpdated }) {
   return (
     <section className="card p-5">
       <h2 className="font-bold text-lg mb-3 flex items-center gap-2">
-        <Icon name="two_wheeler" className="text-[22px] text-primary" /> Yobou courier
-      </h2>
+        <Icon name="two_wheeler" className="text-[22px] text-primary" /> {translate("Yobou courier")} </h2>
       {d && (
         <div className="text-sm space-y-1 mb-3">
-          <div>Courier: <span className="font-medium">{d.driver?.name || 'Unassigned'}</span>{d.driver?.phone ? ` · ${d.driver.phone}` : ''}</div>
-          <div>Status: <span className="font-medium">{DELIVERY_LABEL[d.status] || d.status}</span>{d.attempts ? ` · ${d.attempts} failed attempt(s)` : ''}</div>
-          {d.failReason && <div className="text-error">Last failure: {d.failReason}</div>}
+          <div>{translate("Courier:")} <span className="font-medium">{d.driver?.name || translate("Unassigned")}</span>{d.driver?.phone ? ` · ${d.driver.phone}` : ''}</div>
+          <div>{translate("Status:")} <span className="font-medium">{DELIVERY_LABEL[d.status] || d.status}</span>{d.attempts ? ` · ${d.attempts} failed attempt(s)` : ''}</div>
+          {d.failReason && <div className="text-error">{translate("Last failure:")} {d.failReason}</div>}
           {d.codAmountCents > 0 && (
-            <div>
-              Cash on delivery: <span className="font-medium">{fmtMoney(d.codAmountCents)}</span>
+            <div> {translate("Cash on delivery:")} <span className="font-medium">{fmtMoney(d.codAmountCents)}</span>
               {d.codCollectedCents != null && ` · collected ${fmtMoney(d.codCollectedCents)}`}
             </div>
           )}
-          {d.recipientName && <div>Received by: <span className="font-medium">{d.recipientName}</span></div>}
-          {d.deliveredAt && <div>Delivered at: <span className="font-medium">{fmtDate(d.deliveredAt)}</span></div>}
+          {d.recipientName && <div>{translate("Received by:")} <span className="font-medium">{d.recipientName}</span></div>}
+          {d.deliveredAt && <div>{translate("Delivered at:")} <span className="font-medium">{fmtDate(d.deliveredAt)}</span></div>}
         </div>
       )}
       {canAssign && (
         <div className="flex flex-wrap items-center gap-2">
           <select className="input max-w-xs" value={driverId} onChange={(e) => setDriverId(e.target.value)}>
-            <option value="">{drivers.length ? 'Choose a courier…' : 'No active couriers — add one in Deliveries'}</option>
+            <option value="">{drivers.length ? translate("Choose a courier…") : translate("No active couriers — add one in Deliveries")}</option>
             {drivers.map((x) => (
-              <option key={x.id} value={x.id}>{x.name} · {x.activeDeliveries} active</option>
+              <option key={x.id} value={x.id}>{x.name} · {x.activeDeliveries} {translate("active")}</option>
             ))}
           </select>
           <button onClick={assign} disabled={!driverId || busy} className="btn-primary disabled:opacity-60">
-            {d ? 'Re-assign courier' : 'Assign courier'}
+            {d ? translate("Re-assign courier") : translate("Assign courier")}
           </button>
         </div>
       )}
@@ -426,27 +419,27 @@ function TrackingSection({ order, onUpdated }) {
   return (
     <section className="card p-5">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="font-bold text-lg">Tracking</h2>
+        <h2 className="font-bold text-lg">{translate("Tracking")}</h2>
         {!editing && (
-          <button onClick={() => setEditing(true)} className="text-primary font-semibold text-sm">Edit</button>
+          <button onClick={() => setEditing(true)} className="text-primary font-semibold text-sm">{translate("Edit")}</button>
         )}
       </div>
 
       {editing ? (
         <div className="space-y-3">
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-1">Carrier</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("Carrier")}</label>
             <select value={carrier} onChange={(e) => setCarrier(e.target.value)} className="input">
               <option value="">—</option>
               {CARRIERS.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-1">Tracking number</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("Tracking number")}</label>
             <input value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} className="input" />
           </div>
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-1">Estimated delivery</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("Estimated delivery")}</label>
             <input
               type="date"
               value={estimatedDelivery}
@@ -456,17 +449,16 @@ function TrackingSection({ order, onUpdated }) {
           </div>
           {error && <div className="text-sm text-error">{error}</div>}
           <div className="flex justify-end gap-2">
-            <button onClick={() => setEditing(false)} className="btn-secondary">Cancel</button>
+            <button onClick={() => setEditing(false)} className="btn-secondary">{translate("Cancel")}</button>
             <button onClick={save} disabled={busy} className="btn-primary disabled:opacity-50">
-              {busy ? 'Saving…' : 'Save tracking'}
+              {busy ? translate("Saving…") : translate("Save tracking")}
             </button>
           </div>
         </div>
       ) : (
         <div className="space-y-1 text-sm">
-          <div>Carrier: <span className="font-medium">{order.carrier || '—'}</span></div>
-          <div>
-            Tracking #:{' '}
+          <div>{translate("Carrier:")} <span className="font-medium">{order.carrier || '—'}</span></div>
+          <div> {translate("Tracking #:")}{' '}
             {order.trackingNumber ? (
               carrierUrl ? (
                 <a href={carrierUrl} target="_blank" rel="noreferrer" className="font-medium text-primary hover:underline">
@@ -477,8 +469,8 @@ function TrackingSection({ order, onUpdated }) {
               )
             ) : '—'}
           </div>
-          <div>Shipped at: <span className="font-medium">{fmtDate(order.shippedAt)}</span></div>
-          <div>ETA: <span className="font-medium">{fmtDate(order.estimatedDelivery)}</span></div>
+          <div>{translate("Shipped at:")} <span className="font-medium">{fmtDate(order.shippedAt)}</span></div>
+          <div>{translate("ETA:")} <span className="font-medium">{fmtDate(order.estimatedDelivery)}</span></div>
         </div>
       )}
     </section>
@@ -501,7 +493,7 @@ function CancelModal({ open, order, onClose, onDone }) {
 
   async function submit() {
     if (reason.trim().length < 3) {
-      setError('Reason must be at least 3 characters.');
+      setError(translate("Reason must be at least 3 characters."));
       return;
     }
     setBusy(true); setError('');
@@ -522,28 +514,26 @@ function CancelModal({ open, order, onClose, onDone }) {
     <Modal
       open={open}
       onClose={onClose}
-      title="Cancel order"
+      title={translate("Cancel order")}
       footer={
         <>
-          <button onClick={onClose} className="btn-secondary">Keep order</button>
+          <button onClick={onClose} className="btn-secondary">{translate("Keep order")}</button>
           <button onClick={submit} disabled={busy} className="btn-primary bg-error hover:bg-error/90 disabled:opacity-50">
-            {busy ? 'Cancelling…' : 'Cancel order'}
+            {busy ? translate("Cancelling…") : translate("Cancel order")}
           </button>
         </>
       }
     >
       <div className="space-y-3">
-        <p className="text-sm text-on-surface-variant">
-          The customer and the vendor will both receive an in-app notification. This cannot be undone.
-        </p>
+        <p className="text-sm text-on-surface-variant"> {translate("The customer and the vendor will both receive an in-app notification. This cannot be undone.")} </p>
         <div>
-          <label className="block text-label-md text-on-surface-variant mb-1">Reason (visible to customer)</label>
+          <label className="block text-label-md text-on-surface-variant mb-1">{translate("Reason (visible to customer)")}</label>
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={3}
             className="input"
-            placeholder="e.g. Out of stock; vendor unable to fulfill"
+            placeholder={translate("e.g. Out of stock; vendor unable to fulfill")}
           />
         </div>
         <label className="flex items-center gap-2 text-sm">
@@ -552,9 +542,7 @@ function CancelModal({ open, order, onClose, onDone }) {
             checked={restoreStock}
             onChange={(e) => setRestoreStock(e.target.checked)}
             className="rounded"
-          />
-          Restore product stock
-        </label>
+          /> {translate("Restore product stock")} </label>
         {error && <div className="text-sm text-error">{error}</div>}
       </div>
     </Modal>
@@ -586,7 +574,7 @@ function ShipModal({ open, order, onClose, onDone }) {
 
   async function submit() {
     if (trackingNumber.trim().length < 1) {
-      setError('Tracking number is required.');
+      setError(translate("Tracking number is required."));
       return;
     }
     setBusy(true); setError('');
@@ -617,34 +605,34 @@ function ShipModal({ open, order, onClose, onDone }) {
     <Modal
       open={open}
       onClose={onClose}
-      title="Mark order shipped"
+      title={translate("Mark order shipped")}
       footer={
         <>
-          <button onClick={onClose} className="btn-secondary">Cancel</button>
+          <button onClick={onClose} className="btn-secondary">{translate("Cancel")}</button>
           <button onClick={submit} disabled={busy} className="btn-primary disabled:opacity-50">
-            {busy ? 'Shipping…' : 'Mark shipped'}
+            {busy ? translate("Shipping…") : translate("Mark shipped")}
           </button>
         </>
       }
     >
       <div className="space-y-3">
         <div>
-          <label className="block text-label-md text-on-surface-variant mb-1">Carrier</label>
+          <label className="block text-label-md text-on-surface-variant mb-1">{translate("Carrier")}</label>
           <select value={carrier} onChange={(e) => setCarrier(e.target.value)} className="input">
             {CARRIERS.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
         <div>
-          <label className="block text-label-md text-on-surface-variant mb-1">Tracking number</label>
+          <label className="block text-label-md text-on-surface-variant mb-1">{translate("Tracking number")}</label>
           <input value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} className="input" />
         </div>
         <div>
-          <label className="block text-label-md text-on-surface-variant mb-1">Estimated delivery</label>
+          <label className="block text-label-md text-on-surface-variant mb-1">{translate("Estimated delivery")}</label>
           <input type="date" value={estimatedDelivery} onChange={(e) => setEstimatedDelivery(e.target.value)} className="input" />
         </div>
         <div>
-          <label className="block text-label-md text-on-surface-variant mb-1">Note (optional)</label>
-          <input value={note} onChange={(e) => setNote(e.target.value)} className="input" placeholder="e.g. Left at front desk" />
+          <label className="block text-label-md text-on-surface-variant mb-1">{translate("Note (optional)")}</label>
+          <input value={note} onChange={(e) => setNote(e.target.value)} className="input" placeholder={translate("e.g. Left at front desk")} />
         </div>
         {error && <div className="text-sm text-error">{error}</div>}
       </div>

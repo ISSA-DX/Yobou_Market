@@ -24,6 +24,7 @@ import ProductPublishedSuccess from '../../components/ProductPublishedSuccess';
 import DirtyGuardModal from '../../components/DirtyGuardModal';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { useFormDraft } from '../../lib/useFormDraft';
+import { t as translate } from '../../i18n/core';
 
 const EMPTY_FORM = {
   name: '',
@@ -184,7 +185,7 @@ export default function ProductNew() {
     const fieldErrors = validate(normalized);
     if (Object.keys(fieldErrors).length) {
       setErrors(fieldErrors);
-      setErr('Please fix the highlighted fields before publishing.');
+      setErr(translate("Please fix the highlighted fields before publishing."));
       // Move focus to the first invalid field. For variants, scroll to
       // the variants accordion and focus the first invalid row's color
       // input — otherwise the user has no idea which row is broken. The
@@ -271,30 +272,28 @@ export default function ProductNew() {
       <div className="flex items-start sm:items-center justify-between gap-3 flex-col sm:flex-row">
         <div>
           <div className="flex items-center gap-2 text-label-md text-on-surface-variant mb-1">
-            <Link to="/products" className="hover:text-primary">Products</Link>
+            <Link to="/products" className="hover:text-primary">{translate("Products")}</Link>
             <Icon name="chevron_right" className="text-[16px]" />
-            <span>{isEdit ? 'Edit' : 'New'}</span>
+            <span>{isEdit ? translate("Edit") : translate("New")}</span>
           </div>
           <h1 className="text-headline-lg font-bold">
-            {isEdit ? 'Edit product' : 'Add a new product'}
+            {isEdit ? translate("Edit product") : translate("Add a new product")}
           </h1>
           <p className="text-on-surface-variant text-sm">
             {isEdit
-              ? 'Update the product details. Changes appear on the storefront immediately.'
-              : 'List a product on the Yobou storefront. The cover image is what shoppers see first.'}
+              ? translate("Update the product details. Changes appear on the storefront immediately.")
+              : translate("List a product on the Yobou storefront. The cover image is what shoppers see first.")}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={handleCancel} className="btn-secondary">Cancel</button>
+          <button onClick={handleCancel} className="btn-secondary">{translate("Cancel")}</button>
           {form.status !== 'LIVE' && (
             <button
               onClick={() => submit({ statusOverride: 'DRAFT' })}
               disabled={busy}
               className="btn-secondary"
             >
-              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-              Save as draft
-            </button>
+              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Save as draft")} </button>
           )}
           <button
             onClick={() => submit({ statusOverride: 'LIVE' })}
@@ -303,7 +302,7 @@ export default function ProductNew() {
           >
             {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
             <Icon name="publish" className="text-[18px]" />
-            {isEdit ? 'Save changes' : 'Publish product'}
+            {isEdit ? translate("Save changes") : translate("Publish product")}
           </button>
         </div>
       </div>
@@ -321,9 +320,8 @@ export default function ProductNew() {
         <div className="card p-4 bg-secondary/10 text-on-surface flex items-start gap-3">
           <Icon name="history" className="text-[22px] shrink-0 text-secondary" />
           <div className="flex-1 text-sm">
-            <div className="font-semibold">Restore unsaved draft?</div>
-            <div className="text-on-surface-variant mt-1">
-              You started filling in a product earlier. Your draft is {timeAgo(pendingDraft.savedAt)}.
+            <div className="font-semibold">{translate("Restore unsaved draft?")}</div>
+            <div className="text-on-surface-variant mt-1"> {translate("You started filling in a product earlier. Your draft is")} {timeAgo(pendingDraft.savedAt)}.
             </div>
             <div className="mt-2 flex items-center gap-2">
               <button
@@ -333,16 +331,12 @@ export default function ProductNew() {
                   const draft = restoreDraft();
                   if (draft) setForm(draft);
                 }}
-              >
-                Restore draft
-              </button>
+              > {translate("Restore draft")} </button>
               <button
                 type="button"
                 className="btn-secondary py-1 px-3 text-sm"
                 onClick={dismissDraft}
-              >
-                Discard draft
-              </button>
+              > {translate("Discard draft")} </button>
             </div>
           </div>
         </div>
@@ -356,45 +350,40 @@ export default function ProductNew() {
 
         <aside className="lg:col-span-2 space-y-4 lg:sticky lg:top-4 lg:self-start">
           <div className="card p-4">
-            <div className="text-label-md text-on-surface-variant mb-2">Live preview</div>
+            <div className="text-label-md text-on-surface-variant mb-2">{translate("Live preview")}</div>
             <ProductPreviewCard form={form} />
-            <p className="text-label-sm text-on-surface-variant mt-3">
-              This is what shoppers will see in the catalog grid. Updates as you type.
-            </p>
+            <p className="text-label-sm text-on-surface-variant mt-3"> {translate("This is what shoppers will see in the catalog grid. Updates as you type.")} </p>
           </div>
 
           <div className="card p-4 space-y-3">
             <div>
-              <label htmlFor="pf-status" className="text-label-md text-on-surface-variant">Visibility</label>
+              <label htmlFor="pf-status" className="text-label-md text-on-surface-variant">{translate("Visibility")}</label>
               <select
                 id="pf-status"
                 value={form.status}
                 onChange={(e) => update('status', e.target.value)}
                 className="input mt-1 w-full"
               >
-                <option value="LIVE">Live — visible to customers</option>
-                <option value="DRAFT">Draft — hidden, still editing</option>
-                <option value="HIDDEN">Hidden — not for sale</option>
+                <option value="LIVE">{translate("Live — visible to customers")}</option>
+                <option value="DRAFT">{translate("Draft — hidden, still editing")}</option>
+                <option value="HIDDEN">{translate("Hidden — not for sale")}</option>
               </select>
             </div>
 
             <div className="text-label-md text-on-surface-variant pt-2 border-t border-outline-variant/30 space-y-1">
               <div>
                 {isEdit ? (
-                  <>Editing product <strong>#{id.slice(-6)}</strong>.</>
+                  <>{translate("Editing product")} <strong>#{id.slice(-6)}</strong>.</>
                 ) : (
-                  <>Selling as <strong>Yobou Direct</strong>.</>
+                  <>{translate("Selling as")} <strong>{translate("Yobou Direct")}</strong>.</>
                 )}
               </div>
               {savedAt && (
                 <div className="flex items-center gap-1 text-tertiary">
-                  <Icon name="check_circle" className="text-[14px]" />
-                  Saved {savedAt.toLocaleTimeString()}
+                  <Icon name="check_circle" className="text-[14px]" /> {translate("Saved")} {savedAt.toLocaleTimeString()}
                 </div>
               )}
-              <div className="text-label-sm pt-1">
-                Your draft auto-saves every 1.5 seconds while you edit.
-              </div>
+              <div className="text-label-sm pt-1"> {translate("Your draft auto-saves every 1.5 seconds while you edit.")} </div>
             </div>
           </div>
         </aside>
@@ -411,9 +400,9 @@ export default function ProductNew() {
 
 function timeAgo(ts) {
   const s = Math.max(1, Math.round((Date.now() - ts) / 1000));
-  if (s < 60) return `${s} second${s === 1 ? '' : 's'} ago`;
+  if (s < 60) return translate('{count} seconds ago', { count: s });
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} minute${m === 1 ? '' : 's'} ago`;
+  if (m < 60) return translate('{count} minutes ago', { count: m });
   const h = Math.round(m / 60);
-  return `${h} hour${h === 1 ? '' : 's'} ago`;
+  return translate('{count} hours ago', { count: h });
 }

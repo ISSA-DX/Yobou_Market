@@ -5,6 +5,7 @@ import Icon from './Icon';
 import { useApi } from '../useApi.jsx';
 import { categoryPath } from '../lib/categoryTheme';
 import { termsUrl, privacyUrl } from '../lib/legal';
+import { t as translate } from '../i18n/core';
 
 const PROMISES = [
   ['local_shipping', 'Free delivery', 'On orders over $50'],
@@ -34,35 +35,33 @@ export default function SiteFooter() {
 
         <div className="grid grid-cols-[1.4fr_1fr_1fr_1fr] gap-8 py-10 text-sm">
           <div>
-            <Link to="/home" className="flex items-center gap-2" aria-label="Yobou home">
+            <Link to="/home" className="flex items-center gap-2" aria-label={translate("Yobou home")}>
               <span className="w-9 h-9 rounded-lg bg-gradient-to-br from-primary-container to-primary text-white flex items-center justify-center font-black text-lg">Y</span>
-              <span className="font-extrabold text-xl tracking-tight text-on-surface">Yobou</span>
+              <span className="font-extrabold text-xl tracking-tight text-on-surface">{translate("Yobou")}</span>
             </Link>
-            <p className="mt-3 text-on-surface-variant max-w-xs leading-relaxed">
-              Everyday essentials and the latest tech from approved local sellers — delivered to your door.
-            </p>
+            <p className="mt-3 text-on-surface-variant max-w-xs leading-relaxed"> {translate("Everyday essentials and the latest tech from approved local sellers — delivered to your door.")} </p>
           </div>
-          <FooterCol title="Shop">
+          <FooterCol title={translate("Shop")}>
             {cats.slice(0, 6).map((c) => <FooterLink key={c.name} to={categoryPath(c)}>{c.name}</FooterLink>)}
-            <FooterLink to="/categories">All categories</FooterLink>
+            <FooterLink to="/categories">{translate("All categories")}</FooterLink>
           </FooterCol>
-          <FooterCol title="Your account">
-            <FooterLink to="/profile">Profile</FooterLink>
-            <FooterLink to="/orders">Orders &amp; tracking</FooterLink>
-            <FooterLink to="/wishlist">Wishlist</FooterLink>
-            <FooterLink to="/cart">Cart</FooterLink>
+          <FooterCol title={translate("Your account")}>
+            <FooterLink to="/profile">{translate("Profile")}</FooterLink>
+            <FooterLink to="/orders">{translate("Orders & tracking")}</FooterLink>
+            <FooterLink to="/wishlist">{translate("Wishlist")}</FooterLink>
+            <FooterLink to="/cart">{translate("Cart")}</FooterLink>
           </FooterCol>
-          <FooterCol title="Help">
-            <FooterLink to="/help">Help centre</FooterLink>
-            <FooterLink to="/search/photo">Search by photo</FooterLink>
-            <li><a href={termsUrl} target="_blank" rel="noopener noreferrer" className="text-on-surface-variant hover:text-primary">Terms of service</a></li>
-            <li><a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="text-on-surface-variant hover:text-primary">Privacy policy</a></li>
+          <FooterCol title={translate("Help")}>
+            <FooterLink to="/help">{translate("Help centre")}</FooterLink>
+            <FooterLink to="/search/photo">{translate("Search by photo")}</FooterLink>
+            <li><a href={termsUrl} target="_blank" rel="noopener noreferrer" className="text-on-surface-variant hover:text-primary">{translate("Terms of service")}</a></li>
+            <li><a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="text-on-surface-variant hover:text-primary">{translate("Privacy policy")}</a></li>
           </FooterCol>
         </div>
 
         <div className="py-5 border-t border-outline-variant/40 flex items-center justify-between text-label-md text-on-surface-variant">
-          <span>© {new Date().getFullYear()} Yobou Market. All rights reserved.</span>
-          <span className="flex items-center gap-1"><Icon name="lock" className="text-[16px]" /> Secure checkout</span>
+          <span>© {new Date().getFullYear()} {translate("Yobou Market. All rights reserved.")}</span>
+          <span className="flex items-center gap-1"><Icon name="lock" className="text-[16px]" /> {translate("Secure checkout")}</span>
         </div>
       </div>
     </footer>

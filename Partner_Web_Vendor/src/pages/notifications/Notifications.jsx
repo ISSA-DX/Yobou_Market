@@ -4,18 +4,19 @@ import { api } from '../../api';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { useStore } from '../../store';
 import { toast } from '../../lib/toast';
+import { t as translate } from '../../i18n/core';
 
 function timeAgo(iso) {
   if (!iso) return '';
   const ms = Date.now() - new Date(iso).getTime();
   const s = Math.floor(ms / 1000);
-  if (s < 60) return `${s}s ago`;
+  if (s < 60) return translate('{count}s ago', { count: s });
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ago`;
+  if (m < 60) return translate('{count}m ago', { count: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return translate('{count}h ago', { count: h });
   const d = Math.floor(h / 24);
-  return `${d}d ago`;
+  return translate('{count}d ago', { count: d });
 }
 
 export default function Notifications() {
@@ -27,7 +28,7 @@ export default function Notifications() {
   async function markAllRead() {
     try {
       await api('/api/notifications/read-all', { method: 'POST' });
-      toast.success('Marked all as read');
+      toast.success(translate("Marked all as read"));
       refetch();
     } catch (e) {
       toast.error(e.data?.error || e.message || 'Could not mark read.');
@@ -42,29 +43,26 @@ export default function Notifications() {
     <div className="space-y-5 max-w-3xl">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-headline-lg font-bold">Notifications</h1>
+          <h1 className="text-headline-lg font-bold">{translate("Notifications")}</h1>
           <p className="text-on-surface-variant text-sm">
-            {unread > 0 ? `${unread} unread` : 'All caught up'}
+            {unread > 0 ? `${unread} unread` : translate("All caught up")}
           </p>
         </div>
         {unread > 0 && (
           <button onClick={markAllRead} className="btn-secondary">
-            <Icon name="done_all" /> Mark all read
-          </button>
+            <Icon name="done_all" /> {translate("Mark all read")} </button>
         )}
       </div>
 
       {loading && !data && (
         <div className="card p-8 text-center text-on-surface-variant">
           <Icon name="progress_activity" className="text-[24px] animate-spin inline-block" />
-          <span className="ml-2">Loading notifications…</span>
+          <span className="ml-2">{translate("Loading notifications…")}</span>
         </div>
       )}
 
       {!loading && list.length === 0 && (
-        <div className="card p-8 text-center text-on-surface-variant">
-          No notifications yet. We'll let you know when something happens.
-        </div>
+        <div className="card p-8 text-center text-on-surface-variant"> {translate("No notifications yet. We'll let you know when something happens.")} </div>
       )}
 
       <div className="card divide-y divide-outline-variant/20">
@@ -88,14 +86,14 @@ export default function Notifications() {
                   {unread && <span className="w-2 h-2 rounded-full bg-primary" />}
                 </div>
                 {n.body && (
-                  <div className="text-sm text-on-surface-variant mt-0.5">{n.body}</div>
+                  <div className="text-sm text-on-surface-variant mt-0.5">{translate(n.body)}</div>
                 )}
                 <div className="text-label-sm text-on-surface-variant mt-1">
                   {timeAgo(n.createdAt)}
                   {n.link && (
                     <>
                       {' · '}
-                      <Link to={n.link} className="text-primary hover:underline">View</Link>
+                      <Link to={n.link} className="text-primary hover:underline">{translate("View")}</Link>
                     </>
                   )}
                 </div>

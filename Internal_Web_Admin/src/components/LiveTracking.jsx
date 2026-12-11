@@ -12,6 +12,7 @@ import { api } from '../api';
 import Icon from './Icon';
 import TrackingMap, { ago } from './TrackingMap';
 import { useCourierStream, useNotificationStream } from '../lib/useSse';
+import { t as translate } from '../i18n/core';
 
 const COPY = {
   customer: {
@@ -78,10 +79,10 @@ export default function LiveTracking({ orderId, title = 'Courier tracking' }) {
         lat: t.location.lat,
         lng: t.location.lng,
         kind: t.location.stale ? 'stale' : 'courier',
-        label: `${t.courier?.name || 'Courier'} · ${ago(t.location.at)}`,
+        label: `${t.courier?.name || translate('Courier')} · ${ago(t.location.at)}`,
       });
     }
-    if (t.dropoff) out.push({ id: 'dropoff', ...t.dropoff, kind: 'dropoff', label: 'Delivered here' });
+    if (t.dropoff) out.push({ id: 'dropoff', ...t.dropoff, kind: 'dropoff', label: translate("Delivered here") });
     return out;
   }, [t]);
 
@@ -103,7 +104,7 @@ export default function LiveTracking({ orderId, title = 'Courier tracking' }) {
           </div>
         </div>
         {canCall && (
-          <a href={`tel:${t.courier.phone}`} className="btn-secondary py-2 px-3" aria-label="Call courier">
+          <a href={`tel:${t.courier.phone}`} className="btn-secondary py-2 px-3" aria-label={translate("Call courier")}>
             <Icon name="call" />
           </a>
         )}
@@ -114,8 +115,8 @@ export default function LiveTracking({ orderId, title = 'Courier tracking' }) {
           <Icon name="password" className="text-primary text-[22px]" />
           <div className="flex-1 text-sm">
             {t.audience === 'customer'
-              ? 'Give this code to the courier when your order arrives — never before.'
-              : 'Customer hand-over code (for support only).'}
+              ? translate("Give this code to the courier when your order arrives — never before.")
+              : translate("Customer hand-over code (for support only).")}
           </div>
           <div className="text-2xl font-black tracking-[0.3em] text-primary">{t.deliveryCode}</div>
         </div>
@@ -124,7 +125,7 @@ export default function LiveTracking({ orderId, title = 'Courier tracking' }) {
       {t.location && (
         <div className={`text-label-md flex items-center gap-1 ${t.location.stale ? 'text-error' : 'text-on-surface-variant'}`}>
           <span className={`inline-block w-2 h-2 rounded-full ${t.location.stale ? 'bg-error' : 'bg-tertiary animate-pulse'}`} />
-          {t.location.stale ? `Signal lost — last seen ${ago(t.location.at)}` : `Live · updated ${ago(t.location.at)}`}
+          {t.location.stale ? translate('Signal lost — last seen {time}', { time: ago(t.location.at) }) : translate('Live · updated {time}', { time: ago(t.location.at) })}
           {t.location.speed != null && !t.location.stale && ` · ${Math.round(t.location.speed * 3.6)} km/h`}
         </div>
       )}
@@ -144,7 +145,7 @@ export default function LiveTracking({ orderId, title = 'Courier tracking' }) {
         ))}
       </ol>
       {t.attempts > 0 && t.failReason && (
-        <div className="text-label-md text-error">{t.attempts} failed attempt(s) · {t.failReason}</div>
+        <div className="text-label-md text-error">{t.attempts} {translate("failed attempt(s) ·")} {t.failReason}</div>
       )}
 
       {t.rating && (
@@ -167,12 +168,10 @@ function Stars({ value, onPick }) {
           type="button"
           disabled={!onPick}
           onClick={() => onPick?.(n)}
-          aria-label={`${n} star${n > 1 ? 's' : ''}`}
+          aria-label={translate('{stars} stars', { stars: n })}
           className={`material-symbols-outlined text-[24px] ${n <= value ? 'text-secondary' : 'text-outline-variant'} ${onPick ? 'cursor-pointer' : 'cursor-default'}`}
           style={{ fontVariationSettings: n <= value ? "'FILL' 1" : "'FILL' 0" }}
-        >
-          star
-        </button>
+        > {translate("star")} </button>
       ))}
     </span>
   );
@@ -190,7 +189,7 @@ function RateCourier({ orderId, name, onDone }) {
       await api(`/api/orders/${orderId}/rate-courier`, { method: 'POST', body: { rating: stars, comment: comment.trim() || undefined } });
       onDone();
     } catch {
-      setErr('Could not send your rating.');
+      setErr(translate("Could not send your rating."));
     } finally {
       setBusy(false);
     }
@@ -198,12 +197,12 @@ function RateCourier({ orderId, name, onDone }) {
 
   return (
     <div className="rounded-lg bg-surface-low p-3 space-y-2">
-      <div className="font-semibold text-sm">How was your delivery{name ? ` with ${name}` : ''}?</div>
+      <div className="font-semibold text-sm">{translate("How was your delivery")}{name ? ` with ${name}` : ''}?</div>
       <Stars value={stars} onPick={setStars} />
       {stars > 0 && (
         <>
-          <input className="input" placeholder="Add a comment (optional)" maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
-          <button onClick={submit} disabled={busy} className="btn-primary w-full disabled:opacity-60">Send rating</button>
+          <input className="input" placeholder={translate("Add a comment (optional)")} maxLength={500} value={comment} onChange={(e) => setComment(e.target.value)} />
+          <button onClick={submit} disabled={busy} className="btn-primary w-full disabled:opacity-60">{translate("Send rating")}</button>
         </>
       )}
       {err && <div className="text-error text-label-md">{err}</div>}
