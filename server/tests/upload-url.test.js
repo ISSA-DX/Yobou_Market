@@ -5,9 +5,12 @@
 // serve uploads. The browser then paints a black "broken image"
 // square, which is the regression we are guarding against.
 //
-// We also test that the URL actually serves the file (200 + same
-// content-length as uploaded) so future refactors don't silently break
-// the round-trip.
+// We also test that the URL actually serves the uploaded image (200 +
+// WebP bytes) so future refactors don't silently break the round-trip
+// or let the product route shadow /uploads. Note: since the stage-2
+// upload hardening, uploads are validated by magic bytes and
+// re-encoded to WebP, so the served bytes intentionally do NOT equal
+// the uploaded bytes.
 const { test } = require('node:test');
 const assert = require('node:assert');
 const supertest = require('supertest');
@@ -28,6 +31,19 @@ async function makeAdmin() {
       role: 'ADMIN',
     },
   });
+}
+
+// Fetch a URL as raw bytes (supertest would otherwise try to parse
+// the image body), so the test can assert on the served file itself.
+function getBinary(app, path) {
+  return supertest(app)
+    .get(path)
+    .buffer(true)
+    .parse((res, cb) => {
+      const chunks = [];
+      res.on('data', (chunk) => chunks.push(chunk));
+      res.on('end', () => cb(null, Buffer.concat(chunks)));
+    });
 }
 
 test('upload — returns an absolute URL built from request headers', async () => {
@@ -69,7 +85,7 @@ test('upload — falls back to req.host when no forwarded headers are set', asyn
     `url should be absolute using Host header; got: ${res.body.url}`);
 });
 
-test('upload — returned URL serves the file (200 + same content-length)', async () => {
+test('upload — returned URL serves the uploaded file (not shadowed by product route)', async () => {
   await resetTestDb();
   const app = getApp();
   const admin = await makeAdmin();
@@ -81,12 +97,32 @@ test('upload — returned URL serves the file (200 + same content-length)', asyn
     .set('Host', 'localhost:4000')
     .attach('image', PNG_1X1, { filename: 'roundtrip.png', contentType: 'image/png' });
 
-  assert.strictEqual(res.status, 200);
+  assert.strictEqual(res.status, 200, `expected 200, got ${res.status}: ${JSON.stringify(res.body)}`);
   const url = new URL(res.body.url);
+  // Uploads are re-encoded to WebP with a server-generated filename.
+  assert.match(url.pathname, /^\/uploads\/.+\.webp$/,
+    `url should point at a stored .webp file; got: ${url.pathname}`);
+
   // Hit the public uploads endpoint using the absolute URL the API
-  // returned — proves the URL is reachable from a browser-like client.
-  const fileRes = await supertest(app).get(url.pathname);
+  // returned — proves the URL is reachable from a browser-like client
+  // and is served as the image file, not shadowed by the product
+  // route (which would answer JSON, e.g. { product } or NOT_FOUND).
+  const fileRes = await getBinary(app, url.pathname);
   assert.strictEqual(fileRes.status, 200, `expected 200 from ${url.pathname}, got ${fileRes.status}`);
-  assert.strictEqual(fileRes.body.length, PNG_1X1.length,
-    'returned bytes should match the uploaded bytes');
+  assert.match(String(fileRes.headers['content-type'] || ''), /image\/webp/,
+    `served file should be WebP; got content-type: ${fileRes.headers['content-type']}`);
+  assert.ok(Buffer.isBuffer(fileRes.body) && fileRes.body.length > 12,
+    'served body should be non-trivial image bytes');
+  assert.strictEqual(fileRes.body.toString('ascii', 0, 4), 'RIFF',
+    'served bytes should start with the RIFF magic');
+  assert.strictEqual(fileRes.body.toString('ascii', 8, 12), 'WEBP',
+    'served bytes should carry the WEBP magic');
+
+  // The thumbnail variant returned alongside must resolve too.
+  assert.ok(res.body.thumbUrl, 'response should include a thumbUrl');
+  const thumbRes = await getBinary(app, new URL(res.body.thumbUrl).pathname);
+  assert.strictEqual(thumbRes.status, 200,
+    `expected 200 from thumbnail URL, got ${thumbRes.status}`);
+  assert.strictEqual(thumbRes.body.toString('ascii', 8, 12), 'WEBP',
+    'thumbnail should also be served as WebP');
 });

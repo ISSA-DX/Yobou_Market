@@ -29,9 +29,10 @@ async function makeUser(role, extras = {}) {
   });
 }
 
-// 1x1 transparent PNG.
+// 1x1 transparent PNG (valid: IDAT CRC + zlib Adler check pass; the
+// previous fixture's IDAT was corrupt, so sharp rightly rejected it).
 const PNG_1X1 = Buffer.from(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=',
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
   'base64',
 );
 const SVG_WITH_SCRIPT = Buffer.from(
