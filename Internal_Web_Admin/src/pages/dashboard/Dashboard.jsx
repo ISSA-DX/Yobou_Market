@@ -4,6 +4,7 @@ import { api } from '../../api';
 import KPICard from '../../components/KPICard';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
+import { t as translate, getLocale } from '../../i18n/core';
 
 export default function Dashboard() {
   const kpiApi = useApi('/api/admin/kpis');
@@ -21,7 +22,7 @@ export default function Dashboard() {
     return <RetryError message="Couldn't load the admin dashboard." onRetry={() => { kpiApi.refetch(); revApi.refetch(); ordersApi.refetch(); }} />;
   }
   if (loading) {
-    return <div className="p-8 text-center text-on-surface-variant">Loading dashboard…</div>;
+    return <div className="p-8 text-center text-on-surface-variant">{translate("Loading dashboard…")}</div>;
   }
 
   const max = Math.max(1, ...series.map((s) => s.cents));
@@ -29,27 +30,25 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-headline-lg font-bold">Admin Dashboard</h1>
+        <h1 className="text-headline-lg font-bold">{translate("Admin Dashboard")}</h1>
         <div className="flex items-center gap-2 text-label-md text-on-surface-variant">
-          <Icon name="calendar_today" className="text-[16px]" />
-          Last 14 days
-        </div>
+          <Icon name="calendar_today" className="text-[16px]" /> {translate("Last 14 days")} </div>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KPICard label="Total revenue" value={`$${(kpis.totalRevenueCents/100).toFixed(2)}`} icon="payments" />
-        <KPICard label="Orders" value={kpis.totalOrders} icon="receipt_long" />
-        <KPICard label="Vendors" value={kpis.totalVendors} icon="storefront" tone="tertiary" />
-        <KPICard label="Vendors pending" value={kpis.pendingVendors} icon="hourglass_top" tone="secondary" />
-        <KPICard label="Changes pending" value={kpis.pendingChanges} icon="pending_actions" tone="secondary" />
-        <KPICard label="Refunds pending" value={kpis.pendingRefunds} icon="assignment_return" tone="secondary" />
+        <KPICard label={translate("Total revenue")} value={`$${(kpis.totalRevenueCents/100).toFixed(2)}`} icon="payments" />
+        <KPICard label={translate("Orders")} value={kpis.totalOrders} icon="receipt_long" />
+        <KPICard label={translate("Vendors")} value={kpis.totalVendors} icon="storefront" tone="tertiary" />
+        <KPICard label={translate("Vendors pending")} value={kpis.pendingVendors} icon="hourglass_top" tone="secondary" />
+        <KPICard label={translate("Changes pending")} value={kpis.pendingChanges} icon="pending_actions" tone="secondary" />
+        <KPICard label={translate("Refunds pending")} value={kpis.pendingRefunds} icon="assignment_return" tone="secondary" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-8 gap-4">
         {/* Revenue chart */}
         <div className="lg:col-span-5 card p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold">Revenue</h2>
+            <h2 className="font-bold">{translate("Revenue")}</h2>
             {series.length > 1 && (() => {
               const first = series[0]?.cents || 0;
               const last = series[series.length - 1]?.cents || 0;
@@ -64,7 +63,7 @@ export default function Dashboard() {
           </div>
           <div className="h-48 flex items-end gap-2">
             {series.length === 0 ? (
-              <div className="flex-1 text-center text-on-surface-variant text-sm py-12">No revenue in this period.</div>
+              <div className="flex-1 text-center text-on-surface-variant text-sm py-12">{translate("No revenue in this period.")}</div>
             ) : series.map((d) => {
               const h = (d.cents / max) * 100;
               return (
@@ -86,18 +85,18 @@ export default function Dashboard() {
 
         {/* Quick actions */}
         <div className="lg:col-span-3 card p-5">
-          <h2 className="font-bold mb-3">Quick actions</h2>
+          <h2 className="font-bold mb-3">{translate("Quick actions")}</h2>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { icon: 'add_box', label: 'New product', to: '/products/new' },
-              { icon: 'storefront', label: 'Vendors', to: '/vendors' },
-              { icon: 'receipt_long', label: 'Orders', to: '/orders' },
-              { icon: 'pending_actions', label: 'Changes', to: '/changes' },
-              { icon: 'assignment_return', label: 'Refunds', to: '/refunds' },
+              { icon: 'add_box', label: translate("New product"), to: '/products/new' },
+              { icon: 'storefront', label: translate("Vendors"), to: '/vendors' },
+              { icon: 'receipt_long', label: translate("Orders"), to: '/orders' },
+              { icon: 'pending_actions', label: translate("Changes"), to: '/changes' },
+              { icon: 'assignment_return', label: translate("Refunds"), to: '/refunds' },
             ].map((a) => (
-              <Link key={a.label} to={a.to} className="card p-4 flex flex-col items-center gap-2 hover:shadow-float">
+              <Link key={translate(a.label)} to={a.to} className="card p-4 flex flex-col items-center gap-2 hover:shadow-float">
                 <Icon name={a.icon} className="text-primary text-[24px]" />
-                <span className="text-label-md font-semibold">{a.label}</span>
+                <span className="text-label-md font-semibold">{translate(a.label)}</span>
               </Link>
             ))}
           </div>
@@ -105,9 +104,9 @@ export default function Dashboard() {
       </div>
 
       <div className="card p-5">
-        <h2 className="font-bold mb-3">Recent orders</h2>
+        <h2 className="font-bold mb-3">{translate("Recent orders")}</h2>
         {recentOrders.length === 0 ? (
-          <div className="text-on-surface-variant text-sm py-6 text-center">No orders yet.</div>
+          <div className="text-on-surface-variant text-sm py-6 text-center">{translate("No orders yet.")}</div>
         ) : (
           <ul className="divide-y divide-outline-variant/20">
             {recentOrders.map((o) => (
@@ -115,7 +114,7 @@ export default function Dashboard() {
                 <Link to={`/orders/${o.id}/track`} className="flex items-center gap-3 py-3 hover:bg-surface-low">
                   <div className="flex-1 min-w-0">
                     <div className="font-semibold text-sm">#{o.id.slice(-8).toUpperCase()}</div>
-                    <div className="text-label-md text-on-surface-variant">{(o.items || []).length} items · {new Date(o.createdAt).toLocaleString()}</div>
+                    <div className="text-label-md text-on-surface-variant">{(o.items || []).length} {translate("items ·")} {new Date(o.createdAt).toLocaleString(getLocale())}</div>
                   </div>
                   <div className="chip">{o.status}</div>
                   <div className="font-bold w-20 text-right">${(o.totalCents/100).toFixed(2)}</div>

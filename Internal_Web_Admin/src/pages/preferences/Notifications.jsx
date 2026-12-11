@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../../store';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
+import { t as translate } from '../../i18n/core';
 
 // Mirrors server fields exactly. Don't add a key here without first
 // adding the column to schema.prisma and updateProfile validator.
@@ -45,7 +46,7 @@ export default function Notifications() {
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
     } catch {
-      alert('Could not save preferences.');
+      alert(translate("Could not save preferences."));
     } finally {
       setBusy(false);
     }
@@ -53,19 +54,16 @@ export default function Notifications() {
 
   return (
     <div className="space-y-5 max-w-2xl">
-      <h1 className="text-headline-lg font-bold">Notification preferences</h1>
-      <p className="text-on-surface-variant text-sm">
-        Choose which kinds of admin events deliver to your in-app inbox and
-        notification bell. Changes apply immediately.
-      </p>
+      <h1 className="text-headline-lg font-bold">{translate("Notification preferences")}</h1>
+      <p className="text-on-surface-variant text-sm"> {translate("Choose which kinds of admin events deliver to your in-app inbox and notification bell. Changes apply immediately.")} </p>
 
       <div className="card divide-y divide-outline-variant/20">
         {PREFERENCES.map((p) => (
           <div key={p.key} className="flex items-start gap-4 p-4">
             <Icon name={p.icon} className="text-[24px] text-on-surface-variant mt-0.5" />
             <div className="flex-1 min-w-0">
-              <div className="font-medium">{p.label}</div>
-              <div className="text-sm text-on-surface-variant">{p.desc}</div>
+              <div className="font-medium">{translate(p.label)}</div>
+              <div className="text-sm text-on-surface-variant">{translate(p.desc)}</div>
             </div>
             <label className="inline-flex items-center cursor-pointer">
               <input
@@ -85,11 +83,10 @@ export default function Notifications() {
       <div className="flex justify-end items-center gap-3">
         {saved && (
           <span className="text-tertiary text-sm flex items-center gap-1">
-            <Icon name="check" className="text-[18px]" /> Saved
-          </span>
+            <Icon name="check" className="text-[18px]" /> {translate("Saved")} </span>
         )}
         <button onClick={save} disabled={busy} className="btn-primary disabled:opacity-50">
-          {busy ? 'Saving…' : 'Save preferences'}
+          {busy ? translate("Saving…") : translate("Save preferences")}
         </button>
       </div>
     </div>

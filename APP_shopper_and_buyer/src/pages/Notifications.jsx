@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icon';
 import { useNotifications } from '../lib/useNotifications';
+import { t as translate, getLocale } from '../i18n/core';
 
 // Icon + tint per notification kind, so the inbox scans at a glance.
 const KIND = {
@@ -16,10 +17,10 @@ const KIND = {
 function ago(iso) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
   if (s < 60) return 'Just now';
-  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-  if (s < 7 * 86400) return `${Math.floor(s / 86400)} d ago`;
-  return new Date(iso).toLocaleDateString();
+  if (s < 3600) return translate('{count} min ago', { count: Math.floor(s / 60) });
+  if (s < 86400) return translate('{count} h ago', { count: Math.floor(s / 3600) });
+  if (s < 7 * 86400) return translate('{count} d ago', { count: Math.floor(s / 86400) });
+  return new Date(iso).toLocaleDateString(getLocale());
 }
 
 function dayGroup(iso) {
@@ -47,17 +48,16 @@ export default function Notifications() {
   return (
     <div className="px-4 pt-4 pb-6 space-y-4">
       <header className="reveal reveal-fade-down flex items-center gap-2">
-        <Link to="/home" className="btn-icon -ml-2" aria-label="Back"><Icon name="arrow_back" className="text-[24px]" /></Link>
+        <Link to="/home" className="btn-icon -ml-2" aria-label={translate("Back")}><Icon name="arrow_back" className="text-[24px]" /></Link>
         <div className="flex-1">
-          <h1 className="page-title">Notifications</h1>
+          <h1 className="page-title">{translate("Notifications")}</h1>
           <p className="text-label-md text-on-surface-variant">
-            {unreadCount > 0 ? `${unreadCount} unread` : 'You’re all caught up'}
+            {unreadCount > 0 ? `${unreadCount} unread` : translate("You’re all caught up")}
           </p>
         </div>
         {unreadCount > 0 && (
           <button type="button" onClick={markAllRead} className="btn-ghost btn-sm">
-            <Icon name="done_all" className="text-[18px]" /> Mark all read
-          </button>
+            <Icon name="done_all" className="text-[18px]" /> {translate("Mark all read")} </button>
         )}
       </header>
 
@@ -66,8 +66,8 @@ export default function Notifications() {
           <div className="mx-auto w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center">
             <Icon name="notifications" className="text-[44px] text-primary" />
           </div>
-          <h2 className="mt-5 section-title">No notifications yet</h2>
-          <p className="mt-1.5 text-sm text-on-surface-variant">Order updates, delivery news and deals will show up here.</p>
+          <h2 className="mt-5 section-title">{translate("No notifications yet")}</h2>
+          <p className="mt-1.5 text-sm text-on-surface-variant">{translate("Order updates, delivery news and deals will show up here.")}</p>
         </div>
       )}
 
@@ -89,12 +89,12 @@ export default function Notifications() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className={`text-sm line-clamp-1 flex-1 ${!n.readAt ? 'font-bold' : 'font-medium'}`}>{n.title}</span>
+                        <span className={`text-sm line-clamp-1 flex-1 ${!n.readAt ? 'font-bold' : 'font-medium'}`}>{translate(n.title)}</span>
                         <span className="text-label-sm text-on-surface-variant whitespace-nowrap">{ago(n.createdAt)}</span>
                       </div>
-                      <div className="text-sm text-on-surface-variant line-clamp-2">{n.body}</div>
+                      <div className="text-sm text-on-surface-variant line-clamp-2">{translate(n.body)}</div>
                     </div>
-                    {!n.readAt && <span className="mt-2 w-2 h-2 rounded-full bg-primary shrink-0" aria-label="Unread" />}
+                    {!n.readAt && <span className="mt-2 w-2 h-2 rounded-full bg-primary shrink-0" aria-label={translate("Unread")} />}
                   </button>
                 </li>
               );

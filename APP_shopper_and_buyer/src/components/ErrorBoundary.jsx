@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 // Production error boundary for customer routes. Catches render-time
 // crashes so a single component never whitescreen the whole app, and
@@ -32,22 +33,16 @@ export default class ErrorBoundary extends Component {
               {/* text-on-surface dropped — v0.3.20 h1 default = brand blue
                   so the error hero header picks up the brand primary
                   tint used across all other page titles. */}
-              <h1 className="font-bold text-lg">Something went wrong</h1>
-              <p className="mt-2 text-sm text-on-surface-variant">
-                We hit a snag loading this screen. Tap retry to give it another go, or head back home.
-              </p>
+              <h1 className="font-bold text-lg">{translate("Something went wrong")}</h1>
+              <p className="mt-2 text-sm text-on-surface-variant"> {translate("We hit a snag loading this screen. Tap retry to give it another go, or head back home.")} </p>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => this.setState({ hasError: false, error: null })}
                 className="btn-primary py-3"
-              >
-                Retry
-              </button>
-              <Link to="/home" className="btn-secondary py-3 inline-flex items-center justify-center">
-                Home
-              </Link>
+              > {translate("Retry")} </button>
+              <Link to="/home" className="btn-secondary py-3 inline-flex items-center justify-center"> {translate("Home")} </Link>
             </div>
           </div>
         </div>

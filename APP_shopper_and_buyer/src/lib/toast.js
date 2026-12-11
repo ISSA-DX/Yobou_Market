@@ -1,3 +1,4 @@
+import { t as translate } from '../i18n/core';
 // toast — a tiny event-bus-backed snackbar host.
 //
 // Used for non-blocking feedback across the shopper app: cart success/fail,
@@ -53,8 +54,8 @@ export const toast = {
   success: (msg, opts) => push('success', msg, opts),
   error: (msg, opts) => push('error', msg, opts),
   info: (msg, opts) => push('info', msg, opts),
-  addedToCart: (product) => push('success', product?.name ? `Added ${product.name} to cart` : 'Added to cart', {
-    action: { label: 'View cart', to: '/cart' },
+  addedToCart: (product) => push('success', product?.name ? translate('Added {name} to cart', { name: product.name }) : translate('Added to cart'), {
+    action: { label: translate("View cart"), to: '/cart' },
   }),
   dismiss,
 };

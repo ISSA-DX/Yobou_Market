@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
+import { t as translate } from '../../i18n/core';
 
 // Landing page for vendors whose application is still being reviewed.
 // Polls /api/auth/me every 60s to detect approval without forcing a
@@ -47,10 +48,10 @@ export default function OnboardingPending() {
         await logout();
         navigate('/login', { replace: true });
       } else {
-        setError('Still under review. We will email you once approved.');
+        setError(translate("Still under review. We will email you once approved."));
       }
     } catch {
-      setError('Could not check status right now. Try again in a moment.');
+      setError(translate("Could not check status right now. Try again in a moment."));
     }
   }
 
@@ -60,22 +61,14 @@ export default function OnboardingPending() {
         <div className="mx-auto w-24 h-24 rounded-full bg-secondary/30 flex items-center justify-center relative">
           <Icon name="hourglass_top" className="text-secondary text-[44px]" />
         </div>
-        <h1 className="mt-6 text-headline-lg font-bold">Your application is under review</h1>
-        <p className="mt-2 text-on-surface-variant">
-          Thanks for applying{user?.vendor?.businessName ? `, ${user.vendor.businessName}` : ''}!
-          Our team reviews each application within 1-2 business days.
-        </p>
-        <p className="mt-1 text-on-surface-variant text-sm">
-          We'll email <span className="font-semibold text-on-surface">{user?.email}</span> once your account is approved.
-        </p>
+        <h1 className="mt-6 text-headline-lg font-bold">{translate("Your application is under review")}</h1>
+        <p className="mt-2 text-on-surface-variant"> {translate("Thanks for applying")}{user?.vendor?.businessName ? `, ${user.vendor.businessName}` : ''}{translate("! Our team reviews each application within 1-2 business days.")} </p>
+        <p className="mt-1 text-on-surface-variant text-sm"> {translate("We'll email")} <span className="font-semibold text-on-surface">{user?.email}</span> {translate("once your account is approved.")} </p>
 
         <div className="mt-8 space-y-3">
           <button onClick={checkNow} className="btn-primary w-full py-3">
-            <Icon name="refresh" className="text-[18px]" /> Check status now
-          </button>
-          <button onClick={() => { logout(); navigate('/login'); }} className="btn-secondary w-full py-3">
-            Sign out
-          </button>
+            <Icon name="refresh" className="text-[18px]" /> {translate("Check status now")} </button>
+          <button onClick={() => { logout(); navigate('/login'); }} className="btn-secondary w-full py-3"> {translate("Sign out")} </button>
         </div>
 
         {error && (
@@ -85,9 +78,7 @@ export default function OnboardingPending() {
         )}
 
         <div className="mt-10 p-4 rounded-lg bg-surface-low text-label-md text-on-surface-variant flex items-start gap-2 text-left">
-          <Icon name="info" className="text-[18px]" />
-          We auto-check your status every minute. Keep this page open in the background.
-        </div>
+          <Icon name="info" className="text-[18px]" /> {translate("We auto-check your status every minute. Keep this page open in the background.")} </div>
       </div>
     </div>
   );

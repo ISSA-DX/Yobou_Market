@@ -5,6 +5,7 @@ import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { useStore } from '../../store';
 import { formatPrice } from '../../lib/format';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const STATUS_STYLES = {
   PLACED: 'bg-outline-variant/20 text-on-surface-variant',
@@ -61,10 +62,8 @@ export default function Orders() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-headline-lg font-bold">Orders</h1>
-        <p className="text-on-surface-variant text-sm">
-          Orders containing your products. You can ship + cancel from the detail page.
-        </p>
+        <h1 className="text-headline-lg font-bold">{translate("Orders")}</h1>
+        <p className="text-on-surface-variant text-sm"> {translate("Orders containing your products. You can ship + cancel from the detail page.")} </p>
       </div>
 
       <div className="card p-3 flex items-center gap-2 flex-wrap">
@@ -72,7 +71,7 @@ export default function Orders() {
           <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
           <input
             className="input pl-10"
-            placeholder="Search by order id or customer"
+            placeholder={translate("Search by order id or customer")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -86,7 +85,7 @@ export default function Orders() {
                 statusFilter === s.v ? 'bg-primary text-white' : 'bg-surface-low text-on-surface-variant hover:bg-surface-high'
               }`}
             >
-              {s.label}
+              {translate(s.label)}
             </button>
           ))}
         </div>
@@ -101,13 +100,13 @@ export default function Orders() {
         <table className="w-full text-sm">
           <thead className="text-left text-label-md text-on-surface-variant">
             <tr>
-              <th className="px-4 py-3">Order</th>
-              <th className="px-4 py-3">Customer</th>
-              <th className="px-4 py-3">Items</th>
-              <th className="px-4 py-3">Total</th>
-              <th className="px-4 py-3">Payment</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Tracking</th>
+              <th className="px-4 py-3">{translate("Order")}</th>
+              <th className="px-4 py-3">{translate("Customer")}</th>
+              <th className="px-4 py-3">{translate("Items")}</th>
+              <th className="px-4 py-3">{translate("Total")}</th>
+              <th className="px-4 py-3">{translate("Payment")}</th>
+              <th className="px-4 py-3">{translate("Status")}</th>
+              <th className="px-4 py-3">{translate("Tracking")}</th>
             </tr>
           </thead>
           <tbody>
@@ -115,15 +114,13 @@ export default function Orders() {
               <tr>
                 <td colSpan={7} className="px-4 py-8 text-center text-on-surface-variant">
                   <Icon name="progress_activity" className="text-[24px] animate-spin inline-block" />
-                  <span className="ml-2">Loading orders…</span>
+                  <span className="ml-2">{translate("Loading orders…")}</span>
                 </td>
               </tr>
             )}
             {!loading && orders.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-on-surface-variant">
-                  No orders match your filters yet.
-                </td>
+                <td colSpan={7} className="px-4 py-8 text-center text-on-surface-variant"> {translate("No orders match your filters yet.")} </td>
               </tr>
             )}
             {orders.map((o) => (
@@ -132,7 +129,7 @@ export default function Orders() {
                   <Link to={`/orders/${o.id}/track`} className="font-semibold hover:text-primary">
                     #{o.id.slice(-8).toUpperCase()}
                   </Link>
-                  <div className="text-label-md text-on-surface-variant">{new Date(o.createdAt).toLocaleDateString()}</div>
+                  <div className="text-label-md text-on-surface-variant">{new Date(o.createdAt).toLocaleDateString(getLocale())}</div>
                 </td>
                 <td className="px-4 py-3">
                   <div className="font-medium line-clamp-1">{o.user?.name || '—'}</div>
@@ -154,8 +151,7 @@ export default function Orders() {
       </div>
 
       {data?.total != null && (
-        <div className="text-label-md text-on-surface-variant text-center">
-          Showing {orders.length} of {data.total}
+        <div className="text-label-md text-on-surface-variant text-center"> {translate("Showing")} {orders.length} {translate("of")} {data.total}
         </div>
       )}
     </div>

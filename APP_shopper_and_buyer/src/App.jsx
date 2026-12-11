@@ -87,6 +87,7 @@ const ResetPassword = lazy(() => import('./pages/auth/PasswordReset.jsx').then((
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 import ToastHost from './components/ToastHost.jsx';
+import { t as translate } from './i18n/core';
 
 // Route-level fallback so React.Suspense has a placeholder while a lazy
 // chunk downloads. Uses the same brand mark as the pre-JS splash so the
@@ -96,7 +97,7 @@ function RouteFallback() {
 
   return (
     <div className="min-h-screen flex items-center justify-center text-on-surface-variant">
-      <span className="material-symbols-outlined text-4xl animate-spin">progress_activity</span>
+      <span className="material-symbols-outlined text-4xl animate-spin">{translate("progress_activity")}</span>
     </div>
 
   );
@@ -137,7 +138,7 @@ function FullPageSpinner() {
 
   return (
     <div className="min-h-screen flex items-center justify-center text-on-surface-variant">
-      <span className="material-symbols-outlined text-4xl animate-spin">progress_activity</span>
+      <span className="material-symbols-outlined text-4xl animate-spin">{translate("progress_activity")}</span>
     </div>
 
   );

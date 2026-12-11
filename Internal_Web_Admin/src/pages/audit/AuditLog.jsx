@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const ACTIONS = [
   'order.cancel', 'order.ship', 'order.status', 'order.edit',
@@ -40,7 +41,7 @@ export default function AuditLog() {
       setEntries(data.entries || []);
       setTotal(data.total || 0);
     } catch {
-      setError('Could not load audit log.');
+      setError(translate("Could not load audit log."));
     } finally {
       setBusy(false);
     }
@@ -51,7 +52,7 @@ export default function AuditLog() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-headline-lg font-bold">Audit log</h1>
+      <h1 className="text-headline-lg font-bold">{translate("Audit log")}</h1>
 
       <form
         onSubmit={(e) => { e.preventDefault(); setPage(0); load(); }}
@@ -59,38 +60,38 @@ export default function AuditLog() {
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-1">Action</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("Action")}</label>
             <select
               value={filters.action}
               onChange={(e) => setFilters({ ...filters, action: e.target.value })}
               className="input"
             >
-              <option value="">All</option>
+              <option value="">{translate("All")}</option>
               {ACTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-1">Entity type</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("Entity type")}</label>
             <select
               value={filters.entityType}
               onChange={(e) => setFilters({ ...filters, entityType: e.target.value })}
               className="input"
             >
-              <option value="">All</option>
+              <option value="">{translate("All")}</option>
               {ENTITY_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-1">Actor id</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("Actor id")}</label>
             <input
               value={filters.actorId}
               onChange={(e) => setFilters({ ...filters, actorId: e.target.value })}
               className="input"
-              placeholder="user_..."
+              placeholder={translate("user_...")}
             />
           </div>
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-1">Entity id</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("Entity id")}</label>
             <input
               value={filters.entityId}
               onChange={(e) => setFilters({ ...filters, entityId: e.target.value })}
@@ -99,11 +100,11 @@ export default function AuditLog() {
             />
           </div>
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-1">From</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("From")}</label>
             <input type="date" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} className="input" />
           </div>
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-1">To</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("To")}</label>
             <input type="date" value={filters.to} onChange={(e) => setFilters({ ...filters, to: e.target.value })} className="input" />
           </div>
         </div>
@@ -112,10 +113,8 @@ export default function AuditLog() {
             type="button"
             onClick={() => { setFilters({ action: '', actorId: '', entityType: '', entityId: '', from: '', to: '' }); setPage(0); setTimeout(load, 0); }}
             className="btn-secondary text-sm"
-          >
-            Reset
-          </button>
-          <button type="submit" className="btn-primary text-sm">Apply</button>
+          > {translate("Reset")} </button>
+          <button type="submit" className="btn-primary text-sm">{translate("Apply")}</button>
         </div>
       </form>
 
@@ -125,11 +124,11 @@ export default function AuditLog() {
         <table className="w-full text-sm">
           <thead className="text-left text-label-md text-on-surface-variant">
             <tr>
-              <th className="px-4 py-3">When</th>
-              <th className="px-4 py-3">Actor</th>
-              <th className="px-4 py-3">Action</th>
-              <th className="px-4 py-3">Entity</th>
-              <th className="px-4 py-3">Meta</th>
+              <th className="px-4 py-3">{translate("When")}</th>
+              <th className="px-4 py-3">{translate("Actor")}</th>
+              <th className="px-4 py-3">{translate("Action")}</th>
+              <th className="px-4 py-3">{translate("Entity")}</th>
+              <th className="px-4 py-3">{translate("Meta")}</th>
             </tr>
           </thead>
           <tbody>
@@ -139,12 +138,12 @@ export default function AuditLog() {
               </td></tr>
             )}
             {!busy && entries.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-on-surface-variant">No entries match.</td></tr>
+              <tr><td colSpan={5} className="px-4 py-8 text-center text-on-surface-variant">{translate("No entries match.")}</td></tr>
             )}
             {entries.map((e) => (
               <tr key={e.id} className="border-t border-outline-variant/20 align-top">
                 <td className="px-4 py-3 text-on-surface-variant text-label-sm whitespace-nowrap">
-                  {new Date(e.createdAt).toLocaleString()}
+                  {new Date(e.createdAt).toLocaleString(getLocale())}
                 </td>
                 <td className="px-4 py-3">
                   <div className="font-medium">{e.actor?.name || '—'}</div>
@@ -172,12 +171,11 @@ export default function AuditLog() {
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <div className="text-sm text-on-surface-variant">
-            Showing {page * limit + 1}–{Math.min((page + 1) * limit, total)} of {total}
+          <div className="text-sm text-on-surface-variant"> {translate("Showing")} {page * limit + 1}–{Math.min((page + 1) * limit, total)} {translate("of")} {total}
           </div>
           <div className="flex gap-2">
-            <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="btn-secondary text-sm disabled:opacity-50">← Previous</button>
-            <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="btn-secondary text-sm disabled:opacity-50">Next →</button>
+            <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="btn-secondary text-sm disabled:opacity-50">{translate("← Previous")}</button>
+            <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="btn-secondary text-sm disabled:opacity-50">{translate("Next →")}</button>
           </div>
         </div>
       )}

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
+import { t as translate } from '../../i18n/core';
 
 const STATUSES = ['PLACED', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'];
 const PAYMENT_METHODS = ['CARD', 'PAYPAL', 'COD'];
@@ -37,7 +38,7 @@ export default function Orders() {
       setOrders(data.orders || []);
       setTotal(data.total || 0);
     } catch {
-      setError('Could not load orders.');
+      setError(translate("Could not load orders."));
     } finally {
       setBusy(false);
     }
@@ -60,56 +61,56 @@ export default function Orders() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-headline-lg font-bold">All orders</h1>
+      <h1 className="text-headline-lg font-bold">{translate("All orders")}</h1>
 
       <form onSubmit={applyFilters} className="card p-4">
         <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
           <div className="sm:col-span-2">
-            <label className="block text-label-md text-on-surface-variant mb-1">Search</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("Search")}</label>
             <input
-              value={filters.q}
+              value={translate(filters.q)}
               onChange={(e) => setFilters({ ...filters, q: e.target.value })}
-              placeholder="Order id, customer name or email"
+              placeholder={translate("Order id, customer name or email")}
               className="input"
             />
           </div>
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-1">Status</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("Status")}</label>
             <select
               value={filters.status}
               onChange={(e) => setFilters({ ...filters, status: e.target.value })}
               className="input"
             >
-              <option value="">All</option>
+              <option value="">{translate("All")}</option>
               {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-1">Payment</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("Payment")}</label>
             <select
               value={filters.paymentMethod}
               onChange={(e) => setFilters({ ...filters, paymentMethod: e.target.value })}
               className="input"
             >
-              <option value="">All</option>
+              <option value="">{translate("All")}</option>
               {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
             </select>
           </div>
           <div>
-            <label className="block text-label-md text-on-surface-variant mb-1">From</label>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("From")}</label>
             <input type="date" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} className="input" />
           </div>
         </div>
         <div className="flex justify-end gap-2 mt-3">
-          <button type="button" onClick={resetFilters} className="btn-secondary text-sm">Reset</button>
-          <button type="submit" className="btn-primary text-sm">Apply filters</button>
+          <button type="button" onClick={resetFilters} className="btn-secondary text-sm">{translate("Reset")}</button>
+          <button type="submit" className="btn-primary text-sm">{translate("Apply filters")}</button>
         </div>
       </form>
 
       {error && (
         <div className="card p-4 bg-error/10 text-error text-sm flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={load} className="text-primary font-semibold">Retry</button>
+          <button onClick={load} className="text-primary font-semibold">{translate("Retry")}</button>
         </div>
       )}
 
@@ -117,13 +118,13 @@ export default function Orders() {
         <table className="w-full text-sm">
           <thead className="text-left text-label-md text-on-surface-variant">
             <tr>
-              <th className="px-4 py-3">Order</th>
-              <th className="px-4 py-3">Customer</th>
-              <th className="px-4 py-3">Items</th>
-              <th className="px-4 py-3">Total</th>
-              <th className="px-4 py-3">Payment</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Tracking</th>
+              <th className="px-4 py-3">{translate("Order")}</th>
+              <th className="px-4 py-3">{translate("Customer")}</th>
+              <th className="px-4 py-3">{translate("Items")}</th>
+              <th className="px-4 py-3">{translate("Total")}</th>
+              <th className="px-4 py-3">{translate("Payment")}</th>
+              <th className="px-4 py-3">{translate("Status")}</th>
+              <th className="px-4 py-3">{translate("Tracking")}</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
@@ -134,7 +135,7 @@ export default function Orders() {
               </td></tr>
             )}
             {!busy && orders.length === 0 && (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-on-surface-variant">No orders match.</td></tr>
+              <tr><td colSpan={8} className="px-4 py-8 text-center text-on-surface-variant">{translate("No orders match.")}</td></tr>
             )}
             {orders.map((o) => (
               <tr key={o.id} className="border-t border-outline-variant/20">
@@ -148,7 +149,7 @@ export default function Orders() {
                   {o.trackingNumber ? `${o.carrier || ''} ${o.trackingNumber}`.trim() : '—'}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <Link to={`/orders/${o.id}/track`} className="text-primary font-semibold">Manage →</Link>
+                  <Link to={`/orders/${o.id}/track`} className="text-primary font-semibold">{translate("Manage →")}</Link>
                 </td>
               </tr>
             ))}
@@ -158,24 +159,19 @@ export default function Orders() {
 
       {totalPages > 1 && (
         <div className="flex items-center justify-between">
-          <div className="text-sm text-on-surface-variant">
-            Showing {page * limit + 1}–{Math.min((page + 1) * limit, total)} of {total}
+          <div className="text-sm text-on-surface-variant"> {translate("Showing")} {page * limit + 1}–{Math.min((page + 1) * limit, total)} {translate("of")} {total}
           </div>
           <div className="flex gap-2">
             <button
               onClick={() => setPage((p) => Math.max(0, p - 1))}
               disabled={page === 0}
               className="btn-secondary text-sm disabled:opacity-50"
-            >
-              ← Previous
-            </button>
+            > {translate("← Previous")} </button>
             <button
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               disabled={page >= totalPages - 1}
               className="btn-secondary text-sm disabled:opacity-50"
-            >
-              Next →
-            </button>
+            > {translate("Next →")} </button>
           </div>
         </div>
       )}

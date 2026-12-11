@@ -1,3 +1,4 @@
+import { t as translate } from './i18n/core';
 // Tiny fetch wrapper with access-token + transparent refresh.
 const BASE = import.meta.env.VITE_API_BASE || '';
 
@@ -64,7 +65,7 @@ export async function api(path, { method = 'GET', body, headers = {}, auth = tru
     err.data = {
       error: 'NETWORK_ERROR',
       message:
-        'Could not reach the server. Check your internet connection — if you\'re on Wi-Fi, the server may not be reachable from this network.',
+        translate("Could not reach the server. Check your internet connection — if you're on Wi-Fi, the server may not be reachable from this network."),
     };
     err.cause = networkErr;
     throw err;
@@ -130,7 +131,7 @@ export async function apiForm(path, { method = 'POST', body, auth = true, retry 
     err.data = {
       error: 'NETWORK_ERROR',
       message:
-        'Could not reach the server. Check your internet connection — if you\'re on Wi-Fi, the server may not be reachable from this network.',
+        translate("Could not reach the server. Check your internet connection — if you're on Wi-Fi, the server may not be reachable from this network."),
     };
     err.cause = networkErr;
     throw err;

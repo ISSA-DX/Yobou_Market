@@ -11,6 +11,7 @@
  * keep working unchanged.
  */
 import Icon from '../Icon';
+import { t as translate } from '../../i18n/core';
 
 export default function SocialLoginButtons({ loading = false, showDivider = true }) {
   const disabled = true; // OAuth not wired yet — see header comment.
@@ -19,9 +20,7 @@ export default function SocialLoginButtons({ loading = false, showDivider = true
     <>
       {showDivider && (
         <div className="my-5 flex items-center gap-3 text-label-md text-on-surface-variant">
-          <div className="flex-1 h-px bg-outline-variant/40" />
-          OR CONTINUE WITH
-          <div className="flex-1 h-px bg-outline-variant/40" />
+          <div className="flex-1 h-px bg-outline-variant/40" /> {translate("OR CONTINUE WITH")} <div className="flex-1 h-px bg-outline-variant/40" />
         </div>
       )}
 
@@ -30,28 +29,25 @@ export default function SocialLoginButtons({ loading = false, showDivider = true
           type="button"
           disabled={disabled || loading}
           aria-disabled="true"
-          title="Bientôt disponible"
+          title={translate("Bientôt disponible")}
           className="btn-secondary py-3 disabled:opacity-60 flex items-center justify-center gap-2 cursor-not-allowed"
         >
           <Icon name="account_circle" className="text-[20px]" />
-          <span>Google · Bientôt disponible</span>
+          <span>{translate("Google · Bientôt disponible")}</span>
         </button>
         <button
           type="button"
           disabled={disabled || loading}
           aria-disabled="true"
-          title="Bientôt disponible"
+          title={translate("Bientôt disponible")}
           className="btn-secondary py-3 disabled:opacity-60 flex items-center justify-center gap-2 cursor-not-allowed"
         >
           <Icon name="phone_iphone" className="text-[20px]" />
-          <span>Apple · Bientôt disponible</span>
+          <span>{translate("Apple · Bientôt disponible")}</span>
         </button>
       </div>
 
-      <p className="mt-3 text-center text-label-md text-on-surface-variant">
-        La connexion Google et Apple arrive bientôt. En attendant,
-        connectez-vous avec votre e-mail et votre mot de passe.
-      </p>
+      <p className="mt-3 text-center text-label-md text-on-surface-variant"> {translate("La connexion Google et Apple arrive bientôt. En attendant, connectez-vous avec votre e-mail et votre mot de passe.")} </p>
     </>
   );
 }

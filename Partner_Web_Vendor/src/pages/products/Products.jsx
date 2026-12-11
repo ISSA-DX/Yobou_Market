@@ -12,6 +12,7 @@ import { formatPrice } from '../../lib/format';
 import { toast } from '../../lib/toast';
 import { useProductLiveSync } from '../../lib/useProductLiveSync';
 import { SURFACES, pinsFromProduct, pinLabel } from '../../lib/placement';
+import { t as translate } from '../../i18n/core';
 
 const STATUS_STYLES = {
   LIVE: 'bg-tertiary-container/20 text-tertiary border-0',
@@ -71,7 +72,7 @@ export default function Products() {
         method: 'PATCH',
         body: { stock: Math.max(0, Number(stockValue) || 0) },
       });
-      toast.success('Stock change submitted for review');
+      toast.success(translate("Stock change submitted for review"));
       setStockModal(null);
       refetch();
     } catch (e) {
@@ -85,7 +86,7 @@ export default function Products() {
     if (!deleteTarget) return;
     try {
       await api(`/api/products/${deleteTarget.id}`, { method: 'DELETE' });
-      toast.success('Delete request submitted');
+      toast.success(translate("Delete request submitted"));
       setDeleteTarget(null);
       refetch();
     } catch (e) {
@@ -101,14 +102,11 @@ export default function Products() {
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-col sm:flex-row">
         <div>
-          <h1 className="text-headline-lg font-bold">My products</h1>
-          <p className="text-on-surface-variant text-sm">
-            Changes require admin approval before they go live.
-          </p>
+          <h1 className="text-headline-lg font-bold">{translate("My products")}</h1>
+          <p className="text-on-surface-variant text-sm"> {translate("Changes require admin approval before they go live.")} </p>
         </div>
         <Link to="/products/new" className="btn-primary">
-          <Icon name="add" /> Add product
-        </Link>
+          <Icon name="add" /> {translate("Add product")} </Link>
       </div>
 
       {actionErr && (
@@ -123,13 +121,13 @@ export default function Products() {
           <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
           <input
             className="input pl-10"
-            placeholder="Search by name, category, or description"
+            placeholder={translate("Search by name, category, or description")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
         </div>
         <div className="flex items-center gap-1">
-          {[{ v: '', label: 'All' }, { v: 'LIVE', label: 'Live' }, { v: 'DRAFT', label: 'Draft' }, { v: 'HIDDEN', label: 'Hidden' }].map((s) => (
+          {[{ v: '', label: translate("All") }, { v: 'LIVE', label: translate("Live") }, { v: 'DRAFT', label: translate("Draft") }, { v: 'HIDDEN', label: translate("Hidden") }].map((s) => (
             <button
               key={s.v}
               onClick={() => setStatusFilter(s.v)}
@@ -137,7 +135,7 @@ export default function Products() {
                 statusFilter === s.v ? 'bg-primary text-white' : 'bg-surface-low text-on-surface-variant hover:bg-surface-high'
               }`}
             >
-              {s.label}
+              {translate(s.label)}
             </button>
           ))}
         </div>
@@ -150,12 +148,12 @@ export default function Products() {
         <table className="w-full text-sm">
           <thead className="text-left text-label-md text-on-surface-variant">
             <tr>
-              <th className="px-4 py-3">Product</th>
-              <th className="px-4 py-3">Category</th>
-              <th className="px-4 py-3">Price</th>
-              <th className="px-4 py-3">Stock</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3">{translate("Product")}</th>
+              <th className="px-4 py-3">{translate("Category")}</th>
+              <th className="px-4 py-3">{translate("Price")}</th>
+              <th className="px-4 py-3">{translate("Stock")}</th>
+              <th className="px-4 py-3">{translate("Status")}</th>
+              <th className="px-4 py-3 text-right">{translate("Actions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -163,7 +161,7 @@ export default function Products() {
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-on-surface-variant">
                   <Icon name="progress_activity" className="text-[24px] animate-spin inline-block" />
-                  <span className="ml-2">Loading products…</span>
+                  <span className="ml-2">{translate("Loading products…")}</span>
                 </td>
               </tr>
             )}
@@ -171,7 +169,7 @@ export default function Products() {
             {!loading && products.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-on-surface-variant">
-                  {photo ? 'None of your products look like that photo.' : q ? `No products match “${q}”.` : 'No products yet. Add your first product to get started.'}
+                  {photo ? translate("None of your products look like that photo.") : q ? `No products match “${q}”.` : translate("No products yet. Add your first product to get started.")}
                 </td>
               </tr>
             )}
@@ -203,7 +201,7 @@ export default function Products() {
                   <button
                     onClick={() => { setStockModal(p); setStockValue(String(p.stock)); }}
                     className="font-semibold hover:bg-surface-low px-2 py-1 rounded-md"
-                    title="Quick edit stock"
+                    title={translate("Quick edit stock")}
                   >
                     {p.stock}
                   </button>
@@ -216,14 +214,14 @@ export default function Products() {
                     <Link
                       to={`/products/${p.id}/edit`}
                       className="p-2 rounded-md hover:bg-surface-low text-on-surface-variant"
-                      title="Edit (requires approval)"
+                      title={translate("Edit (requires approval)")}
                     >
                       <Icon name="edit" className="text-[20px]" />
                     </Link>
                     <button
                       onClick={() => setDeleteTarget(p)}
                       className="p-2 rounded-md hover:bg-error/10 text-error"
-                      title="Request delete"
+                      title={translate("Request delete")}
                     >
                       <Icon name="delete" className="text-[20px]" />
                     </button>
@@ -238,21 +236,17 @@ export default function Products() {
       <Modal
         open={Boolean(stockModal)}
         onClose={() => setStockModal(null)}
-        title={`Quick stock edit · ${stockModal?.name || ''}`}
+        title={translate('Quick stock edit · {name}', { name: stockModal?.name || '' })}
         footer={
           <>
-            <button onClick={() => setStockModal(null)} className="btn-secondary">Cancel</button>
+            <button onClick={() => setStockModal(null)} className="btn-secondary">{translate("Cancel")}</button>
             <button onClick={saveStock} disabled={stockBusy} className="btn-primary">
-              {stockBusy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-              Submit for review
-            </button>
+              {stockBusy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Submit for review")} </button>
           </>
         }
       >
-        <p className="text-sm text-on-surface-variant mb-3">
-          Quick stock edits are queued as a change request. Admin approval flips the stock atomically.
-        </p>
-        <label className="text-label-md text-on-surface-variant">New stock level</label>
+        <p className="text-sm text-on-surface-variant mb-3"> {translate("Quick stock edits are queued as a change request. Admin approval flips the stock atomically.")} </p>
+        <label className="text-label-md text-on-surface-variant">{translate("New stock level")}</label>
         <input
           type="number"
           min="0"
@@ -266,21 +260,15 @@ export default function Products() {
       <Modal
         open={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
-        title="Request product deletion"
+        title={translate("Request product deletion")}
         footer={
           <>
-            <button onClick={() => setDeleteTarget(null)} className="btn-secondary">Cancel</button>
-            <button onClick={confirmDelete} className="btn-danger">
-              Submit delete request
-            </button>
+            <button onClick={() => setDeleteTarget(null)} className="btn-secondary">{translate("Cancel")}</button>
+            <button onClick={confirmDelete} className="btn-danger"> {translate("Submit delete request")} </button>
           </>
         }
       >
-        <p className="text-sm text-on-surface-variant mb-3">
-          Deleting <strong>{deleteTarget?.name}</strong> requires admin approval.
-          If this product has existing orders, the admin will hide it instead of deleting it
-          (so order history stays intact).
-        </p>
+        <p className="text-sm text-on-surface-variant mb-3"> {translate("Deleting")} <strong>{deleteTarget?.name}</strong> {translate("requires admin approval. If this product has existing orders, the admin will hide it instead of deleting it (so order history stays intact).")} </p>
       </Modal>
     </div>
   );
@@ -299,7 +287,7 @@ function PlacementBadges({ product }) {
   return (
     <div className="mt-1 flex flex-wrap gap-1 max-w-[220px]">
       {curated.map((s) => (
-        <span key={s.key} title={s.label} className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-semibold">
+        <span key={s.key} title={translate(s.label)} className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-semibold">
           <Icon name={s.icon} className="text-[11px]" />{s.short}
         </span>
       ))}
@@ -310,7 +298,7 @@ function PlacementBadges({ product }) {
       ))}
       {hiddenDefaults.length > 0 && (
         <span title={hiddenDefaults.map((s) => s.label).join(', ')} className="inline-flex items-center gap-0.5 rounded-full bg-surface-high text-on-surface-variant px-1.5 py-0.5 text-[10px] font-semibold">
-          <Icon name="visibility_off" className="text-[11px]" />Not on: {hiddenDefaults.map((s) => s.short).join(', ')}
+          <Icon name="visibility_off" className="text-[11px]" />{translate("Not on:")} {hiddenDefaults.map((s) => s.short).join(', ')}
         </span>
       )}
     </div>

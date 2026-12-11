@@ -1,3 +1,4 @@
+import { t as translate } from '../i18n/core';
 import Icon from './Icon';
 
 
@@ -37,7 +38,7 @@ export default function TrustStrip() {
         {TRUST_SIGNALS.map((s) => (
 
           <div
-            key={s.label}
+            key={translate(s.label)}
             className="snap-start flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-outline-variant/20 shadow-sm min-w-[150px]"
           >
 
@@ -49,9 +50,9 @@ export default function TrustStrip() {
 
             <div className="min-w-0">
 
-              <div className="text-[11px] font-bold text-on-surface leading-tight">{s.label}</div>
+              <div className="text-[11px] font-bold text-on-surface leading-tight">{translate(s.label)}</div>
 
-              <div className="text-[10px] text-on-surface-variant leading-tight">{s.desc}</div>
+              <div className="text-[10px] text-on-surface-variant leading-tight">{translate(s.desc)}</div>
 
             </div>
 

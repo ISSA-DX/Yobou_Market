@@ -16,6 +16,7 @@ import TrackingMap, { ago } from '../../components/TrackingMap';
 import { toast } from '../../lib/toast';
 import { formatPrice } from '../../lib/format';
 import { useCourierGps } from '../../lib/useCourierGps';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const STATUS = {
   ASSIGNED: { label: 'Ready for pickup', cls: 'bg-secondary/20 text-secondary' },
@@ -69,7 +70,7 @@ export default function Courier() {
       setOnDuty(next);
       toast.info(next ? 'You are on duty — sharing your location.' : 'Off duty — location sharing stopped.');
     } catch {
-      toast.error('Could not change duty status.');
+      toast.error(translate("Could not change duty status."));
     } finally {
       setDutyBusy(false);
     }
@@ -79,7 +80,7 @@ export default function Courier() {
     setBusyId(job.id);
     try {
       await api(`/api/driver/deliveries/${job.id}/pickup`, { method: 'POST' });
-      toast.success(`Order ${shortId(job.order.id)} picked up`);
+      toast.success(translate('Order {id} picked up', { id: shortId(job.order.id) }));
       refetch();
     } catch (e) {
       toast.error(e.data?.error === 'ORDER_ALREADY_FINAL' ? 'This order was cancelled.' : 'Could not update the job.');
@@ -100,13 +101,13 @@ export default function Courier() {
             <Icon name="two_wheeler" className="text-[20px]" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="font-bold leading-tight">Yobou Courier</div>
+            <div className="font-bold leading-tight">{translate("Yobou Courier")}</div>
             <div className="text-label-md text-on-surface-variant truncate">{user?.name}</div>
           </div>
-          <button onClick={refetch} className="p-2 rounded-md hover:bg-surface-low" aria-label="Refresh">
+          <button onClick={refetch} className="p-2 rounded-md hover:bg-surface-low" aria-label={translate("Refresh")}>
             <Icon name="refresh" className={loading ? 'animate-spin' : ''} />
           </button>
-          <button onClick={() => navigate('/logout')} className="p-2 rounded-md hover:bg-surface-low" aria-label="Sign out">
+          <button onClick={() => navigate('/logout')} className="p-2 rounded-md hover:bg-surface-low" aria-label={translate("Sign out")}>
             <Icon name="logout" />
           </button>
         </div>
@@ -117,13 +118,13 @@ export default function Courier() {
           <div className="flex items-center gap-3">
             <span className={`w-3 h-3 rounded-full ${onDuty ? (gpsError ? 'bg-error' : 'bg-tertiary animate-pulse') : 'bg-outline-variant'}`} />
             <div className="flex-1 min-w-0">
-              <div className="font-bold">{onDuty ? 'On duty' : 'Off duty'}</div>
+              <div className="font-bold">{onDuty ? translate("On duty") : translate("Off duty")}</div>
               <div className="text-label-md text-on-surface-variant">
-                {!onDuty && 'Go on duty to receive jobs and share your live location.'}
+                {!onDuty && translate("Go on duty to receive jobs and share your live location.")}
                 {onDuty && gpsError}
-                {onDuty && !gpsError && !position && 'Getting your GPS position…'}
+                {onDuty && !gpsError && !position && translate("Getting your GPS position…")}
                 {onDuty && !gpsError && position && (
-                  <>Sharing location{position.accuracy ? ` (±${Math.round(position.accuracy)} m)` : ''}{lastSentAt ? ` · sent ${ago(lastSentAt)}` : ''}</>
+                  <>{translate("Sharing location")}{position.accuracy ? ` (±${Math.round(position.accuracy)} m)` : ''}{lastSentAt ? ` · sent ${ago(lastSentAt)}` : ''}</>
                 )}
               </div>
             </div>
@@ -140,7 +141,7 @@ export default function Courier() {
           {onDuty && position && (
             <TrackingMap
               height={200}
-              markers={[{ id: 'me', lat: position.lat, lng: position.lng, kind: 'courier', label: 'You' }]}
+              markers={[{ id: 'me', lat: position.lat, lng: position.lng, kind: 'courier', label: translate("You") }]}
             />
           )}
         </section>
@@ -148,19 +149,19 @@ export default function Courier() {
         {stats && (
           <div className="grid grid-cols-2 gap-3">
             <div className="card p-4">
-              <div className="text-label-md text-on-surface-variant">Delivered today</div>
+              <div className="text-label-md text-on-surface-variant">{translate("Delivered today")}</div>
               <div className="text-headline-lg font-bold">{stats.deliveredToday}</div>
             </div>
             <div className="card p-4">
-              <div className="text-label-md text-on-surface-variant">Cash collected today</div>
+              <div className="text-label-md text-on-surface-variant">{translate("Cash collected today")}</div>
               <div className="text-headline-lg font-bold">{formatPrice(stats.codCollectedTodayCents, currency)}</div>
             </div>
             <div className={`card p-4 ${stats.cashToHandInCents > 0 ? 'bg-secondary/10' : ''}`}>
-              <div className="text-label-md text-on-surface-variant">Cash to hand in to Yobou</div>
+              <div className="text-label-md text-on-surface-variant">{translate("Cash to hand in to Yobou")}</div>
               <div className="text-headline-lg font-bold">{formatPrice(stats.cashToHandInCents || 0, currency)}</div>
             </div>
             <div className="card p-4">
-              <div className="text-label-md text-on-surface-variant">Your rating</div>
+              <div className="text-label-md text-on-surface-variant">{translate("Your rating")}</div>
               <div className="text-headline-lg font-bold flex items-center gap-1">
                 {stats.avgRating != null ? stats.avgRating.toFixed(1) : '—'}
                 <Icon name="star" className="text-secondary text-[22px]" />
@@ -178,11 +179,11 @@ export default function Courier() {
           ))}
         </div>
 
-        {loading && !data && <div className="text-center text-on-surface-variant py-8">Loading…</div>}
+        {loading && !data && <div className="text-center text-on-surface-variant py-8">{translate("Loading…")}</div>}
         {!loading && jobs.length === 0 && (
           <div className="card p-8 text-center text-on-surface-variant">
             <Icon name="inventory_2" className="text-[40px]" />
-            <div className="mt-2">{scope === 'active' ? 'No deliveries assigned right now.' : 'No completed deliveries yet.'}</div>
+            <div className="mt-2">{scope === 'active' ? translate("No deliveries assigned right now.") : translate("No completed deliveries yet.")}</div>
           </div>
         )}
 
@@ -194,12 +195,12 @@ export default function Courier() {
             <article key={job.id} className="card p-4 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <div className="font-bold">Order {shortId(job.order.id)}</div>
+                  <div className="font-bold">{translate("Order")} {shortId(job.order.id)}</div>
                   <div className="text-label-md text-on-surface-variant">
-                    {job.order.items.reduce((s, i) => s + i.quantity, 0)} item(s) · assigned {new Date(job.assignedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {job.order.items.reduce((s, i) => s + i.quantity, 0)} {translate("item(s) · assigned")} {new Date(job.assignedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </div>
                 </div>
-                <StatusBadge status={job.status} label={st.label} />
+                <StatusBadge status={job.status} label={translate(st.label)} />
               </div>
 
               {/* Route: stop 1 pickup → stop 2 drop-off */}
@@ -213,7 +214,7 @@ export default function Courier() {
                     <Icon name={job.status === 'ASSIGNED' ? 'storefront' : 'check'} className="text-[18px]" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="eyebrow">Pick up</div>
+                    <div className="eyebrow">{translate("Pick up")}</div>
                     <div className="font-semibold">{pickups.join(', ')}</div>
                     <ul className="mt-1 space-y-0.5 text-on-surface-variant">
                       {job.order.items.map((i) => (
@@ -230,12 +231,11 @@ export default function Courier() {
                     <Icon name={job.status === 'DELIVERED' ? 'check' : 'location_on'} className="text-[18px]" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="eyebrow">Drop off</div>
-                    <div className="font-semibold">{job.order.customerName || 'Customer'}</div>
+                    <div className="eyebrow">{translate("Drop off")}</div>
+                    <div className="font-semibold">{job.order.customerName || translate("Customer")}</div>
                     <div className="text-on-surface-variant">{a.line1}, {a.city} {a.state} {a.postal}</div>
                     <a href={mapsUrl(a)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-primary font-semibold text-label-md">
-                      <Icon name="directions" className="text-[16px]" /> Directions
-                    </a>
+                      <Icon name="directions" className="text-[16px]" /> {translate("Directions")} </a>
                   </div>
                 </li>
               </ol>
@@ -243,33 +243,30 @@ export default function Courier() {
               <div className={`rounded-md p-3 text-sm flex items-center gap-2 ${job.codAmountCents > 0 ? 'bg-amber-50 text-amber-900' : 'bg-surface-low text-on-surface-variant'}`}>
                 <Icon name={job.codAmountCents > 0 ? 'payments' : 'credit_score'} className="text-[20px]" />
                 {job.codAmountCents > 0
-                  ? <span>Collect <strong className="text-base">{formatPrice(job.codAmountCents, currency)}</strong> in cash</span>
-                  : <span className="font-semibold">Prepaid — nothing to collect</span>}
+                  ? <span>{translate("Collect")} <strong className="text-base">{formatPrice(job.codAmountCents, currency)}</strong> {translate("in cash")}</span>
+                  : <span className="font-semibold">{translate("Prepaid — nothing to collect")}</span>}
               </div>
 
               {job.status === 'FAILED' && job.failReason && (
-                <div className="text-sm text-error">Reason: {job.failReason}</div>
+                <div className="text-sm text-error">{translate("Reason:")} {job.failReason}</div>
               )}
               {job.status === 'DELIVERED' && (
                 <div className="text-label-md text-on-surface-variant">
                   {job.recipientName ? `Received by ${job.recipientName} · ` : ''}
-                  {job.deliveredAt && new Date(job.deliveredAt).toLocaleString()}
+                  {job.deliveredAt && new Date(job.deliveredAt).toLocaleString(getLocale())}
                 </div>
               )}
 
               {job.status === 'ASSIGNED' && (
                 <button onClick={() => pickup(job)} disabled={busyId === job.id} className="btn-primary w-full py-3 disabled:opacity-60">
-                  <Icon name="inventory" /> I&apos;ve picked up the items
-                </button>
+                  <Icon name="inventory" /> {translate("I've picked up the items")} </button>
               )}
               {job.status === 'PICKED_UP' && (
                 <div className="grid grid-cols-2 gap-2">
                   <button onClick={() => setFailJob(job)} className="btn-secondary py-3 text-error">
-                    <Icon name="report" /> Couldn&apos;t deliver
-                  </button>
+                    <Icon name="report" /> {translate("Couldn't deliver")} </button>
                   <button onClick={() => setDeliverJob(job)} className="btn-primary py-3">
-                    <Icon name="check_circle" /> Delivered
-                  </button>
+                    <Icon name="check_circle" /> {translate("Delivered")} </button>
                 </div>
               )}
             </article>
@@ -310,7 +307,7 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
       // Proof of delivery: where the hand-over happened.
       if (position) { body.lat = position.lat; body.lng = position.lng; }
       await api(`/api/driver/deliveries/${job.id}/deliver`, { method: 'POST', body });
-      toast.success('Delivery completed');
+      toast.success(translate("Delivery completed"));
       onDone();
     } catch (e) {
       const codeErr = e.data?.error;
@@ -328,17 +325,17 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
     <Modal
       open
       onClose={onClose}
-      title={`Deliver ${shortId(job.order.id)}`}
+      title={translate('Deliver {id}', { id: shortId(job.order.id) })}
       footer={(
         <>
-          <button onClick={onClose} className="btn-secondary">Back</button>
-          <button onClick={submit} disabled={busy || code.trim().length !== 4} className="btn-primary disabled:opacity-60">Confirm delivery</button>
+          <button onClick={onClose} className="btn-secondary">{translate("Back")}</button>
+          <button onClick={submit} disabled={busy || code.trim().length !== 4} className="btn-primary disabled:opacity-60">{translate("Confirm delivery")}</button>
         </>
       )}
     >
       <div className="space-y-3 text-sm">
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Customer&apos;s delivery code</span>
+          <span className="text-label-md text-on-surface-variant">{translate("Customer's delivery code")}</span>
           <input
             className="input mt-1 text-center text-2xl tracking-[0.5em] font-bold"
             inputMode="numeric"
@@ -350,18 +347,18 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
           />
         </label>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Received by</span>
+          <span className="text-label-md text-on-surface-variant">{translate("Received by")}</span>
           <input className="input mt-1" value={recipientName} onChange={(e) => setRecipientName(e.target.value)} />
         </label>
         {cod && (
           <label className="block">
-            <span className="text-label-md text-on-surface-variant">Cash collected (due {formatPrice(job.codAmountCents, currency)})</span>
+            <span className="text-label-md text-on-surface-variant">{translate("Cash collected (due")} {formatPrice(job.codAmountCents, currency)})</span>
             <input className="input mt-1" type="number" inputMode="decimal" min="0" step="0.01" value={cash} onChange={(e) => setCash(e.target.value)} />
           </label>
         )}
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Note (optional)</span>
-          <input className="input mt-1" placeholder="e.g. Left with the guard" value={proofNote} onChange={(e) => setProofNote(e.target.value)} />
+          <span className="text-label-md text-on-surface-variant">{translate("Note (optional)")}</span>
+          <input className="input mt-1" placeholder={translate("e.g. Left with the guard")} value={proofNote} onChange={(e) => setProofNote(e.target.value)} />
         </label>
         {err && <div className="text-error">{err}</div>}
       </div>
@@ -381,10 +378,10 @@ function FailModal({ job, onClose, onDone }) {
     setBusy(true);
     try {
       await api(`/api/driver/deliveries/${job.id}/fail`, { method: 'POST', body: { reason } });
-      toast.info('Reported — the Yobou team will reschedule.');
+      toast.info(translate("Reported — the Yobou team will reschedule."));
       onDone();
     } catch {
-      toast.error('Could not report the attempt.');
+      toast.error(translate("Could not report the attempt."));
     } finally {
       setBusy(false);
     }
@@ -394,11 +391,11 @@ function FailModal({ job, onClose, onDone }) {
     <Modal
       open
       onClose={onClose}
-      title="Couldn't deliver"
+      title={translate("Couldn't deliver")}
       footer={(
         <>
-          <button onClick={onClose} className="btn-secondary">Back</button>
-          <button onClick={submit} disabled={busy || reason.trim().length < 3} className="btn-danger disabled:opacity-60">Report</button>
+          <button onClick={onClose} className="btn-secondary">{translate("Back")}</button>
+          <button onClick={submit} disabled={busy || reason.trim().length < 3} className="btn-danger disabled:opacity-60">{translate("Report")}</button>
         </>
       )}
     >
@@ -408,8 +405,8 @@ function FailModal({ job, onClose, onDone }) {
             <input type="radio" name="fail-reason" checked={reason === r} onChange={() => setReason(r)} /> {r}
           </label>
         ))}
-        <input className="input" placeholder="Other reason" value={FAIL_REASONS.includes(reason) ? '' : reason} onChange={(e) => setReason(e.target.value)} />
-        <p className="text-label-md text-on-surface-variant">Keep the items safe — an admin will re-assign the delivery.</p>
+        <input className="input" placeholder={translate("Other reason")} value={FAIL_REASONS.includes(reason) ? '' : reason} onChange={(e) => setReason(e.target.value)} />
+        <p className="text-label-md text-on-surface-variant">{translate("Keep the items safe — an admin will re-assign the delivery.")}</p>
       </div>
     </Modal>
   );

@@ -4,6 +4,7 @@ import { api } from '../../api';
 import Icon from '../../components/Icon';
 import { toast } from '../../lib/toast';
 import { termsUrl, privacyUrl } from '../../lib/legal';
+import { t as translate } from '../../i18n/core';
 
 const KNOWN_CATEGORIES = [
   'Electronics', 'Phones', 'Computers', 'Fashion', 'Shoes', 'Beauty', 'Home', 'Kitchen',
@@ -65,14 +66,14 @@ export default function Register() {
   async function handleSubmit(e) {
     e.preventDefault();
     if (!acceptTerms) {
-      setErr('Please accept the Terms of Service (seller section) to apply.');
+      setErr(translate("Please accept the Terms of Service (seller section) to apply."));
       return;
     }
     setErr(''); setBusy(true);
     try {
       await api('/api/vendors/register', { method: 'POST', body: { ...form, acceptTerms: true }, auth: false });
       setSubmitted(true);
-      toast.success('Application submitted! Sign in once approved.');
+      toast.success(translate("Application submitted! Sign in once approved."));
       setTimeout(() => navigate('/login'), 1500);
     } catch (e) {
       setErr(humanizeError(e.data?.error));
@@ -92,13 +93,10 @@ export default function Register() {
           <div className="mx-auto w-24 h-24 rounded-full bg-tertiary-container/30 flex items-center justify-center">
             <Icon name="check_circle" className="text-tertiary text-[44px]" />
           </div>
-          <h1 className="mt-6 text-headline-lg font-bold">Application submitted</h1>
-          <p className="mt-2 text-on-surface-variant">
-            Thanks for applying! Our team reviews each vendor within 1-2 business days.
-            We'll email you at <span className="font-semibold text-on-surface">{form.email}</span> once your account is approved.
-          </p>
+          <h1 className="mt-6 text-headline-lg font-bold">{translate("Application submitted")}</h1>
+          <p className="mt-2 text-on-surface-variant"> {translate("Thanks for applying! Our team reviews each vendor within 1-2 business days. We'll email you at")} <span className="font-semibold text-on-surface">{form.email}</span> {translate("once your account is approved.")} </p>
           <div className="mt-8">
-            <Link to="/login" className="btn-primary w-full py-3 inline-flex">Continue to sign in</Link>
+            <Link to="/login" className="btn-primary w-full py-3 inline-flex">{translate("Continue to sign in")}</Link>
           </div>
         </div>
       </div>
@@ -111,28 +109,28 @@ export default function Register() {
         <div className="flex items-center gap-2 mb-6">
           <div className="w-10 h-10 rounded-md bg-gradient-to-br from-primary-container to-primary text-white flex items-center justify-center font-black shadow-pop text-lg">Y</div>
           <div>
-            <div className="font-bold text-xl">Yobou Partner</div>
-            <div className="text-label-md text-on-surface-variant">Apply to sell on Yobou</div>
+            <div className="font-bold text-xl">{translate("Yobou Partner")}</div>
+            <div className="text-label-md text-on-surface-variant">{translate("Apply to sell on Yobou")}</div>
           </div>
         </div>
 
         <div className="card p-6">
-          <h1 className="text-headline-lg font-bold">Vendor application</h1>
-          <p className="mt-1 text-on-surface-variant text-sm">Tell us about your business. We'll review your application within 1-2 business days.</p>
+          <h1 className="text-headline-lg font-bold">{translate("Vendor application")}</h1>
+          <p className="mt-1 text-on-surface-variant text-sm">{translate("Tell us about your business. We'll review your application within 1-2 business days.")}</p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="text-label-md text-on-surface-variant">Your full name *</label>
-              <input className="input mt-1" required value={form.name} onChange={(e) => update('name', e.target.value)} placeholder="Jane Doe" />
+              <label className="text-label-md text-on-surface-variant">{translate("Your full name *")}</label>
+              <input className="input mt-1" required value={form.name} onChange={(e) => update('name', e.target.value)} placeholder={translate("Jane Doe")} />
             </div>
 
             <div>
-              <label className="text-label-md text-on-surface-variant">Email *</label>
-              <input className="input mt-1" type="email" required value={form.email} onChange={(e) => update('email', e.target.value)} placeholder="you@example.com" />
+              <label className="text-label-md text-on-surface-variant">{translate("Email *")}</label>
+              <input className="input mt-1" type="email" required value={form.email} onChange={(e) => update('email', e.target.value)} placeholder={translate("you@example.com")} />
             </div>
 
             <div>
-              <label className="text-label-md text-on-surface-variant">Password *</label>
+              <label className="text-label-md text-on-surface-variant">{translate("Password *")}</label>
               <div className="relative mt-1">
                 <input
                   className="input pr-10"
@@ -141,13 +139,13 @@ export default function Register() {
                   minLength={8}
                   value={form.password}
                   onChange={(e) => update('password', e.target.value)}
-                  placeholder="At least 8 characters"
+                  placeholder={translate("At least 8 characters")}
                 />
                 <button
                   type="button"
                   onClick={() => setShow((s) => !s)}
                   className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant"
-                  aria-label="Show password"
+                  aria-label={translate("Show password")}
                 >
                   <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
                 </button>
@@ -163,21 +161,21 @@ export default function Register() {
             </div>
 
             <div className="border-t border-outline-variant/30 pt-4">
-              <h2 className="font-semibold text-on-surface">Business details</h2>
+              <h2 className="font-semibold text-on-surface">{translate("Business details")}</h2>
             </div>
 
             <div>
-              <label className="text-label-md text-on-surface-variant">Business name *</label>
-              <input className="input mt-1" required value={form.businessName} onChange={(e) => update('businessName', e.target.value)} placeholder="Acme Goods LLC" />
+              <label className="text-label-md text-on-surface-variant">{translate("Business name *")}</label>
+              <input className="input mt-1" required value={form.businessName} onChange={(e) => update('businessName', e.target.value)} placeholder={translate("Acme Goods LLC")} />
             </div>
 
             <div>
-              <label className="text-label-md text-on-surface-variant">Phone *</label>
+              <label className="text-label-md text-on-surface-variant">{translate("Phone *")}</label>
               <input className="input mt-1" required value={form.phone} onChange={(e) => update('phone', e.target.value)} placeholder="+1 555 123 4567" />
             </div>
 
             <div>
-              <label className="text-label-md text-on-surface-variant">Business license URL (optional)</label>
+              <label className="text-label-md text-on-surface-variant">{translate("Business license URL (optional)")}</label>
               <input
                 className="input mt-1"
                 type="url"
@@ -188,16 +186,16 @@ export default function Register() {
             </div>
 
             <div>
-              <label className="text-label-md text-on-surface-variant">Categories you sell *</label>
+              <label className="text-label-md text-on-surface-variant">{translate("Categories you sell *")}</label>
               <div className="mt-1 flex gap-2">
                 <input
                   className="input"
                   value={catInput}
                   onChange={(e) => setCatInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCategory(); } }}
-                  placeholder="Type a category and press Enter"
+                  placeholder={translate("Type a category and press Enter")}
                 />
-                <button type="button" onClick={addCategory} className="btn-secondary px-4">Add</button>
+                <button type="button" onClick={addCategory} className="btn-secondary px-4">{translate("Add")}</button>
               </div>
               {form.categories.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -212,7 +210,7 @@ export default function Register() {
                 </div>
               )}
               <div className="mt-2 flex flex-wrap gap-1.5">
-                <span className="text-label-sm text-on-surface-variant mr-1">Suggestions:</span>
+                <span className="text-label-sm text-on-surface-variant mr-1">{translate("Suggestions:")}</span>
                 {KNOWN_CATEGORIES.slice(0, 8).map((c) => (
                   <button
                     key={c}
@@ -229,25 +227,21 @@ export default function Register() {
 
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-1" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} />
-              <span>
-                I agree to the{' '}
-                <a href={`${termsUrl}#sellers`} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold">Terms of Service</a>
-                {' '}(including Yobou&apos;s commission and payout rules) and the{' '}
-                <a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold">Privacy Policy</a>.
+              <span> {translate("I agree to the")}{' '}
+                <a href={`${termsUrl}#sellers`} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold">{translate("Terms of Service")}</a>
+                {' '}{translate("(including Yobou's commission and payout rules) and the")}{' '}
+                <a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold">{translate("Privacy Policy")}</a>.
               </span>
             </label>
 
             {err && <div className="text-error text-sm">{err}</div>}
 
             <button type="submit" disabled={busy || !acceptTerms} className="btn-primary w-full py-3 disabled:opacity-60">
-              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-              Submit application
-            </button>
+              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Submit application")} </button>
           </form>
 
-          <div className="mt-6 text-center text-sm text-on-surface-variant">
-            Already have an account?{' '}
-            <Link to="/login" className="text-primary font-semibold">Sign in</Link>
+          <div className="mt-6 text-center text-sm text-on-surface-variant"> {translate("Already have an account?")}{' '}
+            <Link to="/login" className="text-primary font-semibold">{translate("Sign in")}</Link>
           </div>
         </div>
       </div>

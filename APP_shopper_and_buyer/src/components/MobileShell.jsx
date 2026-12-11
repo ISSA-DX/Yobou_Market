@@ -7,6 +7,7 @@ import NetworkStatus from './NetworkStatus';
 import DesktopHeader from './DesktopHeader';
 import SiteFooter from './SiteFooter';
 import { useIsDesktop } from '../lib/useMediaQuery';
+import { t as translate } from '../i18n/core';
 
 const NAV = [
   { to: '/home', label: 'Home', icon: 'home' },
@@ -84,7 +85,7 @@ export default function MobileShell({ tabs = true }) {
                       </span>
                     )}
                   </div>
-                  <span className={isActive ? 'font-bold' : 'font-medium'}>{item.label}</span>
+                  <span className={`text-center leading-tight px-0.5 break-words ${isActive ? 'font-bold' : 'font-medium'}`}>{translate(item.label)}</span>
                 </>
               )}
             </NavLink>

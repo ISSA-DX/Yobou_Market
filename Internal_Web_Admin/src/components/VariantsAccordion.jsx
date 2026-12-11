@@ -12,6 +12,7 @@
 import { useEffect, useState } from 'react';
 import VariantsEditor from './VariantsEditor';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 export default function VariantsAccordion({ form, update, errors = {} }) {
   const count = Array.isArray(form.variants) ? form.variants.length : 0;
@@ -47,17 +48,16 @@ export default function VariantsAccordion({ form, update, errors = {} }) {
             name={open ? 'expand_more' : 'chevron_right'}
             className="text-[20px] text-on-surface-variant"
           />
-          <span className="font-semibold text-sm">Variants</span>
-          <span className="text-label-sm text-on-surface-variant font-normal">(optional)</span>
+          <span className="font-semibold text-sm">{translate("Variants")}</span>
+          <span className="text-label-sm text-on-surface-variant font-normal">{translate("(optional)")}</span>
         </span>
         <span
           className={`text-label-sm rounded-full px-2 py-0.5 ${
             count > 0 ? 'bg-primary/10 text-primary' : 'bg-surface-low text-on-surface-variant'
           }`}
-          aria-label={`${count} variant${count === 1 ? '' : 's'} added`}
+          aria-label={translate('{count} variants added', { count })}
         >
-          {count} added
-        </span>
+          {count} {translate("added")} </span>
       </button>
 
       {open && (

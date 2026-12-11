@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { api, setAccessToken, onAuthChange, refreshAccessToken } from './api';
 import { toast } from './lib/toast';
+import { getLanguage, setLanguage as setI18nLanguage, normalizeLanguage } from './i18n/core';
+import { t as translate } from './i18n/core';
 
 const THEME_KEY = 'yobou:theme';
 const DARK_KEY = 'yobou:dark';
@@ -101,9 +103,26 @@ export const useStore = create((set, get) => ({
   dark: themeToDark(initialTheme(), safeGet(DARK_KEY, '0') === '1'),
   wishlist: readWishlist(),
   dataSaver: safeGet(DATA_SAVER_KEY, '0') === '1',
+  language: getLanguage(),
 
   setUser(user) {
     set({ user });
+    const lang = normalizeLanguage(user?.language);
+    if (lang) get()._applyLanguage(lang, false);
+  },
+
+  _applyLanguage(language, persist = true) {
+    const applied = setI18nLanguage(language);
+    set({ language: applied });
+    if (persist && get().user) {
+      return api('/api/auth/me', { method: 'PATCH', body: { language: applied } })
+        .then((data) => { if (data?.user) get().setUser(data.user); return applied; });
+    }
+    return Promise.resolve(applied);
+  },
+
+  setLanguage(language, persist = true) {
+    return get()._applyLanguage(language, persist);
   },
 
   setBootDone(v) {
@@ -139,8 +158,8 @@ export const useStore = create((set, get) => ({
     writeWishlist(next);
     set({ wishlist: next });
     if (!silent) {
-      if (removing) toast.info('Removed from wishlist');
-      else toast.success('Saved to wishlist', { action: { label: 'View', to: '/wishlist' } });
+      if (removing) toast.info(translate("Removed from wishlist"));
+      else toast.success(translate("Saved to wishlist"), { action: { label: translate("View"), to: '/wishlist' } });
     }
     return !removing;
   },
@@ -173,7 +192,7 @@ export const useStore = create((set, get) => ({
     if (data.user.theme && ['light', 'dark', 'system'].includes(data.user.theme)) {
       get()._applyTheme(data.user.theme, false);
     }
-    set({ user: data.user });
+    get().setUser(data.user);
     return data.user;
   },
 
@@ -185,7 +204,7 @@ export const useStore = create((set, get) => ({
       throw err;
     }
     setAccessToken(data.accessToken);
-    set({ user: data.user });
+    get().setUser(data.user);
     return data.user;
   },
 
@@ -207,7 +226,7 @@ export const useStore = create((set, get) => ({
     if (data.user.theme && data.user.theme !== get().theme) {
       get()._applyTheme(data.user.theme, false);
     }
-    set({ user: data.user });
+    get().setUser(data.user);
     return data.user;
   },
 
@@ -268,7 +287,7 @@ export const useStore = create((set, get) => ({
           const data = await api('/api/auth/guest', { method: 'POST', auth: false });
           if (!data?.accessToken || !data?.user) return null;
           setAccessToken(data.accessToken);
-          set({ user: data.user });
+          get().setUser(data.user);
           return data.user;
         } catch {
           return null;
@@ -306,7 +325,7 @@ export const useStore = create((set, get) => ({
         if (data.user.theme && ['light', 'dark', 'system'].includes(data.user.theme)) {
           get()._applyTheme(data.user.theme, false);
         }
-        set({ user: data.user });
+        get().setUser(data.user);
       }
     } catch { /* no session — the shopper browses anonymously until a guest is needed */ }
 

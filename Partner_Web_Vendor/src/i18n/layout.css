@@ -1,0 +1,73 @@
+/*
+ * i18n text-expansion resilience (stage 3).
+ * French UI text runs ~15-30% longer than English. These rules keep
+ * every page professionally laid out in BOTH languages: controls grow
+ * (min-height, wrapping) instead of clipping, chips/badges/tabs wrap,
+ * and long words break instead of overflowing at 360px.
+ * Deliberately separate from src/styles/index.css so the stage-3 design
+ * branch (navy #091F52 / orange #F58220 tokens) can merge without
+ * conflicts; no colours are defined here.
+ */
+
+/* Buttons: allow two-line labels instead of clipping/overflowing. */
+html[lang="fr"] .btn,
+html[lang="fr"] button,
+html[lang="fr"] [role="button"] {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+/* Fixed-height utility buttons become minimum-height in French. */
+html[lang="fr"] button[class*="h-"],
+html[lang="fr"] a[class*="h-"] {
+  height: auto;
+  min-height: 2.25rem;
+}
+
+/* Chips, badges, status pills: wrap and centre, never clip. */
+html[lang="fr"] .chip,
+html[lang="fr"] .badge,
+html[lang="fr"] [class*="badge-"] {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+  height: auto;
+  min-height: 1.5rem;
+}
+
+/* Headings and card text: break long French words, hyphenate. */
+html[lang="fr"] h1,
+html[lang="fr"] h2,
+html[lang="fr"] h3,
+html[lang="fr"] .page-title,
+html[lang="fr"] .section-title {
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+html[lang="fr"] p,
+html[lang="fr"] li,
+html[lang="fr"] label {
+  overflow-wrap: break-word;
+}
+
+/* Bottom navigation / tab bars: labels may use two lines. */
+html[lang="fr"] nav a,
+html[lang="fr"] nav button {
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.2;
+}
+
+/* Data tables (partner/admin): headers wrap instead of forcing width. */
+html[lang="fr"] .card table thead th {
+  white-space: normal;
+}
+
+/* Small phones: tighten display sizes so French fits 360px. */
+@media (max-width: 400px) {
+  html[lang="fr"] .page-title { font-size: 1.35rem; line-height: 1.25; }
+  html[lang="fr"] .section-title { font-size: 1.1rem; line-height: 1.3; }
+  html[lang="fr"] .btn-lg { padding-left: 1rem; padding-right: 1rem; }
+  html[lang="fr"] .chip { font-size: 0.72rem; }
+}

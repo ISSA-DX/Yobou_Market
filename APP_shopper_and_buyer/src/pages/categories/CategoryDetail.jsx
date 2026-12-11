@@ -34,6 +34,7 @@ import { productImage } from '../../lib/productImage';
 import { themeFor, categoryPath } from '../../lib/categoryTheme';
 import { plural, countLabel } from '../../lib/categoryFormat';
 import { Spotlight, FlashShelf, DepartmentShelf, CampaignCarousel, StoresRow, CollectionShelf, priceBands, isDeal, isShownDeal, onPage, dealPercent, RAIL_CARD } from './CategoryShowcase';
+import { t as translate } from '../../i18n/core';
 
 const SORTS = [
   { key: 'featured', label: 'Featured' },
@@ -122,11 +123,11 @@ export default function CategoryDetail() {
         <div className="w-20 h-20 rounded-full bg-surface-low mx-auto flex items-center justify-center mb-4">
           <Icon name={notFound ? 'travel_explore' : 'cloud_off'} className="text-[36px]" />
         </div>
-        <p className="text-title-md font-medium text-on-surface">{notFound ? 'This category isn’t available' : 'Could not load this category'}</p>
-        <p className="text-sm mt-1">{notFound ? 'It may have been renamed or retired.' : 'Check your connection and try again.'}</p>
+        <p className="text-title-md font-medium text-on-surface">{notFound ? translate("This category isn’t available") : translate("Could not load this category")}</p>
+        <p className="text-sm mt-1">{notFound ? translate("It may have been renamed or retired.") : translate("Check your connection and try again.")}</p>
         <div className="mt-4 flex justify-center gap-2">
-          {!notFound && <button type="button" onClick={meta.refetch} className="btn-primary px-5 py-2">Try again</button>}
-          <Link to="/categories" className="btn-secondary px-5 py-2">All categories</Link>
+          {!notFound && <button type="button" onClick={meta.refetch} className="btn-primary px-5 py-2">{translate("Try again")}</button>}
+          <Link to="/categories" className="btn-secondary px-5 py-2">{translate("All categories")}</Link>
         </div>
       </div>
     );
@@ -148,7 +149,7 @@ export default function CategoryDetail() {
         {/* Campaign banners lead; without any, the automatic spotlight. */}
         {campaigns.length > 0
           ? <CampaignCarousel campaigns={campaigns} theme={t} />
-          : hasProducts && <Spotlight products={merch.spotlight} theme={t} title={activeSub ? `${activeSub.name} deals` : 'Top deals'} />}
+          : hasProducts && <Spotlight products={merch.spotlight} theme={t} title={activeSub ? `${activeSub.name} deals` : translate("Top deals")} />}
         {hasProducts && <FlashShelf products={merch.flash} onAdd={addToCart} />}
         {collections.map((c) => <CollectionShelf key={c.id} collection={c} onAdd={addToCart} />)}
 
@@ -205,11 +206,11 @@ function Hero({ category, activeSub, theme, slug, peek }) {
       <span className="absolute -bottom-20 right-1/3 w-56 h-56 rounded-full bg-black/10" aria-hidden="true" />
 
       <div className="relative z-10 px-4 pt-3 pb-6 lg:px-10 lg:pt-6 lg:pb-10">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-label-md text-white/80 mb-3 min-w-0">
-          <Link to={activeSub ? categoryPath(category) : `/categories${category ? `?c=${category.slug}` : ''}`} className="p-2 -ml-2 rounded-full hover:bg-white/20 transition-colors shrink-0" aria-label="Back">
+        <nav aria-label={translate("Breadcrumb")} className="flex items-center gap-1 text-label-md text-white/80 mb-3 min-w-0">
+          <Link to={activeSub ? categoryPath(category) : `/categories${category ? `?c=${category.slug}` : ''}`} className="p-2 -ml-2 rounded-full hover:bg-white/20 transition-colors shrink-0" aria-label={translate("Back")}>
             <Icon name="arrow_back" className="text-[22px] text-white" />
           </Link>
-          <Link to="/categories" className="hover:text-white shrink-0">Categories</Link>
+          <Link to="/categories" className="hover:text-white shrink-0">{translate("Categories")}</Link>
           {category && (
             <>
               <Icon name="chevron_right" className="text-[16px] shrink-0" />
@@ -232,7 +233,7 @@ function Hero({ category, activeSub, theme, slug, peek }) {
               <span className="w-7 h-7 rounded-full bg-white/25 flex items-center justify-center">
                 <Icon name={activeSub?.icon || theme.icon} className="text-[17px] text-white" />
               </span>
-              <span className="text-label-md font-semibold">{activeSub ? category?.name : 'Department store'}</span>
+              <span className="text-label-md font-semibold">{activeSub ? category?.name : translate("Department store")}</span>
             </div>
             {/* text-white overrides the global brand-blue h1 rule. */}
             <h1 className="reveal reveal-slide-right text-headline-md sm:text-headline-lg lg:text-[2.5rem] font-extrabold text-white leading-tight" style={{ '--reveal-delay': '80ms' }}>{title}</h1>
@@ -247,12 +248,10 @@ function Hero({ category, activeSub, theme, slug, peek }) {
                 ))}
                 {deals > 0 && (
                   <span className="rounded-full bg-secondary text-on-secondary px-2.5 py-1 text-label-sm font-bold inline-flex items-center gap-1">
-                    <Icon name="local_offer" fill className="text-[13px]" /> Deals inside
-                  </span>
+                    <Icon name="local_offer" fill className="text-[13px]" /> {translate("Deals inside")} </span>
                 )}
                 <span className="rounded-full bg-white/15 px-2.5 py-1 text-label-sm font-semibold inline-flex items-center gap-1">
-                  <Icon name="verified" className="text-[13px]" /> Approved sellers
-                </span>
+                  <Icon name="verified" className="text-[13px]" /> {translate("Approved sellers")} </span>
               </div>
             )}
           </div>
@@ -362,7 +361,7 @@ function ProductsSection({ category, activeSub, related, scope }) {
       setPagination(res.pagination || null);
     } catch {
       if (my !== reqId.current) return;
-      setError('Could not load products.');
+      setError(translate("Could not load products."));
     } finally {
       if (my === reqId.current) { setLoading(false); setLoadingMore(false); }
     }
@@ -390,14 +389,14 @@ function ProductsSection({ category, activeSub, related, scope }) {
     <section aria-labelledby="products-h" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0">
-          <div className="eyebrow">{activeSub ? category.name : 'Browse everything'}</div>
+          <div className="eyebrow">{activeSub ? category.name : translate("Browse everything")}</div>
           <h2 id="products-h" className="text-title-lg font-bold truncate">
             {activeSub ? `All ${activeSub.name}` : `All ${category.name}`}
           </h2>
         </div>
         {!loading && !emptyScope && (
           <span className="text-label-md text-on-surface-variant whitespace-nowrap">
-            {products.length < total ? `${products.length} of ${total}` : plural(total, 'result')}
+            {products.length < total ? translate('{count} of {total}', { count: products.length, total }) : plural(total, 'result')}
           </span>
         )}
       </div>
@@ -415,7 +414,7 @@ function ProductsSection({ category, activeSub, related, scope }) {
               type="search"
             />
             {input && (
-              <button type="button" onClick={() => setInput('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-on-surface-variant" aria-label="Clear search">
+              <button type="button" onClick={() => setInput('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-on-surface-variant" aria-label={translate("Clear search")}>
                 <Icon name="close" className="text-[18px]" />
               </button>
             )}
@@ -423,13 +422,13 @@ function ProductsSection({ category, activeSub, related, scope }) {
 
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-0.5">
             <SortChip sort={sort} onChange={setSort} />
-            <FilterChip active={inStock} onClick={() => setInStock((v) => !v)} icon="inventory" label="In stock" />
+            <FilterChip active={inStock} onClick={() => setInStock((v) => !v)} icon="inventory" label={translate("In stock")} />
             {bands.length > 1 && <span className="w-px h-6 bg-outline-variant/60 shrink-0" aria-hidden="true" />}
             {bands.length > 1 && bands.map((b) => (
-              <FilterChip key={b.key} active={band === b.key} onClick={() => setBand((cur) => (cur === b.key ? null : b.key))} icon="sell" label={b.label} />
+              <FilterChip key={b.key} active={band === b.key} onClick={() => setBand((cur) => (cur === b.key ? null : b.key))} icon="sell" label={translate(b.label)} />
             ))}
             {filtered && (
-              <button type="button" onClick={reset} className="shrink-0 h-9 px-3 text-sm font-semibold text-primary">Reset</button>
+              <button type="button" onClick={reset} className="shrink-0 h-9 px-3 text-sm font-semibold text-primary">{translate("Reset")}</button>
             )}
           </div>
         </>
@@ -438,7 +437,7 @@ function ProductsSection({ category, activeSub, related, scope }) {
       {error && (
         <div className="card p-4 bg-error/10 text-error text-sm flex items-center justify-between">
           <span>{error}</span>
-          <button type="button" onClick={() => load(1)} className="text-primary font-semibold">Retry</button>
+          <button type="button" onClick={() => load(1)} className="text-primary font-semibold">{translate("Retry")}</button>
         </div>
       )}
 
@@ -454,9 +453,9 @@ function ProductsSection({ category, activeSub, related, scope }) {
               <div className="w-40 h-1 rounded-full bg-surface-high overflow-hidden" aria-hidden="true">
                 <div className="h-full bg-primary" style={{ width: `${Math.round((products.length / total) * 100)}%` }} />
               </div>
-              <span className="text-label-sm text-on-surface-variant">Showing {products.length} of {total}</span>
+              <span className="text-label-sm text-on-surface-variant">{translate("Showing")} {products.length} {translate("of")} {total}</span>
               <button type="button" onClick={() => load((pagination.page || 1) + 1)} disabled={loadingMore} className="btn-secondary px-6 py-2.5">
-                {loadingMore ? 'Loading…' : 'Show more'}
+                {loadingMore ? translate("Loading…") : translate("Show more")}
               </button>
             </div>
           )}
@@ -466,8 +465,8 @@ function ProductsSection({ category, activeSub, related, scope }) {
       {empty && !emptyScope && (
         <div className="card text-center py-10 px-6 text-on-surface-variant">
           <Icon name="search_off" className="text-[32px]" />
-          <p className="font-medium text-on-surface mt-2">No matches{q ? ` for “${q}”` : ''}{activeBand ? ` at ${activeBand.label}` : ''}{inStock ? ' in stock' : ''}</p>
-          <button type="button" onClick={reset} className="mt-2 text-sm text-primary font-semibold">Clear filters</button>
+          <p className="font-medium text-on-surface mt-2">{translate("No matches")}{q ? ` for “${q}”` : ''}{activeBand ? ` at ${translate(activeBand.label)}` : ''}{inStock ? translate("in stock") : ''}</p>
+          <button type="button" onClick={reset} className="mt-2 text-sm text-primary font-semibold">{translate("Clear filters")}</button>
         </div>
       )}
 
@@ -486,7 +485,7 @@ function SortChip({ sort, onChange }) {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`h-9 pl-3 pr-2 rounded-full border inline-flex items-center gap-1 text-sm font-medium whitespace-nowrap ${sort !== 'featured' ? 'bg-primary/10 border-primary text-primary' : 'bg-white border-outline-variant/60'}`}
+        className={`min-h-9 py-1.5 pl-3 pr-2 rounded-full border inline-flex items-center gap-1 text-sm font-medium whitespace-nowrap ${sort !== 'featured' ? 'bg-primary/10 border-primary text-primary' : 'bg-white border-outline-variant/60'}`}
       >
         <Icon name="swap_vert" className="text-[18px]" />
         {label}
@@ -495,7 +494,7 @@ function SortChip({ sort, onChange }) {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <ul className="fixed left-4 mt-1 w-56 bg-white rounded-xl shadow-elevation-3 border border-outline-variant/40 z-50 py-1" role="listbox" aria-label="Sort by">
+          <ul className="fixed left-4 mt-1 w-56 bg-white rounded-xl shadow-elevation-3 border border-outline-variant/40 z-50 py-1" role="listbox" aria-label={translate("Sort by")}>
             {SORTS.map((s) => (
               <li key={s.key}>
                 <button
@@ -505,7 +504,7 @@ function SortChip({ sort, onChange }) {
                   role="option"
                   aria-selected={sort === s.key}
                 >
-                  {s.label}
+                  {translate(s.label)}
                   {sort === s.key && <Icon name="check" className="text-[18px]" />}
                 </button>
               </li>
@@ -523,7 +522,7 @@ function FilterChip({ active, onClick, icon, label }) {
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`shrink-0 h-9 px-3 rounded-full border inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap ${active ? 'bg-primary/10 border-primary text-primary' : 'bg-white border-outline-variant/60'}`}
+      className={`shrink-0 min-h-9 py-1.5 px-3 rounded-full border inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap ${active ? 'bg-primary/10 border-primary text-primary' : 'bg-white border-outline-variant/60'}`}
     >
       <Icon name={active ? 'check' : icon} className="text-[18px]" />
       {label}
@@ -540,10 +539,8 @@ function ComingSoon({ category, activeSub, related }) {
       <div className="w-16 h-16 rounded-2xl bg-secondary/20 text-on-secondary mx-auto flex items-center justify-center mb-3">
         <Icon name="schedule" className="text-[32px]" />
       </div>
-      <p className="text-title-md font-semibold">Coming soon to {activeSub?.name || category.name}</p>
-      <p className="text-sm text-on-surface-variant mt-1 max-w-sm mx-auto">
-        Approved sellers are stocking this department now. In the meantime, here’s what’s available nearby.
-      </p>
+      <p className="text-title-md font-semibold">{translate("Coming soon to")} {activeSub?.name || category.name}</p>
+      <p className="text-sm text-on-surface-variant mt-1 max-w-sm mx-auto"> {translate("Approved sellers are stocking this department now. In the meantime, here’s what’s available nearby.")} </p>
       {(stocked.length > 0 || stockedCats.length > 0) && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {stocked.map((s) => (
@@ -575,9 +572,9 @@ function GuidePanel({ category, activeSub, theme }) {
   const guide = activeSub?.guide?.length ? activeSub.guide : category.guide || [];
   const faqs = activeSub?.faqs?.length ? activeSub.faqs : category.faqs || [];
   const tabs = useMemo(() => [
-    (intro || activeSub?.description) && { key: 'about', label: 'About', icon: 'info' },
-    guide.length > 0 && { key: 'guide', label: 'Buying guide', icon: 'tips_and_updates' },
-    faqs.length > 0 && { key: 'faqs', label: 'FAQs', icon: 'quiz' },
+    (intro || activeSub?.description) && { key: 'about', label: translate("About"), icon: 'info' },
+    guide.length > 0 && { key: 'guide', label: translate("Buying guide"), icon: 'tips_and_updates' },
+    faqs.length > 0 && { key: 'faqs', label: translate("FAQs"), icon: 'quiz' },
   ].filter(Boolean), [intro, guide, faqs, activeSub]);
   const [tab, setTab] = useState(tabs[0]?.key);
   const [expanded, setExpanded] = useState(false);
@@ -591,12 +588,12 @@ function GuidePanel({ category, activeSub, theme }) {
           <Icon name="menu_book" className="text-[20px]" />
         </span>
         <div className="min-w-0">
-          <div className="eyebrow">Shopping guide</div>
-          <h2 id="guide-h" className="text-title-md font-semibold truncate">Buying {activeSub ? activeSub.name : category.name} with confidence</h2>
+          <div className="eyebrow">{translate("Shopping guide")}</div>
+          <h2 id="guide-h" className="text-title-md font-semibold truncate">{translate("Buying")} {activeSub ? activeSub.name : category.name} {translate("with confidence")}</h2>
         </div>
       </div>
 
-      <div role="tablist" aria-label="Shopping guide" className="mt-3 px-4 flex gap-1 border-b border-outline-variant/40 overflow-x-auto no-scrollbar">
+      <div role="tablist" aria-label={translate("Shopping guide")} className="mt-3 px-4 flex gap-1 border-b border-outline-variant/40 overflow-x-auto no-scrollbar">
         {tabs.map((x) => (
           <button
             key={x.key}
@@ -608,7 +605,7 @@ function GuidePanel({ category, activeSub, theme }) {
               current === x.key ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant hover:text-on-surface'
             }`}
           >
-            <Icon name={x.icon} className="text-[18px]" /> {x.label}
+            <Icon name={x.icon} className="text-[18px]" /> {translate(x.label)}
           </button>
         ))}
       </div>
@@ -622,7 +619,7 @@ function GuidePanel({ category, activeSub, theme }) {
                 <p className={`text-sm text-on-surface-variant leading-relaxed ${expanded ? '' : 'line-clamp-3'}`}>{intro}</p>
                 {intro.length > 180 && (
                   <button type="button" onClick={() => setExpanded((v) => !v)} className="text-sm text-primary font-semibold">
-                    {expanded ? 'Show less' : 'Read more'}
+                    {expanded ? translate("Show less") : translate("Read more")}
                   </button>
                 )}
               </>
@@ -636,8 +633,8 @@ function GuidePanel({ category, activeSub, theme }) {
               <li key={i} className="flex gap-3">
                 <span className="w-7 h-7 rounded-full bg-primary text-white text-sm font-bold flex items-center justify-center shrink-0">{i + 1}</span>
                 <div>
-                  <h3 className="font-semibold text-sm">{g.title}</h3>
-                  <p className="text-sm text-on-surface-variant leading-relaxed mt-0.5">{g.body}</p>
+                  <h3 className="font-semibold text-sm">{translate(g.title)}</h3>
+                  <p className="text-sm text-on-surface-variant leading-relaxed mt-0.5">{translate(g.body)}</p>
                 </div>
               </li>
             ))}
@@ -649,10 +646,10 @@ function GuidePanel({ category, activeSub, theme }) {
             {faqs.map((f, i) => (
               <details key={i} className="group" open={i === 0}>
                 <summary className="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer list-none font-medium text-sm hover:bg-surface-low">
-                  {f.q}
+                  {translate(f.q)}
                   <Icon name="expand_more" className="text-[22px] text-on-surface-variant transition-transform group-open:rotate-180 shrink-0" />
                 </summary>
-                <p className="px-4 pb-4 text-sm text-on-surface-variant leading-relaxed">{f.a}</p>
+                <p className="px-4 pb-4 text-sm text-on-surface-variant leading-relaxed">{translate(f.a)}</p>
               </details>
             ))}
           </div>
@@ -661,7 +658,7 @@ function GuidePanel({ category, activeSub, theme }) {
 
       <Link to="/help" className="flex items-center gap-2 px-4 py-3 border-t border-outline-variant/40 text-sm hover:bg-surface-low">
         <Icon name="support_agent" className="text-[20px] text-primary" />
-        <span className="flex-1">Still have a question? <span className="text-primary font-semibold">Visit the Help centre</span></span>
+        <span className="flex-1">{translate("Still have a question?")} <span className="text-primary font-semibold">{translate("Visit the Help centre")}</span></span>
         <Icon name="chevron_right" className="text-[20px] text-on-surface-variant" />
       </Link>
     </section>
@@ -673,10 +670,10 @@ function RelatedSection({ related }) {
     <section aria-labelledby="related-h">
       <div className="flex items-end justify-between gap-3 mb-3">
         <div>
-          <div className="eyebrow">Keep exploring</div>
-          <h2 id="related-h" className="text-title-lg font-semibold">More categories</h2>
+          <div className="eyebrow">{translate("Keep exploring")}</div>
+          <h2 id="related-h" className="text-title-lg font-semibold">{translate("More categories")}</h2>
         </div>
-        <Link to="/categories" className="text-sm text-primary font-semibold whitespace-nowrap">See all</Link>
+        <Link to="/categories" className="text-sm text-primary font-semibold whitespace-nowrap">{translate("See all")}</Link>
       </div>
       <div className="-mx-4 flex gap-3 overflow-x-auto no-scrollbar snap-x scroll-px-4 px-4 pb-1">
         {related.map((c) => {

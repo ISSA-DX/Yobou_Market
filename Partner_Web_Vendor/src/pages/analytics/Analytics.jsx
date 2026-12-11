@@ -4,6 +4,7 @@ import { useApi, RetryError } from '../../useApi.jsx';
 import { useStore } from '../../store';
 import { formatPrice } from '../../lib/format';
 import { productImage } from '../../lib/productImage';
+import { t as translate } from '../../i18n/core';
 
 const RANGES = [
   { v: 7, label: '7d' },
@@ -40,8 +41,8 @@ export default function Analytics() {
     <div className="space-y-5">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-headline-lg font-bold">Analytics</h1>
-          <p className="text-on-surface-variant text-sm">Revenue, top products, and key metrics.</p>
+          <h1 className="text-headline-lg font-bold">{translate("Analytics")}</h1>
+          <p className="text-on-surface-variant text-sm">{translate("Revenue, top products, and key metrics.")}</p>
         </div>
         <div className="flex items-center gap-1">
           {RANGES.map((r) => (
@@ -52,7 +53,7 @@ export default function Analytics() {
                 days === r.v ? 'bg-primary text-white' : 'bg-surface-low text-on-surface-variant hover:bg-surface-high'
               }`}
             >
-              {r.label}
+              {translate(r.label)}
             </button>
           ))}
         </div>
@@ -61,7 +62,7 @@ export default function Analytics() {
       {loading && !data && (
         <div className="card p-8 text-center text-on-surface-variant">
           <Icon name="progress_activity" className="text-[24px] animate-spin inline-block" />
-          <span className="ml-2">Loading analytics…</span>
+          <span className="ml-2">{translate("Loading analytics…")}</span>
         </div>
       )}
 
@@ -69,32 +70,32 @@ export default function Analytics() {
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="card p-5">
-              <div className="text-label-md text-on-surface-variant">Best day</div>
+              <div className="text-label-md text-on-surface-variant">{translate("Best day")}</div>
               <div className="mt-1 font-bold text-2xl">
                 {bestDay ? formatPrice(bestDay.cents, currency) : '—'}
               </div>
               <div className="text-label-md text-on-surface-variant">{bestDay?.date || '—'}</div>
             </div>
             <div className="card p-5">
-              <div className="text-label-md text-on-surface-variant">Average order value</div>
+              <div className="text-label-md text-on-surface-variant">{translate("Average order value")}</div>
               <div className="mt-1 font-bold text-2xl">{formatPrice(Math.round(aov), currency)}</div>
-              <div className="text-label-md text-on-surface-variant">over {totalOrders} orders</div>
+              <div className="text-label-md text-on-surface-variant">{translate("over")} {totalOrders} {translate("orders")}</div>
             </div>
             <div className="card p-5">
-              <div className="text-label-md text-on-surface-variant">Pending changes</div>
+              <div className="text-label-md text-on-surface-variant">{translate("Pending changes")}</div>
               <div className="mt-1 font-bold text-2xl">{k.pendingChanges ?? 0}</div>
-              <div className="text-label-md text-on-surface-variant">awaiting admin review</div>
+              <div className="text-label-md text-on-surface-variant">{translate("awaiting admin review")}</div>
             </div>
           </div>
 
           <div className="card p-5">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="font-bold">Revenue</h2>
-              <div className="chip">Last {days} days</div>
+              <h2 className="font-bold">{translate("Revenue")}</h2>
+              <div className="chip">{translate("Last")} {days} {translate("days")}</div>
             </div>
             <div className="h-56 flex items-end gap-1">
               {series.length === 0 ? (
-                <div className="flex-1 text-center text-on-surface-variant text-sm py-12">No revenue in this range.</div>
+                <div className="flex-1 text-center text-on-surface-variant text-sm py-12">{translate("No revenue in this range.")}</div>
               ) : series.map((d) => {
                 const h = (d.cents / max) * 100;
                 return (
@@ -115,17 +116,17 @@ export default function Analytics() {
           </div>
 
           <div className="card p-5">
-            <h2 className="font-bold mb-3">Top products</h2>
+            <h2 className="font-bold mb-3">{translate("Top products")}</h2>
             {top.length === 0 ? (
-              <div className="text-on-surface-variant text-sm py-6 text-center">No product sales yet.</div>
+              <div className="text-on-surface-variant text-sm py-6 text-center">{translate("No product sales yet.")}</div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-left text-label-md text-on-surface-variant">
                     <tr>
-                      <th className="px-3 py-2">Product</th>
-                      <th className="px-3 py-2 text-right">Units sold</th>
-                      <th className="px-3 py-2 text-right">Revenue</th>
+                      <th className="px-3 py-2">{translate("Product")}</th>
+                      <th className="px-3 py-2 text-right">{translate("Units sold")}</th>
+                      <th className="px-3 py-2 text-right">{translate("Revenue")}</th>
                     </tr>
                   </thead>
                   <tbody>

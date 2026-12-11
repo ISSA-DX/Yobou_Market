@@ -13,6 +13,7 @@ import ProductCard from '../../components/ProductCard';
 import Icon from '../../components/Icon';
 import { useProductLiveSync } from '../../lib/useProductLiveSync';
 import Rail, { RAIL_ITEM } from '../../components/Rail';
+import { t as translate } from '../../i18n/core';
 
 export default function RelatedProducts({ productId, onAdd, excludeId }) {
   const { data, error, loading, refetch } = useApi(`/api/products/${productId}/related`);
@@ -40,8 +41,8 @@ export default function RelatedProducts({ productId, onAdd, excludeId }) {
 
   if (loading && !data) {
     return (
-      <section className="pt-2 pb-6" aria-label="Customers also viewed">
-        <h2 className="section-title mb-3">Customers also viewed</h2>
+      <section className="pt-2 pb-6" aria-label={translate("Customers also viewed")}>
+        <h2 className="section-title mb-3">{translate("Customers also viewed")}</h2>
         <div className="flex gap-3 overflow-hidden pb-2">
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className={RAIL_ITEM}>
@@ -64,12 +65,10 @@ export default function RelatedProducts({ productId, onAdd, excludeId }) {
   if (visible.length === 0) return null;
 
   return (
-    <section className="pt-4 pb-6" aria-label="Customers also viewed">
+    <section className="pt-4 pb-6" aria-label={translate("Customers also viewed")}>
       <h2 className="section-title mb-3 flex items-center gap-2">
-        <Icon name="people" className="text-[22px] text-primary" />
-        Customers also viewed
-      </h2>
-      <Rail label="related products" className="reveal-stagger stagger-left gap-3 pb-3 -mx-4 px-4 lg:mx-0 lg:px-0 snap-x snap-mandatory">
+        <Icon name="people" className="text-[22px] text-primary" /> {translate("Customers also viewed")} </h2>
+      <Rail label={translate("related products")} className="reveal-stagger stagger-left gap-3 pb-3 -mx-4 px-4 lg:mx-0 lg:px-0 snap-x snap-mandatory">
         {visible.map((p) => (
           <div key={p.id} className={`${RAIL_ITEM} snap-start`}>
             <ProductCard product={p} onAdd={onAdd} />

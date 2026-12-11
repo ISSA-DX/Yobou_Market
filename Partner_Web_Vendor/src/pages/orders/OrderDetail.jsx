@@ -11,6 +11,7 @@ import { formatPrice } from '../../lib/format';
 import { trackingUrl } from '../../lib/carrierTracking';
 import { productImage } from '../../lib/productImage';
 import { toast } from '../../lib/toast';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const STATUS_STYLES = {
   PLACED: 'bg-outline-variant/20 text-on-surface-variant',
@@ -48,7 +49,7 @@ export default function OrderDetail() {
     return <RetryError message="Couldn't load order." onRetry={refetch} />;
   }
   if (loading && !data) {
-    return <div className="p-8 text-center text-on-surface-variant">Loading order…</div>;
+    return <div className="p-8 text-center text-on-surface-variant">{translate("Loading order…")}</div>;
   }
   if (!order) return null;
 
@@ -61,7 +62,7 @@ export default function OrderDetail() {
 
   async function submitShip() {
     if (!carrier || !trackingNumber) {
-      setErr('Carrier and tracking number are required.');
+      setErr(translate("Carrier and tracking number are required."));
       return;
     }
     setShipBusy(true);
@@ -71,7 +72,7 @@ export default function OrderDetail() {
         method: 'POST',
         body: { carrier, trackingNumber, eta: eta || null, note: note || null },
       });
-      toast.success('Order marked as shipped');
+      toast.success(translate("Order marked as shipped"));
       setShipModal(false);
       refetch();
     } catch (e) {
@@ -84,7 +85,7 @@ export default function OrderDetail() {
   async function submitDeliver() {
     try {
       await api(`/api/orders/vendor/${id}/deliver`, { method: 'POST' });
-      toast.success('Order marked as delivered');
+      toast.success(translate("Order marked as delivered"));
       refetch();
     } catch (e) {
       setErr(e.data?.error || e.message || 'Could not mark delivered.');
@@ -93,7 +94,7 @@ export default function OrderDetail() {
 
   async function submitCancel() {
     if (!cancelReason.trim()) {
-      setErr('A reason is required to cancel.');
+      setErr(translate("A reason is required to cancel."));
       return;
     }
     setCancelBusy(true);
@@ -103,7 +104,7 @@ export default function OrderDetail() {
         method: 'POST',
         body: { reason: cancelReason, restoreStock },
       });
-      toast.success('Order cancelled');
+      toast.success(translate("Order cancelled"));
       setCancelModal(false);
       refetch();
     } catch (e) {
@@ -117,22 +118,21 @@ export default function OrderDetail() {
     <div className="space-y-5 max-w-5xl">
       <div>
         <div className="flex items-center gap-2 text-label-md text-on-surface-variant mb-1">
-          <Link to="/orders" className="hover:text-primary">Orders</Link>
+          <Link to="/orders" className="hover:text-primary">{translate("Orders")}</Link>
           <Icon name="chevron_right" className="text-[16px]" />
           <span>#{order.id.slice(-8).toUpperCase()}</span>
         </div>
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="text-headline-lg font-bold">Order #{order.id.slice(-8).toUpperCase()}</h1>
-            <p className="text-on-surface-variant text-sm">
-              Placed {new Date(order.createdAt).toLocaleString()}
+            <h1 className="text-headline-lg font-bold">{translate("Order #")}{order.id.slice(-8).toUpperCase()}</h1>
+            <p className="text-on-surface-variant text-sm"> {translate("Placed")} {new Date(order.createdAt).toLocaleString(getLocale())}
             </p>
           </div>
           <StatusBadge status={order.status} className="text-label-md px-3 py-1" />
         </div>
       </div>
 
-      {order.delivery && <LiveTracking orderId={order.id} title="Courier pickup" />}
+      {order.delivery && <LiveTracking orderId={order.id} title={translate("Courier pickup")} />}
 
       {err && (
         <div className="card p-4 bg-error/10 text-error text-sm flex items-start gap-2">
@@ -145,7 +145,7 @@ export default function OrderDetail() {
         <div className="lg:col-span-2 space-y-4">
           {/* Items */}
           <div className="card p-5">
-            <h2 className="font-bold mb-3">Items</h2>
+            <h2 className="font-bold mb-3">{translate("Items")}</h2>
             <ul className="divide-y divide-outline-variant/20">
               {(order.items || []).map((it) => (
                 <li key={it.id} className="flex items-center gap-3 py-3">
@@ -158,8 +158,8 @@ export default function OrderDetail() {
                     onError={(e) => { e.currentTarget.src = `${import.meta.env.BASE_URL}seed-images/placeholder.svg`; }}
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold line-clamp-1">{it.product?.name || 'Item'}</div>
-                    <div className="text-label-md text-on-surface-variant">Qty {it.quantity}</div>
+                    <div className="font-semibold line-clamp-1">{it.product?.name || translate("Item")}</div>
+                    <div className="text-label-md text-on-surface-variant">{translate("Qty")} {it.quantity}</div>
                   </div>
                   <div className="font-semibold">{formatPrice((it.priceCents || 0) * (it.quantity || 1), currency)}</div>
                 </li>
@@ -169,7 +169,7 @@ export default function OrderDetail() {
 
           {/* Timeline */}
           <div className="card p-5">
-            <h2 className="font-bold mb-3">Timeline</h2>
+            <h2 className="font-bold mb-3">{translate("Timeline")}</h2>
             <ol className="space-y-3">
               {(order.timeline || []).map((e, i) => (
                 <li key={i} className="flex gap-3">
@@ -185,7 +185,7 @@ export default function OrderDetail() {
                     </div>
                     {e.note && <div className="text-sm text-on-surface-variant">{e.note}</div>}
                     <div className="text-label-sm text-on-surface-variant">
-                      {new Date(e.createdAt).toLocaleString()}
+                      {new Date(e.createdAt).toLocaleString(getLocale())}
                       {e.actorName ? ` · ${e.actorName}` : ''}
                     </div>
                   </div>
@@ -198,37 +198,34 @@ export default function OrderDetail() {
         <div className="space-y-4">
           {/* Actions */}
           <div className="card p-5 space-y-3">
-            <h2 className="font-bold">Actions</h2>
+            <h2 className="font-bold">{translate("Actions")}</h2>
             {canShip && (
               <button onClick={() => setShipModal(true)} className="btn-primary w-full">
-                <Icon name="local_shipping" /> Mark as shipped
-              </button>
+                <Icon name="local_shipping" /> {translate("Mark as shipped")} </button>
             )}
             {canDeliver && (
               <button onClick={submitDeliver} className="btn-primary w-full">
-                <Icon name="task_alt" /> Mark as delivered
-              </button>
+                <Icon name="task_alt" /> {translate("Mark as delivered")} </button>
             )}
             {canCancel && (
               <button onClick={() => setCancelModal(true)} className="btn-secondary w-full">
-                <Icon name="cancel" /> Cancel order
-              </button>
+                <Icon name="cancel" /> {translate("Cancel order")} </button>
             )}
             {!canShip && !canDeliver && !canCancel && (
-              <div className="text-label-md text-on-surface-variant">No actions available for this status.</div>
+              <div className="text-label-md text-on-surface-variant">{translate("No actions available for this status.")}</div>
             )}
           </div>
 
           {/* Customer */}
           <div className="card p-5 space-y-2">
-            <h2 className="font-bold">Customer</h2>
+            <h2 className="font-bold">{translate("Customer")}</h2>
             <div className="text-sm">{order.user?.name || '—'}</div>
             <div className="text-label-md text-on-surface-variant">{order.user?.email || ''}</div>
           </div>
 
           {/* Shipping */}
           <div className="card p-5 space-y-2">
-            <h2 className="font-bold">Shipping</h2>
+            <h2 className="font-bold">{translate("Shipping")}</h2>
             {order.shippingAddress ? (
               <div className="text-sm whitespace-pre-line">
                 {order.shippingAddress.line1}
@@ -244,9 +241,9 @@ export default function OrderDetail() {
           {/* Tracking */}
           {order.trackingNumber && (
             <div className="card p-5 space-y-2">
-              <h2 className="font-bold">Tracking</h2>
+              <h2 className="font-bold">{translate("Tracking")}</h2>
               <div className="text-sm">{order.carrier} · {order.trackingNumber}</div>
-              {order.eta && <div className="text-label-md text-on-surface-variant">ETA: {new Date(order.eta).toLocaleDateString()}</div>}
+              {order.eta && <div className="text-label-md text-on-surface-variant">{translate("ETA:")} {new Date(order.eta).toLocaleDateString(getLocale())}</div>}
               {trackingUrl(order.carrier, order.trackingNumber) && (
                 <a
                   href={trackingUrl(order.carrier, order.trackingNumber)}
@@ -254,7 +251,7 @@ export default function OrderDetail() {
                   rel="noreferrer"
                   className="btn-secondary w-full mt-2"
                 >
-                  <Icon name="open_in_new" /> Track with {order.carrier}
+                  <Icon name="open_in_new" /> {translate("Track with")} {order.carrier}
                 </a>
               )}
             </div>
@@ -262,12 +259,10 @@ export default function OrderDetail() {
 
           {/* Totals */}
           <div className="card p-5 space-y-2">
-            <h2 className="font-bold">Your share</h2>
-            <p className="text-label-md text-on-surface-variant">
-              Only your store&apos;s items are shown. Items from other stores in the same order stay private.
-            </p>
+            <h2 className="font-bold">{translate("Your share")}</h2>
+            <p className="text-label-md text-on-surface-variant"> {translate("Only your store's items are shown. Items from other stores in the same order stay private.")} </p>
             <div className="flex justify-between font-bold pt-2 border-t border-outline-variant/30">
-              <span>Your items total</span>
+              <span>{translate("Your items total")}</span>
               <span>{formatPrice(order.totalCents, currency)}</span>
             </div>
           </div>
@@ -277,37 +272,35 @@ export default function OrderDetail() {
       <Modal
         open={shipModal}
         onClose={() => setShipModal(false)}
-        title="Mark order as shipped"
+        title={translate("Mark order as shipped")}
         footer={
           <>
-            <button onClick={() => setShipModal(false)} className="btn-secondary">Cancel</button>
+            <button onClick={() => setShipModal(false)} className="btn-secondary">{translate("Cancel")}</button>
             <button onClick={submitShip} disabled={shipBusy} className="btn-primary">
-              {shipBusy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-              Ship
-            </button>
+              {shipBusy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Ship")} </button>
           </>
         }
       >
         <div className="space-y-3">
           <div>
-            <label className="text-label-md text-on-surface-variant">Carrier</label>
+            <label className="text-label-md text-on-surface-variant">{translate("Carrier")}</label>
             <select value={carrier} onChange={(e) => setCarrier(e.target.value)} className="input mt-1 w-full">
-              <option value="DHL">DHL</option>
-              <option value="FedEx">FedEx</option>
-              <option value="UPS">UPS</option>
-              <option value="USPS">USPS</option>
+              <option value="DHL">{translate("DHL")}</option>
+              <option value="FedEx">{translate("FedEx")}</option>
+              <option value="UPS">{translate("UPS")}</option>
+              <option value="USPS">{translate("USPS")}</option>
             </select>
           </div>
           <div>
-            <label className="text-label-md text-on-surface-variant">Tracking number</label>
+            <label className="text-label-md text-on-surface-variant">{translate("Tracking number")}</label>
             <input value={trackingNumber} onChange={(e) => setTrackingNumber(e.target.value)} className="input mt-1 w-full" />
           </div>
           <div>
-            <label className="text-label-md text-on-surface-variant">ETA (optional)</label>
+            <label className="text-label-md text-on-surface-variant">{translate("ETA (optional)")}</label>
             <input type="date" value={eta} onChange={(e) => setEta(e.target.value)} className="input mt-1 w-full" />
           </div>
           <div>
-            <label className="text-label-md text-on-surface-variant">Note (optional)</label>
+            <label className="text-label-md text-on-surface-variant">{translate("Note (optional)")}</label>
             <textarea value={note} onChange={(e) => setNote(e.target.value)} className="input mt-1 w-full" rows={2} />
           </div>
         </div>
@@ -316,35 +309,29 @@ export default function OrderDetail() {
       <Modal
         open={cancelModal}
         onClose={() => setCancelModal(false)}
-        title="Cancel order"
+        title={translate("Cancel order")}
         footer={
           <>
-            <button onClick={() => setCancelModal(false)} className="btn-secondary">Keep order</button>
+            <button onClick={() => setCancelModal(false)} className="btn-secondary">{translate("Keep order")}</button>
             <button onClick={submitCancel} disabled={cancelBusy} className="btn-danger">
-              {cancelBusy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-              Cancel order
-            </button>
+              {cancelBusy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Cancel order")} </button>
           </>
         }
       >
         <div className="space-y-3">
-          <p className="text-sm text-on-surface-variant">
-            Cancelling will notify the customer. Stock will be restored only for products in this order.
-          </p>
+          <p className="text-sm text-on-surface-variant"> {translate("Cancelling will notify the customer. Stock will be restored only for products in this order.")} </p>
           <div>
-            <label className="text-label-md text-on-surface-variant">Reason</label>
+            <label className="text-label-md text-on-surface-variant">{translate("Reason")}</label>
             <textarea
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
               className="input mt-1 w-full"
               rows={2}
-              placeholder="e.g. Out of stock, can't fulfill, customer requested…"
+              placeholder={translate("e.g. Out of stock, can't fulfill, customer requested…")}
             />
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={restoreStock} onChange={(e) => setRestoreStock(e.target.checked)} />
-            Restore stock for my products in this order
-          </label>
+            <input type="checkbox" checked={restoreStock} onChange={(e) => setRestoreStock(e.target.checked)} /> {translate("Restore stock for my products in this order")} </label>
         </div>
       </Modal>
     </div>

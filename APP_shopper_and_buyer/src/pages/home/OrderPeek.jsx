@@ -3,6 +3,7 @@ import Icon from '../../components/Icon';
 import { productImage } from '../../lib/productImage';
 import { formatPrice } from '../../lib/format';
 import { useStore } from '../../store';
+import { t as translate } from '../../i18n/core';
 
 const TERMINAL_STATUSES = new Set(['DELIVERED', 'CANCELLED', 'REFUNDED']);
 const STATUS_LABEL = {
@@ -68,11 +69,9 @@ export default function OrderPeek({ orders = [], loading }) {
           {STATUS_LABEL[order.status] || order.status}
         </div>
         <div className="text-sm text-on-surface truncate">
-          {itemCount} item{itemCount !== 1 ? 's' : ''} · {formatPrice(order.totalCents, currency)}
+          {itemCount} {translate("item")}{itemCount !== 1 ? 's' : ''} · {formatPrice(order.totalCents, currency)}
         </div>
-        <div className="text-label-md text-on-surface-variant mt-0.5">
-          Tap to track your order
-        </div>
+        <div className="text-label-md text-on-surface-variant mt-0.5"> {translate("Tap to track your order")} </div>
       </div>
       <Icon name="chevron_right" className="text-on-surface-variant shrink-0" />
     </Link>

@@ -1,4 +1,5 @@
 import Icon from './Icon';
+import { t as translate, getLocale } from '../i18n/core';
 
 const STEPS = [
   { key: 'PLACED', label: 'Order placed', icon: 'check_circle' },
@@ -34,13 +35,13 @@ export default function OrderTimeline({ currentStatus, events = [] }) {
             </div>
             <div className="pt-1.5 flex-1">
               <div className={`text-sm font-semibold ${done || active ? 'text-on-surface' : 'text-on-surface-variant'}`}>
-                {step.label}
+                {translate(step.label)}
               </div>
               {done && (
                 <div className="text-label-sm text-on-surface-variant">
                   {(() => {
                     const e = events.find((e) => e.status === step.key);
-                    return e?.at ? new Date(e.at).toLocaleString() : '';
+                    return e?.at ? new Date(e.at).toLocaleString(getLocale()) : '';
                   })()}
                 </div>
               )}
@@ -57,8 +58,8 @@ export default function OrderTimeline({ currentStatus, events = [] }) {
             <Icon name="block" className="text-[18px]" />
           </div>
           <div className="pt-1.5">
-            <div className="text-sm font-semibold text-error">Order cancelled</div>
-            <div className="text-label-sm text-on-surface-variant">Payment was declined.</div>
+            <div className="text-sm font-semibold text-error">{translate("Order cancelled")}</div>
+            <div className="text-label-sm text-on-surface-variant">{translate("Payment was declined.")}</div>
           </div>
         </li>
       )}

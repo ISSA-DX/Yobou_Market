@@ -6,16 +6,17 @@ import { api } from '../../api';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { useApi, RetryError } from '../../useApi.jsx';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const money = (c) => `$${((c || 0) / 100).toFixed(2)}`;
 
 function status(c) {
   const now = Date.now();
-  if (!c.isActive) return { label: 'Off', cls: 'bg-surface-high text-on-surface-variant' };
-  if (c.endsAt && new Date(c.endsAt).getTime() < now) return { label: 'Expired', cls: 'bg-error/10 text-error' };
-  if (c.startsAt && new Date(c.startsAt).getTime() > now) return { label: 'Scheduled', cls: 'bg-secondary/20 text-secondary' };
-  if (c.maxUses != null && c.usedCount >= c.maxUses) return { label: 'Used up', cls: 'bg-error/10 text-error' };
-  return { label: 'Live', cls: 'bg-tertiary-container/20 text-tertiary' };
+  if (!c.isActive) return { label: translate("Off"), cls: 'bg-surface-high text-on-surface-variant' };
+  if (c.endsAt && new Date(c.endsAt).getTime() < now) return { label: translate("Expired"), cls: 'bg-error/10 text-error' };
+  if (c.startsAt && new Date(c.startsAt).getTime() > now) return { label: translate("Scheduled"), cls: 'bg-secondary/20 text-secondary' };
+  if (c.maxUses != null && c.usedCount >= c.maxUses) return { label: translate("Used up"), cls: 'bg-error/10 text-error' };
+  return { label: translate("Live"), cls: 'bg-tertiary-container/20 text-tertiary' };
 }
 
 const describe = (c) => (c.kind === 'PERCENT'
@@ -44,32 +45,30 @@ export default function Promotions() {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
-          <h1 className="text-headline-lg font-bold">Promotions</h1>
-          <p className="text-on-surface-variant text-sm">
-            Promo codes for checkout. Discounts are paid by Yobou — store earnings are not reduced.
-            {coupons.length > 0 && ` ${uses} redemptions · ${money(given)} given so far.`}
+          <h1 className="text-headline-lg font-bold">{translate("Promotions")}</h1>
+          <p className="text-on-surface-variant text-sm"> {translate("Promo codes for checkout. Discounts are paid by Yobou — store earnings are not reduced.")} {coupons.length > 0 && ` ${uses} redemptions · ${money(given)} given so far.`}
           </p>
         </div>
-        <button onClick={() => setEditing({})} className="btn-primary"><Icon name="add" /> New code</button>
+        <button onClick={() => setEditing({})} className="btn-primary"><Icon name="add" /> {translate("New code")}</button>
       </div>
 
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-label-md text-on-surface-variant">
             <tr>
-              <th className="px-4 py-3">Code</th>
-              <th className="px-4 py-3">Offer</th>
-              <th className="px-4 py-3">Conditions</th>
-              <th className="px-4 py-3">Uses</th>
-              <th className="px-4 py-3 text-right">Discount given</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-4 py-3">{translate("Code")}</th>
+              <th className="px-4 py-3">{translate("Offer")}</th>
+              <th className="px-4 py-3">{translate("Conditions")}</th>
+              <th className="px-4 py-3">{translate("Uses")}</th>
+              <th className="px-4 py-3 text-right">{translate("Discount given")}</th>
+              <th className="px-4 py-3">{translate("Status")}</th>
+              <th className="px-4 py-3 text-right">{translate("Actions")}</th>
             </tr>
           </thead>
           <tbody>
-            {loading && !data && <tr><td colSpan={7} className="px-4 py-8 text-center text-on-surface-variant">Loading…</td></tr>}
+            {loading && !data && <tr><td colSpan={7} className="px-4 py-8 text-center text-on-surface-variant">{translate("Loading…")}</td></tr>}
             {!loading && coupons.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-8 text-center text-on-surface-variant">No promo codes yet — create one for your launch.</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-on-surface-variant">{translate("No promo codes yet — create one for your launch.")}</td></tr>
             )}
             {coupons.map((c) => {
               const st = status(c);
@@ -81,23 +80,23 @@ export default function Promotions() {
                   </td>
                   <td className="px-4 py-3">{describe(c)}</td>
                   <td className="px-4 py-3 text-on-surface-variant text-label-md space-y-0.5">
-                    {c.minSubtotalCents > 0 && <div>Min. basket {money(c.minSubtotalCents)}</div>}
-                    <div>{c.perUserLimit === 1 ? 'Once per customer' : `${c.perUserLimit}× per customer`}</div>
+                    {c.minSubtotalCents > 0 && <div>{translate("Min. basket")} {money(c.minSubtotalCents)}</div>}
+                    <div>{c.perUserLimit === 1 ? translate("Once per customer") : `${c.perUserLimit}× per customer`}</div>
                     {(c.startsAt || c.endsAt) && (
                       <div>
-                        {c.startsAt ? new Date(c.startsAt).toLocaleDateString() : '…'} → {c.endsAt ? new Date(c.endsAt).toLocaleDateString() : '…'}
+                        {c.startsAt ? new Date(c.startsAt).toLocaleDateString(getLocale()) : '…'} → {c.endsAt ? new Date(c.endsAt).toLocaleDateString(getLocale()) : '…'}
                       </div>
                     )}
                   </td>
                   <td className="px-4 py-3">{c.usedCount}{c.maxUses != null ? ` / ${c.maxUses}` : ''}</td>
                   <td className="px-4 py-3 text-right">{money(c.discountGivenCents)}</td>
-                  <td className="px-4 py-3"><span className={`chip border-0 ${st.cls}`}>{st.label}</span></td>
+                  <td className="px-4 py-3"><span className={`chip border-0 ${st.cls}`}>{translate(st.label)}</span></td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
-                    <button onClick={() => setEditing(c)} className="p-2 rounded-md hover:bg-surface-low text-on-surface-variant" title="Edit">
+                    <button onClick={() => setEditing(c)} className="p-2 rounded-md hover:bg-surface-low text-on-surface-variant" title={translate("Edit")}>
                       <Icon name="edit" className="text-[20px]" />
                     </button>
                     <button onClick={() => toggle(c)} className={`text-sm font-semibold ml-1 ${c.isActive ? 'text-error' : 'text-primary'}`}>
-                      {c.isActive ? 'Turn off' : 'Turn on'}
+                      {c.isActive ? translate("Turn off") : translate("Turn on")}
                     </button>
                   </td>
                 </tr>
@@ -169,58 +168,58 @@ function CouponModal({ coupon, onClose, onSaved }) {
       open
       size="lg"
       onClose={onClose}
-      title={isNew ? 'New promo code' : `Edit ${coupon.code}`}
+      title={isNew ? translate("New promo code") : `Edit ${coupon.code}`}
       footer={(
         <>
-          <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
-          <button type="submit" form="coupon-form" disabled={busy} className="btn-primary disabled:opacity-60">{isNew ? 'Create code' : 'Save'}</button>
+          <button type="button" onClick={onClose} className="btn-secondary">{translate("Cancel")}</button>
+          <button type="submit" form="coupon-form" disabled={busy} className="btn-primary disabled:opacity-60">{isNew ? translate("Create code") : translate("Save")}</button>
         </>
       )}
     >
       <form id="coupon-form" onSubmit={save} className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Code</span>
-          <input className="input mt-1 uppercase font-mono" required minLength={3} maxLength={30} value={f.code} onChange={set('code')} placeholder="LAUNCH20" />
+          <span className="text-label-md text-on-surface-variant">{translate("Code")}</span>
+          <input className="input mt-1 uppercase font-mono" required minLength={3} maxLength={30} value={f.code} onChange={set('code')} placeholder={translate("LAUNCH20")} />
         </label>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Description (shown to customers)</span>
-          <input className="input mt-1" maxLength={200} value={f.description} onChange={set('description')} placeholder="20% off your first order" />
+          <span className="text-label-md text-on-surface-variant">{translate("Description (shown to customers)")}</span>
+          <input className="input mt-1" maxLength={200} value={f.description} onChange={set('description')} placeholder={translate("20% off your first order")} />
         </label>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Type</span>
+          <span className="text-label-md text-on-surface-variant">{translate("Type")}</span>
           <select className="input mt-1" value={f.kind} onChange={set('kind')}>
-            <option value="PERCENT">Percentage off</option>
-            <option value="FIXED">Fixed amount off</option>
+            <option value="PERCENT">{translate("Percentage off")}</option>
+            <option value="FIXED">{translate("Fixed amount off")}</option>
           </select>
         </label>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">{f.kind === 'PERCENT' ? 'Percent (1–100)' : 'Amount off ($)'}</span>
+          <span className="text-label-md text-on-surface-variant">{f.kind === 'PERCENT' ? translate("Percent (1–100)") : translate("Amount off ($)")}</span>
           <input className="input mt-1" type="number" required min={f.kind === 'PERCENT' ? 1 : 0.01} max={f.kind === 'PERCENT' ? 100 : undefined} step={f.kind === 'PERCENT' ? 1 : 0.01} value={f.value} onChange={set('value')} />
         </label>
         {f.kind === 'PERCENT' && (
           <label className="block">
-            <span className="text-label-md text-on-surface-variant">Max discount ($, optional)</span>
+            <span className="text-label-md text-on-surface-variant">{translate("Max discount ($, optional)")}</span>
             <input className="input mt-1" type="number" min={0.01} step={0.01} value={f.maxDiscount} onChange={set('maxDiscount')} />
           </label>
         )}
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Minimum basket ($, optional)</span>
+          <span className="text-label-md text-on-surface-variant">{translate("Minimum basket ($, optional)")}</span>
           <input className="input mt-1" type="number" min={0} step={0.01} value={f.minSubtotal} onChange={set('minSubtotal')} />
         </label>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Total uses (empty = unlimited)</span>
+          <span className="text-label-md text-on-surface-variant">{translate("Total uses (empty = unlimited)")}</span>
           <input className="input mt-1" type="number" min={1} step={1} value={f.maxUses} onChange={set('maxUses')} />
         </label>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Uses per customer</span>
+          <span className="text-label-md text-on-surface-variant">{translate("Uses per customer")}</span>
           <input className="input mt-1" type="number" min={1} max={100} step={1} value={f.perUserLimit} onChange={set('perUserLimit')} />
         </label>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Starts (optional)</span>
+          <span className="text-label-md text-on-surface-variant">{translate("Starts (optional)")}</span>
           <input className="input mt-1" type="date" value={f.startsAt} onChange={set('startsAt')} />
         </label>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Ends (optional)</span>
+          <span className="text-label-md text-on-surface-variant">{translate("Ends (optional)")}</span>
           <input className="input mt-1" type="date" value={f.endsAt} onChange={set('endsAt')} />
         </label>
         {err && <div className="sm:col-span-2 text-error">{err}</div>}

@@ -10,6 +10,7 @@ import { formatPrice, userLocale } from '../../lib/format';
 import { useStore } from '../../store';
 import { useNotificationStream } from '../../lib/useSse';
 import { trackingUrl } from '../../lib/carrierTracking';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const REFUND_WINDOW_DAYS = 15;
 
@@ -38,26 +39,26 @@ export default function TrackOrder() {
 
   // Derived values up-front so hooks never change count between renders.
   const eta = useMemo(() => {
-    if (!order) return { label: 'ETA', value: '—' };
+    if (!order) return { label: translate("ETA"), value: '—' };
     if (order.status === 'DELIVERED') {
       const delivered = order.timeline?.find((e) => e.status === 'DELIVERED')?.at;
       return delivered
-        ? { label: 'Delivered', value: new Date(delivered).toLocaleDateString(locale, { dateStyle: 'medium' }) }
-        : { label: 'Delivered', value: 'Delivered' };
+        ? { label: translate("Delivered"), value: new Date(delivered).toLocaleDateString(locale, { dateStyle: 'medium' }) }
+        : { label: translate("Delivered"), value: 'Delivered' };
     }
     if (order.status === 'CANCELLED') {
-      return { label: 'Status', value: 'Cancelled' };
+      return { label: translate("Status"), value: 'Cancelled' };
     }
     // Prefer the admin/vendor-set ETA if present.
     if (order.estimatedDelivery) {
       return {
-        label: 'ETA',
+        label: translate("ETA"),
         value: new Date(order.estimatedDelivery).toLocaleDateString(locale, { weekday: 'long', month: 'short', day: 'numeric' }),
       };
     }
     const date = new Date(new Date(order.createdAt).getTime() + 2 * 86400000);
     return {
-      label: 'ETA',
+      label: translate("ETA"),
       value: date.toLocaleDateString(locale, { weekday: 'long', month: 'short', day: 'numeric' }),
     };
   }, [order, locale]);
@@ -80,7 +81,7 @@ export default function TrackOrder() {
       || order.updatedAt;
     const days = (Date.now() - new Date(deliveredAt).getTime()) / (24 * 60 * 60 * 1000);
     if (days > REFUND_WINDOW_DAYS) {
-      return { eligible: false, reason: `Refund window of ${REFUND_WINDOW_DAYS} days has passed.` };
+      return { eligible: false, reason: translate('Refund window of {days} days has passed.', { days: REFUND_WINDOW_DAYS }) };
     }
     return { eligible: true, reason: '', deliveredAt };
   }, [order]);
@@ -92,11 +93,11 @@ export default function TrackOrder() {
     return (
       <div className="p-8 text-center text-on-surface-variant">
         <Icon name="progress_activity" className="text-[32px] animate-spin" />
-        <div className="mt-3 text-sm">Loading order…</div>
+        <div className="mt-3 text-sm">{translate("Loading order…")}</div>
       </div>
     );
   }
-  if (!order) return <div className="p-8 text-center text-on-surface-variant">Loading order…</div>;
+  if (!order) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading order…")}</div>;
 
   const carrierUrl = trackingUrl(order.carrier, order.trackingNumber);
   const showTracking = !!order.trackingNumber;
@@ -105,7 +106,7 @@ export default function TrackOrder() {
     <div className="pb-24">
       <header className="flex items-center justify-between px-4 h-14">
         <Link to="/orders" className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></Link>
-        <h1 className="font-bold">Track Order</h1>
+        <h1 className="font-bold">{translate("Track Order")}</h1>
         <Link to="/cart" className="p-2"><Icon name="shopping_bag" className="text-[24px]" /></Link>
       </header>
 
@@ -115,18 +116,18 @@ export default function TrackOrder() {
         {/* Store/carrier shipment details — Yobou-courier orders show the
             live courier card below instead. */}
         {!order.delivery && <TrackingCard order={order} carrierUrl={carrierUrl} />}
-        {order.delivery && <div className="reveal reveal-blur"><LiveTracking orderId={order.id} title="Your Yobou courier" /></div>}
+        {order.delivery && <div className="reveal reveal-blur"><LiveTracking orderId={order.id} title={translate("Your Yobou courier")} /></div>}
 
         {/* Timeline */}
         <div className="reveal reveal-wipe card p-4">
-          <h3 className="font-bold mb-3">Order status</h3>
+          <h3 className="font-bold mb-3">{translate("Order status")}</h3>
           <OrderTimeline currentStatus={order.status} events={order.timeline} />
         </div>
 
         {/* Delivery address */}
         {address?.line1 && (
           <div className="reveal reveal-slide-right card p-4">
-            <div className="text-label-md text-on-surface-variant">Delivering to</div>
+            <div className="text-label-md text-on-surface-variant">{translate("Delivering to")}</div>
             {address.recipientName && (
               <div className="font-semibold mt-1">{address.recipientName}</div>
             )}
@@ -138,7 +139,7 @@ export default function TrackOrder() {
 
         {/* Items */}
         <div className="reveal reveal-fade-up card p-4">
-          <h3 className="font-bold mb-3">Items in this order</h3>
+          <h3 className="font-bold mb-3">{translate("Items in this order")}</h3>
           <div className="reveal-stagger stagger-left space-y-3">
             {(order.items || []).map((it) => {
               if (!it?.product) return null;
@@ -155,9 +156,7 @@ export default function TrackOrder() {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-semibold line-clamp-1">{it.product.name}</div>
-                    <div className="text-label-md text-on-surface-variant">
-                      Qty {it.quantity} · {formatPrice(it.priceCents, currency, language)} each
-                    </div>
+                    <div className="text-label-md text-on-surface-variant"> {translate("Qty")} {it.quantity} · {formatPrice(it.priceCents, currency, language)} {translate("each")} </div>
                   </div>
                   <div className="text-right">
                     <div className="font-semibold">{formatPrice(lineTotal, currency, language)}</div>
@@ -167,7 +166,7 @@ export default function TrackOrder() {
             })}
           </div>
           <div className="mt-4 pt-3 border-t border-outline-variant/20 flex items-center justify-between">
-            <span className="text-on-surface-variant text-sm">Total</span>
+            <span className="text-on-surface-variant text-sm">{translate("Total")}</span>
             <span className="font-bold text-lg">{formatPrice(order.totalCents, currency, language)}</span>
           </div>
         </div>
@@ -177,7 +176,7 @@ export default function TrackOrder() {
           <div className="card p-4 bg-error/10 text-error flex items-start gap-3">
             <Icon name="block" className="text-[20px] mt-0.5" />
             <div>
-              <div className="font-semibold">This order was cancelled</div>
+              <div className="font-semibold">{translate("This order was cancelled")}</div>
               <div className="text-sm">{order.cancelReason}</div>
             </div>
           </div>
@@ -218,7 +217,7 @@ function StatusHero({ order, eta, locale }) {
   const sub = order.status === 'DELIVERED'
     ? 'Enjoy your purchase — you can rate it or request a refund below.'
     : closed
-      ? (order.cancelReason ? `Reason: ${order.cancelReason}` : 'This order is closed.')
+      ? (order.cancelReason ? translate('Reason: {reason}', { reason: order.cancelReason }) : 'This order is closed.')
       : order.status === 'PLACED'
         ? (order.paymentMethod === 'COD' ? 'Pay on delivery · the store is getting it ready.' : 'Waiting for payment confirmation.')
         : `${eta.label === 'ETA' ? 'Arriving' : eta.label} ${eta.value}`;
@@ -232,10 +231,9 @@ function StatusHero({ order, eta, locale }) {
         </div>
         <div className="flex-1 min-w-0">
           {/* text-white: overrides the global h2 colour on the gradient. */}
-          <h2 className="text-headline-md font-extrabold text-white">{h.title}</h2>
+          <h2 className="text-headline-md font-extrabold text-white">{translate(h.title)}</h2>
           <p className="mt-0.5 text-sm text-white/85">{sub}</p>
-          <p className="mt-2 text-label-md text-white/70">
-            Order #{order.id.slice(-8).toUpperCase()} · {new Date(order.createdAt).toLocaleDateString(locale, { dateStyle: 'medium' })}
+          <p className="mt-2 text-label-md text-white/70"> {translate("Order #")}{order.id.slice(-8).toUpperCase()} · {new Date(order.createdAt).toLocaleDateString(locale, { dateStyle: 'medium' })}
           </p>
         </div>
       </div>
@@ -266,10 +264,10 @@ function TrackingCard({ order, carrierUrl }) {
         </div>
         <div className="flex-1 min-w-0">
           <div className="font-semibold">
-            {order.carrier ? `Shipped with ${order.carrier}` : 'Shipped by the store'}
+            {order.carrier ? `Shipped with ${order.carrier}` : translate("Shipped by the store")}
           </div>
           <div className="text-sm text-on-surface-variant">
-            {order.trackingNumber ? `Tracking ${order.trackingNumber}` : 'No tracking number yet'}
+            {order.trackingNumber ? `Tracking ${order.trackingNumber}` : translate("No tracking number yet")}
           </div>
         </div>
         {carrierUrl && (
@@ -278,19 +276,15 @@ function TrackingCard({ order, carrierUrl }) {
             target="_blank"
             rel="noreferrer"
             className="text-primary font-semibold text-sm whitespace-nowrap"
-          >
-            Track ↗
-          </a>
+          > {translate("Track ↗")} </a>
         )}
       </div>
       {order.shippedAt && (
-        <div className="text-label-sm text-on-surface-variant">
-          Shipped: {new Date(order.shippedAt).toLocaleString()}
+        <div className="text-label-sm text-on-surface-variant"> {translate("Shipped:")} {new Date(order.shippedAt).toLocaleString(getLocale())}
         </div>
       )}
       {order.estimatedDelivery && order.status !== 'DELIVERED' && (
-        <div className="text-label-sm text-on-surface-variant">
-          Estimated delivery: {new Date(order.estimatedDelivery).toLocaleDateString()}
+        <div className="text-label-sm text-on-surface-variant"> {translate("Estimated delivery:")} {new Date(order.estimatedDelivery).toLocaleDateString(getLocale())}
         </div>
       )}
     </div>
@@ -305,7 +299,7 @@ function RefundSection({ order, eligibility, onRefunded }) {
 
   async function submit() {
     if (reason.trim().length < 3) {
-      setErr('Please describe why you want a refund.');
+      setErr(translate("Please describe why you want a refund."));
       return;
     }
     setBusy(true); setErr('');
@@ -330,8 +324,8 @@ function RefundSection({ order, eligibility, onRefunded }) {
       <div className="card p-4 bg-tertiary-container/20 text-tertiary flex items-start gap-3">
         <Icon name="check_circle" className="text-[24px]" />
         <div>
-          <div className="font-semibold">This order has been refunded.</div>
-          <div className="text-label-md">Stock has been restored and any card payment will appear on your statement.</div>
+          <div className="font-semibold">{translate("This order has been refunded.")}</div>
+          <div className="text-label-md">{translate("Stock has been restored and any card payment will appear on your statement.")}</div>
         </div>
       </div>
     );
@@ -342,7 +336,7 @@ function RefundSection({ order, eligibility, onRefunded }) {
       <div className="card p-4 flex items-start gap-3 text-on-surface-variant">
         <Icon name="info" className="text-[24px]" />
         <div>
-          <div className="font-semibold">Refund window closed</div>
+          <div className="font-semibold">{translate("Refund window closed")}</div>
           <div className="text-label-md">{eligibility.reason}</div>
         </div>
       </div>
@@ -354,15 +348,11 @@ function RefundSection({ order, eligibility, onRefunded }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="font-bold flex items-center gap-2">
-            <Icon name="assignment_return" className="text-primary" />
-            Request a refund
-          </div>
-          <div className="text-label-md text-on-surface-variant mt-1">
-            You're within the {REFUND_WINDOW_DAYS}-day refund window. Submit a request and our team will review it.
-          </div>
+            <Icon name="assignment_return" className="text-primary" /> {translate("Request a refund")} </div>
+          <div className="text-label-md text-on-surface-variant mt-1"> {translate("You're within the")} {REFUND_WINDOW_DAYS}{translate("-day refund window. Submit a request and our team will review it.")} </div>
         </div>
         {!open && (
-          <button type="button" onClick={() => setOpen(true)} className="btn-secondary py-2 px-3">Request refund</button>
+          <button type="button" onClick={() => setOpen(true)} className="btn-secondary py-2 px-3">{translate("Request refund")}</button>
         )}
       </div>
 
@@ -370,7 +360,7 @@ function RefundSection({ order, eligibility, onRefunded }) {
         <div className="mt-4 space-y-3">
           <textarea
             className="input min-h-24"
-            placeholder="Tell us what's wrong (item damaged, wrong size, didn't arrive as described, etc.)"
+            placeholder={translate("Tell us what's wrong (item damaged, wrong size, didn't arrive as described, etc.)")}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={1000}
@@ -381,11 +371,9 @@ function RefundSection({ order, eligibility, onRefunded }) {
             </div>
           )}
           <div className="flex gap-2">
-            <button type="button" onClick={() => { setOpen(false); setErr(''); }} className="btn-ghost py-2 px-3">Cancel</button>
+            <button type="button" onClick={() => { setOpen(false); setErr(''); }} className="btn-ghost py-2 px-3">{translate("Cancel")}</button>
             <button type="button" onClick={submit} disabled={busy} className="btn-primary flex-1">
-              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-              Submit request
-            </button>
+              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Submit request")} </button>
           </div>
         </div>
       )}

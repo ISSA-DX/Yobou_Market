@@ -12,6 +12,7 @@
  */
 import { Link } from 'react-router-dom';
 import Icon from '../Icon';
+import { t as translate } from '../../i18n/core';
 
 export default function AuthLayout({ title, subtitle, children, fullHeight = false }) {
   return (
@@ -21,7 +22,7 @@ export default function AuthLayout({ title, subtitle, children, fullHeight = fal
         <Link
           to="/help"
           className="p-2 rounded-full hover:bg-surface-low transition-colors"
-          aria-label="Help"
+          aria-label={translate("Help")}
         >
           <Icon name="help" className="text-[22px] text-on-surface-variant" />
         </Link>

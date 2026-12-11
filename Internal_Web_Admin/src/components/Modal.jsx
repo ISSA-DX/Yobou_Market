@@ -1,6 +1,7 @@
 // Simple modal — backdrop + card, dismiss by clicking backdrop or pressing Esc.
 import { useEffect } from 'react';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 export default function Modal({ open, onClose, title, children, footer, size = 'md' }) {
   useEffect(() => {
@@ -27,7 +28,7 @@ export default function Modal({ open, onClose, title, children, footer, size = '
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-outline-variant/30">
           <h2 className="font-bold text-lg">{title}</h2>
-          <button onClick={onClose} className="p-1 rounded-md hover:bg-surface-low" aria-label="Close">
+          <button onClick={onClose} className="p-1 rounded-md hover:bg-surface-low" aria-label={translate("Close")}>
             <Icon name="close" />
           </button>
         </div>

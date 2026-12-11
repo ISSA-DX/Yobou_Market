@@ -7,6 +7,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
+import { t as translate } from '../../i18n/core';
 
 const AUDIENCES = [
   { value: 'all', label: 'Everyone', icon: 'groups' },
@@ -43,7 +44,7 @@ export default function Broadcast() {
   async function send(e) {
     e.preventDefault();
     if (!title.trim() || !body.trim()) {
-      setError('Title and body are required.');
+      setError(translate("Title and body are required."));
       return;
     }
     if (!confirm(`Send to ${audience}? This delivers immediately to ${counts?.[audience] ?? '—'} users.`)) return;
@@ -69,23 +70,18 @@ export default function Broadcast() {
 
   return (
     <div className="space-y-5 max-w-3xl">
-      <h1 className="text-headline-lg font-bold">Broadcast</h1>
-      <p className="text-on-surface-variant text-sm">
-        Send an in-app notification to a segment of users. They see it as a bell badge with your title
-        and body. Optional link deep-links them when they tap.
-      </p>
+      <h1 className="text-headline-lg font-bold">{translate("Broadcast")}</h1>
+      <p className="text-on-surface-variant text-sm"> {translate("Send an in-app notification to a segment of users. They see it as a bell badge with your title and body. Optional link deep-links them when they tap.")} </p>
 
       {error && <div className="card p-3 bg-error/10 text-error text-sm">{error}</div>}
       {success && (
         <div className="card p-3 bg-tertiary/20 text-on-surface text-sm flex items-center gap-2">
-          <Icon name="check_circle" className="text-[20px]" />
-          Sent to {success.recipientCount} users ({success.created} new inbox rows).
-        </div>
+          <Icon name="check_circle" className="text-[20px]" /> {translate("Sent to")} {success.recipientCount} {translate("users (")}{success.created} {translate("new inbox rows).")} </div>
       )}
 
       <form onSubmit={send} className="card p-5 space-y-4">
         <div>
-          <label className="block text-label-md text-on-surface-variant mb-1">Audience</label>
+          <label className="block text-label-md text-on-surface-variant mb-1">{translate("Audience")}</label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {AUDIENCES.map((a) => (
               <button
@@ -100,7 +96,7 @@ export default function Broadcast() {
               >
                 <div className="flex items-center gap-2">
                   <Icon name={a.icon} className="text-[18px]" />
-                  <span className="font-medium text-sm">{a.label}</span>
+                  <span className="font-medium text-sm">{translate(a.label)}</span>
                 </div>
                 <div className="text-label-sm text-on-surface-variant mt-1">
                   {counts ? `${counts[a.value]} users` : '…'}
@@ -111,35 +107,35 @@ export default function Broadcast() {
         </div>
 
         <div>
-          <label className="block text-label-md text-on-surface-variant mb-1">Title</label>
+          <label className="block text-label-md text-on-surface-variant mb-1">{translate("Title")}</label>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="input"
             maxLength={120}
-            placeholder="e.g. Weekend sale starts Friday"
+            placeholder={translate("e.g. Weekend sale starts Friday")}
           />
         </div>
 
         <div>
-          <label className="block text-label-md text-on-surface-variant mb-1">Body</label>
+          <label className="block text-label-md text-on-surface-variant mb-1">{translate("Body")}</label>
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={4}
             className="input"
             maxLength={1000}
-            placeholder="Tell them what's happening, why it matters, what to do next."
+            placeholder={translate("Tell them what's happening, why it matters, what to do next.")}
           />
         </div>
 
         <div>
-          <label className="block text-label-md text-on-surface-variant mb-1">Link (optional)</label>
+          <label className="block text-label-md text-on-surface-variant mb-1">{translate("Link (optional)")}</label>
           <input
             value={link}
             onChange={(e) => setLink(e.target.value)}
             className="input"
-            placeholder="e.g. /products?category=sale or /orders/abc/track"
+            placeholder={translate("e.g. /products?category=sale or /orders/abc/track")}
           />
         </div>
 
@@ -148,11 +144,9 @@ export default function Broadcast() {
             type="button"
             onClick={() => { setTitle(''); setBody(''); setLink(''); setError(''); }}
             className="btn-secondary"
-          >
-            Clear
-          </button>
+          > {translate("Clear")} </button>
           <button type="submit" disabled={busy} className="btn-primary disabled:opacity-50">
-            {busy ? 'Sending…' : 'Send broadcast'}
+            {busy ? translate("Sending…") : translate("Send broadcast")}
           </button>
         </div>
       </form>

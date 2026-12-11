@@ -13,6 +13,7 @@ import { useCatalogStream } from '../../lib/useSse';
 import { useRecentlyViewed } from '../../lib/useRecentlyViewed';
 import ProductDescriptionTabs from './ProductDescriptionTabs';
 import RelatedProducts from './RelatedProducts';
+import { t as translate } from '../../i18n/core';
 
 export default function ProductDetails() {
   const { id } = useParams();
@@ -210,7 +211,7 @@ export default function ProductDetails() {
   if (error && !data) {
     return <RetryError message="Couldn't load this product." onRetry={refetch} />;
   }
-  if (!p) return <div className="p-8 text-center text-on-surface-variant">Loading…</div>;
+  if (!p) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading…")}</div>;
 
   const saved = wishlist.includes(p.id);
 
@@ -285,12 +286,12 @@ export default function ProductDetails() {
         if (ex?.name === 'AbortError') return; // shopper closed the sheet
       }
     }
-    const whatsapp = { label: 'WhatsApp', href: `https://wa.me/?text=${encodeURIComponent(`${p.name} — ${url}`)}` };
+    const whatsapp = { label: translate("WhatsApp"), href: `https://wa.me/?text=${encodeURIComponent(`${p.name} — ${url}`)}` };
     try {
       await navigator.clipboard.writeText(url);
-      toast.success('Link copied', { action: whatsapp });
+      toast.success(translate("Link copied"), { action: whatsapp });
     } catch {
-      toast.info('Share this product on WhatsApp', { action: whatsapp });
+      toast.info(translate("Share this product on WhatsApp"), { action: whatsapp });
     }
   }
 
@@ -346,11 +347,9 @@ export default function ProductDetails() {
     <>
       <button type="button" onClick={add} disabled={ctaDisabled} className="btn-secondary py-3 disabled:opacity-60">
         <Icon name="shopping_bag" />
-        {hasVariants && !exactMatch ? 'Unavailable combo' : outOfStock ? 'Sold out' : 'Add to Cart'}
+        {hasVariants && !exactMatch ? translate("Unavailable combo") : outOfStock ? translate("Sold out") : translate("Add to Cart")}
       </button>
-      <button type="button" onClick={buy} disabled={ctaDisabled} className="btn-primary py-3 disabled:opacity-60">
-        Buy Now
-      </button>
+      <button type="button" onClick={buy} disabled={ctaDisabled} className="btn-primary py-3 disabled:opacity-60"> {translate("Buy Now")} </button>
     </>
   );
   const showImage = (i) => {
@@ -361,8 +360,8 @@ export default function ProductDetails() {
   return (
     <div className="pb-32 lg:pb-4 lg:pt-6 lg:px-4">
       {/* Laptops: breadcrumb instead of the floating back button. */}
-      <nav aria-label="Breadcrumb" className="hidden lg:flex items-center gap-1 text-sm text-on-surface-variant mb-5 min-w-0">
-        <Link to="/home" className="hover:text-primary">Home</Link>
+      <nav aria-label={translate("Breadcrumb")} className="hidden lg:flex items-center gap-1 text-sm text-on-surface-variant mb-5 min-w-0">
+        <Link to="/home" className="hover:text-primary">{translate("Home")}</Link>
         <Icon name="chevron_right" className="text-[18px]" />
         <Link to={categoryPath({ name: p.category })} className="hover:text-primary">{p.category}</Link>
         {p.subcategory && (
@@ -397,18 +396,18 @@ export default function ProductDetails() {
               CTA was already fixed in the v0.3.9 patch; these close
               the same `type="submit"` WebView quirk for the rest of
               the page so no PDP button can reload the WebView. */}
-          <button type="button" onClick={() => navigate(-1)} className="w-10 h-10 rounded-full bg-white/90 backdrop-blur flex items-center justify-center lg:invisible" aria-label="Back">
+          <button type="button" onClick={() => navigate(-1)} className="w-10 h-10 rounded-full bg-white/90 backdrop-blur flex items-center justify-center lg:invisible" aria-label={translate("Back")}>
             <Icon name="arrow_back" />
           </button>
           <div className="flex gap-2">
-            <button type="button" onClick={share} className="w-10 h-10 rounded-full bg-white/90 backdrop-blur flex items-center justify-center" aria-label="Share">
+            <button type="button" onClick={share} className="w-10 h-10 rounded-full bg-white/90 backdrop-blur flex items-center justify-center" aria-label={translate("Share")}>
               <Icon name="share" />
             </button>
             <button
               type="button"
               onClick={() => toggleWishlist(p.id)}
               className="w-10 h-10 rounded-full bg-white/90 backdrop-blur flex items-center justify-center"
-              aria-label={saved ? 'Remove from saved' : 'Save'}
+              aria-label={saved ? translate("Remove from saved") : translate("Save")}
             >
               <Icon name="favorite" fill={saved} className={saved ? 'text-error' : 'text-on-surface'} />
             </button>
@@ -421,10 +420,10 @@ export default function ProductDetails() {
         </div>
         {images.length > 1 && (
           <>
-            <button type="button" onClick={() => showImage(Math.max(0, activeImage - 1))} disabled={activeImage === 0} aria-label="Previous photo" className="hidden lg:flex absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 shadow-card items-center justify-center disabled:opacity-0 transition-opacity">
+            <button type="button" onClick={() => showImage(Math.max(0, activeImage - 1))} disabled={activeImage === 0} aria-label={translate("Previous photo")} className="hidden lg:flex absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 shadow-card items-center justify-center disabled:opacity-0 transition-opacity">
               <Icon name="chevron_left" className="text-[26px]" />
             </button>
-            <button type="button" onClick={() => showImage(Math.min(images.length - 1, activeImage + 1))} disabled={activeImage === images.length - 1} aria-label="Next photo" className="hidden lg:flex absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 shadow-card items-center justify-center disabled:opacity-0 transition-opacity">
+            <button type="button" onClick={() => showImage(Math.min(images.length - 1, activeImage + 1))} disabled={activeImage === images.length - 1} aria-label={translate("Next photo")} className="hidden lg:flex absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 shadow-card items-center justify-center disabled:opacity-0 transition-opacity">
               <Icon name="chevron_right" className="text-[26px]" />
             </button>
           </>
@@ -472,13 +471,11 @@ export default function ProductDetails() {
                   ))}
                 </div>
                 <a href="#reviews" className="text-label-md text-on-surface-variant hover:text-primary">
-                  {p.rating.toFixed(1)}{typeof p.reviewCount === 'number' && p.reviewCount > 0 ? ` (${p.reviewCount} review${p.reviewCount === 1 ? '' : 's'})` : ''}
+                  {p.rating.toFixed(1)}{typeof p.reviewCount === 'number' && p.reviewCount > 0 ? translate(' ({count} reviews)', { count: p.reviewCount }) : ''}
                 </a>
               </>
             ) : (
-              <a href="#reviews" className="text-label-md text-on-surface-variant hover:text-primary">
-                No reviews yet — be the first
-              </a>
+              <a href="#reviews" className="text-label-md text-on-surface-variant hover:text-primary"> {translate("No reviews yet — be the first")} </a>
             )}
           </div>
           {/* Price block. Amazon/Temu style: when there's a deal,
@@ -508,20 +505,20 @@ export default function ProductDetails() {
             {p.stock > 0 ? (
               <span className={p.stock <= 5 ? 'text-amber-600' : 'text-tertiary'}>
                 <Icon name={p.stock <= 5 ? 'local_fire_department' : 'check_circle'} className="text-[16px] align-text-bottom" fill />{' '}
-                {p.stock <= 5 ? `Only ${p.stock} left — order soon` : 'In stock'}
+                {p.stock <= 5 ? `Only ${p.stock} left — order soon` : translate("In stock")}
               </span>
             ) : (
-              <span className="text-error">Out of stock</span>
+              <span className="text-error">{translate("Out of stock")}</span>
             )}
             <span className="text-on-surface-variant font-medium">
-              · {p.priceCents >= 5000 ? 'Free delivery' : 'Free delivery over $50'}
+              · {p.priceCents >= 5000 ? translate("Free delivery") : translate("Free delivery over $50")}
             </span>
           </div>
         </div>
 
         {hasVariants && (
           <div className="reveal reveal-slide-left" style={{ "--reveal-delay": "80ms" }}>
-            <div className="text-label-md text-on-surface-variant mb-2">Color</div>
+            <div className="text-label-md text-on-surface-variant mb-2">{translate("Color")}</div>
             <div className="flex flex-wrap gap-2">
               {uniqueColors.map((c) => (
                 <button
@@ -546,9 +543,7 @@ export default function ProductDetails() {
         {hasVariants && (
           <div className="reveal reveal-slide-left" style={{ "--reveal-delay": "160ms" }}>
             <div className="flex items-center justify-between mb-2">
-              <div className="text-label-md text-on-surface-variant">
-                Size
-                {pickedColor && <span className="text-on-surface"> · {pickedColor}</span>}
+              <div className="text-label-md text-on-surface-variant"> {translate("Size")} {pickedColor && <span className="text-on-surface"> · {pickedColor}</span>}
               </div>
               {/* Stock hint for the picked (color, size). When the exact
                   pair exists, the number is the variant's stock. When it
@@ -568,8 +563,8 @@ export default function ProductDetails() {
                   {selectedVariant.color === pickedColor
                   && selectedVariant.size === pickedSize
                   && selectedVariant.stock > 0
-                    ? `${selectedVariant.stock} in stock`
-                    : 'Sold out'}
+                    ? translate('{count} in stock', { count: selectedVariant.stock })
+                    : translate("Sold out")}
                 </div>
               )}
             </div>
@@ -611,7 +606,7 @@ export default function ProductDetails() {
                     aria-pressed={isPicked}
                     aria-disabled={isOosForPicked || undefined}
                     title={isOosForPicked
-                      ? `${pickedColor} × ${s} — out of stock`
+                      ? translate('{color} × {size} — out of stock', { color: pickedColor, size: s })
                       : undefined}
                     className={`min-w-[3rem] h-10 px-3 rounded-full border text-sm font-medium transition ${
                       isPicked
@@ -622,7 +617,7 @@ export default function ProductDetails() {
                             ? 'border-outline-variant/40 bg-white text-on-surface/50 line-through'
                             : 'border-outline-variant/40 bg-white text-on-surface'
                     }`}
-                    aria-label={`Size ${s}${disabled ? ' (out of stock in all colors)' : isOosForPicked ? ` (out of stock in ${pickedColor})` : ''}`}
+                    aria-label={`Size ${s}${disabled ? translate("(out of stock in all colors)") : isOosForPicked ? ` (out of stock in ${pickedColor})` : ''}`}
                   >
                     {s}
                   </button>
@@ -631,8 +626,7 @@ export default function ProductDetails() {
             </div>
             {!exactMatch && (
               <div className="mt-2 text-label-md text-error">
-                {pickedColor} × {pickedSize} isn't stocked — try another size or color.
-              </div>
+                {pickedColor} × {pickedSize} {translate("isn't stocked — try another size or color.")} </div>
             )}
 
             {/* The sticky bottom bar is the single add-to-cart action;
@@ -641,7 +635,7 @@ export default function ProductDetails() {
         )}
 
         <div className="flex items-center justify-between">
-          <div className="text-label-md text-on-surface-variant">Quantity</div>
+          <div className="text-label-md text-on-surface-variant">{translate("Quantity")}</div>
           <div className="flex items-center gap-3 bg-surface-low rounded-full px-3 py-1.5">
             <button
               type="button"
@@ -683,25 +677,21 @@ export default function ProductDetails() {
           </div>
           <div className="flex-1">
             <div className="font-semibold text-sm">
-              {p.priceCents * qty >= 5000 ? 'Free delivery' : `Delivery ${formatPrice(499, currency)}`}
+              {p.priceCents * qty >= 5000 ? translate("Free delivery") : `Delivery ${formatPrice(499, currency)}`}
             </div>
-            <div className="text-label-md text-on-surface-variant">Arrives in 2–4 business days</div>
+            <div className="text-label-md text-on-surface-variant">{translate("Arrives in 2–4 business days")}</div>
             {/* Stock urgency — appears only when stock is low (
                 either the variant's, or the product's if no
                 variants). Keeps the value-prop honest without
                 inventing urgency the data doesn't support. */}
             {showStockUrgency && (
               <div className="mt-1 text-label-md text-error font-semibold flex items-center gap-1">
-                <Icon name="bolt" className="text-[14px]" />
-                Only {stockForUrgency} left — order soon
-              </div>
+                <Icon name="bolt" className="text-[14px]" /> {translate("Only")} {stockForUrgency} {translate("left — order soon")} </div>
             )}
           </div>
           <div className="flex flex-col items-end gap-1">
             <span className="chip bg-secondary-container text-on-secondary-container text-label-md font-semibold">
-              <Icon name="payments" className="text-[14px]" />
-              Cash on delivery
-            </span>
+              <Icon name="payments" className="text-[14px]" /> {translate("Cash on delivery")} </span>
           </div>
         </div>
 
@@ -717,18 +707,18 @@ export default function ProductDetails() {
         <div className="reveal-stagger stagger-pop grid grid-cols-3 gap-2 text-center" style={{ "--stagger-step": "100ms" }}>
           <div className="card p-3 flex flex-col items-center gap-1">
             <Icon name="lock" className="text-primary text-[20px]" />
-            <span className="text-label-md font-semibold">Secure checkout</span>
-            <span className="text-label-md text-on-surface-variant">256-bit SSL</span>
+            <span className="text-label-md font-semibold">{translate("Secure checkout")}</span>
+            <span className="text-label-md text-on-surface-variant">{translate("256-bit SSL")}</span>
           </div>
           <div className="card p-3 flex flex-col items-center gap-1">
             <Icon name="assignment_return" className="text-primary text-[20px]" />
-            <span className="text-label-md font-semibold">Free returns</span>
-            <span className="text-label-md text-on-surface-variant">Within 30 days</span>
+            <span className="text-label-md font-semibold">{translate("Free returns")}</span>
+            <span className="text-label-md text-on-surface-variant">{translate("Within 30 days")}</span>
           </div>
           <div className="card p-3 flex flex-col items-center gap-1">
             <Icon name="verified" className="text-primary text-[20px]" />
-            <span className="text-label-md font-semibold">Authentic</span>
-            <span className="text-label-md text-on-surface-variant">Verified sellers</span>
+            <span className="text-label-md font-semibold">{translate("Authentic")}</span>
+            <span className="text-label-md text-on-surface-variant">{translate("Verified sellers")}</span>
           </div>
         </div>
 
@@ -749,19 +739,15 @@ export default function ProductDetails() {
               <Icon name="storefront" className="text-primary text-[24px]" />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-sm">{p.vendor.businessName || 'Yobou seller'}</div>
+              <div className="font-semibold text-sm">{p.vendor.businessName || translate("Yobou seller")}</div>
               <div className="text-label-md text-on-surface-variant flex items-center gap-1">
-                <Icon name="verified" className="text-tertiary text-[14px]" />
-                Verified seller
-              </div>
+                <Icon name="verified" className="text-tertiary text-[14px]" /> {translate("Verified seller")} </div>
             </div>
             <Link
               to={`/categories`}
               className="text-label-md text-primary font-semibold whitespace-nowrap"
-              aria-label="Browse product categories"
-            >
-              Browse categories →
-            </Link>
+              aria-label={translate("Browse product categories")}
+            > {translate("Browse categories →")} </Link>
           </div>
         )}
 
@@ -778,46 +764,40 @@ export default function ProductDetails() {
           <details className="group p-4">
             <summary className="flex items-center justify-between cursor-pointer list-none">
               <span className="flex items-center gap-2 font-semibold text-sm">
-                <Icon name="local_shipping" className="text-primary text-[18px]" />
-                Shipping
-              </span>
+                <Icon name="local_shipping" className="text-primary text-[18px]" /> {translate("Shipping")} </span>
               <Icon name="expand_more" className="text-on-surface-variant group-open:rotate-180 transition-transform" />
             </summary>
             <div className="mt-2 text-sm text-on-surface-variant space-y-1.5 pl-7">
-              <div>• Standard delivery 2–4 business days</div>
-              <div>• Free delivery on orders over {formatPrice(5000, currency)}</div>
-              <div>• {p.priceCents * qty >= 5000 ? 'Your order qualifies for FREE delivery' : `Add ${formatPrice(5000 - p.priceCents * qty, currency)} more to qualify for FREE delivery`}</div>
-              <div>• Tracking updated by SMS and in-app notifications</div>
+              <div>{translate("• Standard delivery 2–4 business days")}</div>
+              <div>{translate("• Free delivery on orders over")} {formatPrice(5000, currency)}</div>
+              <div>• {p.priceCents * qty >= 5000 ? translate("Your order qualifies for FREE delivery") : `Add ${formatPrice(5000 - p.priceCents * qty, currency)} more to qualify for FREE delivery`}</div>
+              <div>{translate("• Tracking updated by SMS and in-app notifications")}</div>
             </div>
           </details>
           <details className="group p-4">
             <summary className="flex items-center justify-between cursor-pointer list-none">
               <span className="flex items-center gap-2 font-semibold text-sm">
-                <Icon name="assignment_return" className="text-primary text-[18px]" />
-                Returns
-              </span>
+                <Icon name="assignment_return" className="text-primary text-[18px]" /> {translate("Returns")} </span>
               <Icon name="expand_more" className="text-on-surface-variant group-open:rotate-180 transition-transform" />
             </summary>
             <div className="mt-2 text-sm text-on-surface-variant space-y-1.5 pl-7">
-              <div>• Free returns within 30 days of delivery</div>
-              <div>• Items must be unworn/unused with original packaging</div>
-              <div>• Refund processed within 5 business days of receipt</div>
-              <div>• Start a return from Profile → Orders → Request return</div>
+              <div>{translate("• Free returns within 30 days of delivery")}</div>
+              <div>{translate("• Items must be unworn/unused with original packaging")}</div>
+              <div>{translate("• Refund processed within 5 business days of receipt")}</div>
+              <div>{translate("• Start a return from Profile → Orders → Request return")}</div>
             </div>
           </details>
           <details className="group p-4">
             <summary className="flex items-center justify-between cursor-pointer list-none">
               <span className="flex items-center gap-2 font-semibold text-sm">
-                <Icon name="credit_card" className="text-primary text-[18px]" />
-                Payment options
-              </span>
+                <Icon name="credit_card" className="text-primary text-[18px]" /> {translate("Payment options")} </span>
               <Icon name="expand_more" className="text-on-surface-variant group-open:rotate-180 transition-transform" />
             </summary>
             <div className="mt-2 text-sm text-on-surface-variant space-y-1.5 pl-7">
-              <div>• Credit & debit cards (Visa, Mastercard, Amex)</div>
-              <div>• Cash on delivery (no extra fee)</div>
-              <div>• Secure checkout via 256-bit SSL + 3-D Secure</div>
-              <div>• Saved cards available from step 2 of checkout</div>
+              <div>{translate("• Credit & debit cards (Visa, Mastercard, Amex)")}</div>
+              <div>{translate("• Cash on delivery (no extra fee)")}</div>
+              <div>{translate("• Secure checkout via 256-bit SSL + 3-D Secure")}</div>
+              <div>{translate("• Saved cards available from step 2 of checkout")}</div>
             </div>
           </details>
         </div>

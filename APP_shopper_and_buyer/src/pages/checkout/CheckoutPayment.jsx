@@ -8,6 +8,7 @@ import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
 import { formatPrice } from '../../lib/format';
 import MobileMoneyForm from '../../components/MobileMoneyForm';
+import { t as translate } from '../../i18n/core';
 
 const SHIPPING_CENTS = 499;
 const FREE_SHIPPING_THRESHOLD_CENTS = 5000;
@@ -166,14 +167,14 @@ export default function CheckoutPayment() {
     }
   }
 
-  if (loading && !data) return <div className="p-8 text-center text-on-surface-variant">Loading…</div>;
+  if (loading && !data) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading…")}</div>;
   if (error && !data) return <RetryError message="Couldn't load your cart." onRetry={refetch} />;
 
   return (
     <div className="pt-4 space-y-5">
       <header className="flex items-center justify-between">
         <button type="button" onClick={() => navigate('/checkout/shipping')} className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></button>
-        <h1 className="font-bold text-lg">Checkout</h1>
+        <h1 className="font-bold text-lg">{translate("Checkout")}</h1>
         <span className="w-10" />
       </header>
 
@@ -198,8 +199,7 @@ export default function CheckoutPayment() {
           <summary className="flex items-center gap-2 cursor-pointer list-none">
             <Icon name="shopping_bag" className="text-primary text-[20px]" />
             <span className="font-semibold text-sm">
-              {itemCount} {itemCount === 1 ? 'item' : 'items'} in this order
-            </span>
+              {itemCount} {itemCount === 1 ? 'item' : 'items'} {translate("in this order")} </span>
             <span className="ml-auto group-open:rotate-180 transition-transform">
               <Icon name="expand_more" className="text-[18px] text-on-surface-variant" />
             </span>
@@ -216,7 +216,7 @@ export default function CheckoutPayment() {
                 />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium line-clamp-1">{it.product.name}</div>
-                  <div className="text-label-md text-on-surface-variant">Qty {it.quantity}</div>
+                  <div className="text-label-md text-on-surface-variant">{translate("Qty")} {it.quantity}</div>
                 </div>
                 <div className="text-sm font-semibold shrink-0">
                   {formatPrice(it.product.priceCents * it.quantity, currency)}
@@ -225,22 +225,20 @@ export default function CheckoutPayment() {
             ))}
             {selectedItems.length > 5 && (
               <div className="text-label-md text-on-surface-variant text-center pt-1">
-                +{selectedItems.length - 5} more
-              </div>
+                +{selectedItems.length - 5} {translate("more")} </div>
             )}
           </div>
           {allItems.length - selectedItems.length > 0 && (
             <div className="mt-2 pt-2 border-t border-outline-variant/20 flex items-center gap-2 text-label-md text-on-surface-variant">
               <Icon name="bookmark" className="text-[16px]" />
               <span>
-                {allItems.length - selectedItems.length} more {allItems.length - selectedItems.length === 1 ? 'item is' : 'items are'} saved for later in your cart.
-              </span>
+                {allItems.length - selectedItems.length} {translate("more")} {allItems.length - selectedItems.length === 1 ? translate("item is") : translate("items are")} {translate("saved for later in your cart.")} </span>
             </div>
           )}
         </details>
       )}
 
-      <h2 className="reveal reveal-slide-right text-headline-md font-bold">Payment method</h2>
+      <h2 className="reveal reveal-slide-right text-headline-md font-bold">{translate("Payment method")}</h2>
       <div className="reveal reveal-pop"><PaymentMethodPicker value={method} onChange={setMethod} /></div>
 
       {method === 'MOBILE_MONEY' && (
@@ -249,10 +247,10 @@ export default function CheckoutPayment() {
 
       {/* Express wallets */}
       <div className="reveal-stagger stagger-up space-y-2">
-        <div className="text-label-md text-on-surface-variant">Express wallets</div>
+        <div className="text-label-md text-on-surface-variant">{translate("Express wallets")}</div>
         <button type="button" onClick={() => setMethod('PAYPAL')} className="w-full card p-3 flex items-center gap-3 hover:border-primary/40">
           <div className="w-10 h-10 rounded-lg bg-primary text-white flex items-center justify-center font-black">P</div>
-          <span className="font-semibold flex-1 text-left">PayPal</span>
+          <span className="font-semibold flex-1 text-left">{translate("PayPal")}</span>
           {method === 'PAYPAL' && <Icon name="check_circle" className="text-tertiary" />}
         </button>
         <div className="grid grid-cols-2 gap-2">
@@ -261,14 +259,14 @@ export default function CheckoutPayment() {
             disabled
             className="card p-3 flex items-center gap-2 hover:border-primary/40 disabled:opacity-50"
           >
-            <Icon name="phone_iphone" /> <span className="font-semibold text-sm">Apple Pay</span>
+            <Icon name="phone_iphone" /> <span className="font-semibold text-sm">{translate("Apple Pay")}</span>
           </button>
           <button
             onClick={() => setMethod('CARD')}
             disabled
             className="card p-3 flex items-center gap-2 hover:border-primary/40 disabled:opacity-50"
           >
-            <Icon name="account_circle" /> <span className="font-semibold text-sm">Google Pay</span>
+            <Icon name="account_circle" /> <span className="font-semibold text-sm">{translate("Google Pay")}</span>
           </button>
         </div>
       </div>
@@ -276,7 +274,7 @@ export default function CheckoutPayment() {
       <div className="reveal reveal-flip card p-4 space-y-2">
         <div className="flex items-center gap-2">
           <Icon name="sell" className="text-primary text-[20px]" />
-          <span className="font-semibold text-sm">Promo code</span>
+          <span className="font-semibold text-sm">{translate("Promo code")}</span>
         </div>
         {promo ? (
           <div className="flex items-center gap-2 rounded-lg bg-tertiary-container/20 px-3 py-2">
@@ -286,7 +284,7 @@ export default function CheckoutPayment() {
               {promo.description && <div className="text-label-md text-on-surface-variant line-clamp-1">{promo.description}</div>}
             </div>
             <span className="font-semibold text-tertiary text-sm">−{formatPrice(discount, currency)}</span>
-            <button type="button" onClick={removePromo} className="p-1" aria-label="Remove promo code">
+            <button type="button" onClick={removePromo} className="p-1" aria-label={translate("Remove promo code")}>
               <Icon name="close" className="text-[18px] text-on-surface-variant" />
             </button>
           </div>
@@ -297,26 +295,24 @@ export default function CheckoutPayment() {
           >
             <input
               className="input flex-1 uppercase"
-              placeholder="Enter code"
+              placeholder={translate("Enter code")}
               autoCapitalize="characters"
               value={promoInput}
               onChange={(e) => setPromoInput(e.target.value)}
               maxLength={40}
             />
-            <button type="submit" disabled={promoBusy || !promoInput.trim()} className="btn-secondary px-4 disabled:opacity-60">
-              Apply
-            </button>
+            <button type="submit" disabled={promoBusy || !promoInput.trim()} className="btn-secondary px-4 disabled:opacity-60"> {translate("Apply")} </button>
           </form>
         )}
         {promoErr && <div className="text-error text-label-md">{promoErr}</div>}
       </div>
 
       <div className="reveal reveal-tilt card p-4 space-y-2">
-        <Row label={`Subtotal (${itemCount} items)`} value={formatPrice(subtotal, currency)} />
+        <Row label={translate('Subtotal ({count} items)', { count: itemCount })} value={formatPrice(subtotal, currency)} />
         {discount > 0 && <Row label={`Promo ${promo.code}`} value={`−${formatPrice(discount, currency)}`} />}
-        <Row label="Shipping" value={shipping === 0 ? 'FREE' : formatPrice(shipping, currency)} />
+        <Row label={translate("Shipping")} value={shipping === 0 ? 'FREE' : formatPrice(shipping, currency)} />
         <div className="border-t border-outline-variant/30 pt-2 mt-2">
-          <Row label="Total" value={formatPrice(total, currency)} bold />
+          <Row label={translate("Total")} value={formatPrice(total, currency)} bold />
         </div>
       </div>
 
@@ -325,15 +321,15 @@ export default function CheckoutPayment() {
       <div className="card p-3 space-y-2 text-sm">
         <div className="flex items-center gap-2 text-on-surface-variant">
           <Icon name="verified_user" className="text-[18px] text-primary" />
-          <span>Secure, encrypted checkout</span>
+          <span>{translate("Secure, encrypted checkout")}</span>
         </div>
         <div className="flex items-center gap-2 text-on-surface-variant">
           <Icon name="payments" className="text-[18px] text-primary" />
-          <span>Pay on delivery & mobile money available</span>
+          <span>{translate("Pay on delivery & mobile money available")}</span>
         </div>
         <div className="flex items-center gap-2 text-on-surface-variant">
           <Icon name="storefront" className="text-[18px] text-primary" />
-          <span>Pickup point delivery available in major cities</span>
+          <span>{translate("Pickup point delivery available in major cities")}</span>
         </div>
       </div>
 
@@ -347,7 +343,7 @@ export default function CheckoutPayment() {
             className="btn-primary w-full py-3 whitespace-normal text-center leading-tight disabled:opacity-60"
           >
             {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-            <span>{method === 'CARD' ? 'Enter card details' : 'Place order'}</span>
+            <span>{method === 'CARD' ? translate("Enter card details") : translate("Place order")}</span>
             <span aria-hidden="true">·</span>
             <span className="whitespace-nowrap">{formatPrice(total, currency)}</span>
           </button>

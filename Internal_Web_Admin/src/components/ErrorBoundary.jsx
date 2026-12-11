@@ -8,6 +8,7 @@
 // becomes a recoverable "Something went wrong" panel with the actual
 // error message and a reload button.
 import { Component } from 'react';
+import { t as translate } from '../i18n/core';
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -52,27 +53,19 @@ export default class ErrorBoundary extends Component {
                 <span className="text-error text-2xl font-bold">!</span>
               </div>
               <div className="flex-1 min-w-0">
-                <h1 className="font-bold text-lg text-on-surface">Something went wrong on this page</h1>
-                <p className="text-sm text-on-surface-variant mt-1">
-                  The page hit an unexpected error and couldn't finish rendering. You can try again, or go back to the dashboard.
-                </p>
+                <h1 className="font-bold text-lg text-on-surface">{translate("Something went wrong on this page")}</h1>
+                <p className="text-sm text-on-surface-variant mt-1"> {translate("The page hit an unexpected error and couldn't finish rendering. You can try again, or go back to the dashboard.")} </p>
 
                 <div className="mt-4 flex items-center gap-2 flex-wrap">
-                  <button onClick={this.reset} className="btn-primary py-2 px-4 text-sm">
-                    Try again
-                  </button>
-                  <a href="/admin/dashboard" className="btn-secondary py-2 px-4 text-sm">
-                    Back to dashboard
-                  </a>
+                  <button onClick={this.reset} className="btn-primary py-2 px-4 text-sm"> {translate("Try again")} </button>
+                  <a href="/admin/dashboard" className="btn-secondary py-2 px-4 text-sm"> {translate("Back to dashboard")} </a>
                   <button onClick={this.copy} className="btn-secondary py-2 px-4 text-sm">
-                    {this.state.copied ? 'Copied' : 'Copy error'}
+                    {this.state.copied ? translate("Copied") : translate("Copy error")}
                   </button>
                 </div>
 
                 <details className="mt-5">
-                  <summary className="text-sm text-on-surface-variant cursor-pointer">
-                    Technical details
-                  </summary>
+                  <summary className="text-sm text-on-surface-variant cursor-pointer"> {translate("Technical details")} </summary>
                   <pre className="whitespace-pre-wrap text-xs font-mono mt-2 p-3 bg-surface-low rounded text-error overflow-auto max-h-64">
                     {this.state.error?.toString?.()}
                   </pre>

@@ -9,6 +9,7 @@ import Modal from '../../components/Modal';
 import { useApi } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
 import { shopperHomeUrl } from '../../lib/config';
+import { t as translate } from '../../i18n/core';
 
 const errMsg = (e, f) => e?.data?.message || e?.data?.error || f;
 const money = (c) => `$${((c || 0) / 100).toFixed(2)}`;
@@ -34,15 +35,15 @@ export default function CollectionsSection({ category }) {
         <div className="flex items-start gap-2">
           <Icon name="collections_bookmark" className="text-[22px] text-primary mt-0.5" />
           <div>
-            <h3 id="cat-coll-h" className="text-title-md font-semibold">Collections</h3>
-            <p className="text-label-sm text-on-surface-variant">Curated rails on the {category.name} page, e.g. “Gifts under $25”. Each also gets its own page.</p>
+            <h3 id="cat-coll-h" className="text-title-md font-semibold">{translate("Collections")}</h3>
+            <p className="text-label-sm text-on-surface-variant">{translate("Curated rails on the")} {category.name} {translate("page, e.g. “Gifts under $25”. Each also gets its own page.")}</p>
           </div>
         </div>
-        <button type="button" className="btn-secondary" onClick={() => setEditing({})}><Icon name="add" /> New collection</button>
+        <button type="button" className="btn-secondary" onClick={() => setEditing({})}><Icon name="add" /> {translate("New collection")}</button>
       </div>
 
       {collections.length === 0 ? (
-        <p className="text-sm text-on-surface-variant py-3 text-center">No collections yet.</p>
+        <p className="text-sm text-on-surface-variant py-3 text-center">{translate("No collections yet.")}</p>
       ) : (
         <ul className="divide-y divide-outline-variant/40 border border-outline-variant/40 rounded-xl overflow-hidden">
           {collections.map((c) => (
@@ -54,15 +55,15 @@ export default function CollectionsSection({ category }) {
                 {(!c.preview || c.preview.length === 0) && <span className="w-9 h-9 rounded-lg bg-surface-low flex items-center justify-center"><Icon name="inventory_2" className="text-[18px]" /></span>}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="text-sm font-semibold truncate">{c.name} {!c.isActive && <span className="chip bg-surface-high text-on-surface-variant ml-1">Hidden</span>}</div>
+                <div className="text-sm font-semibold truncate">{c.name} {!c.isActive && <span className="chip bg-surface-high text-on-surface-variant ml-1">{translate("Hidden")}</span>}</div>
                 <div className="text-label-sm text-on-surface-variant truncate">
-                  {c.mode === 'MANUAL' ? 'Hand-picked' : 'Automatic'} · {c.productCount} product{c.productCount === 1 ? '' : 's'}{c.subcategory ? ` · ${c.subcategory}` : ''}
+                  {c.mode === 'MANUAL' ? translate("Hand-picked") : translate("Automatic")} · {c.productCount} {translate("product")}{c.productCount === 1 ? '' : 's'}{c.subcategory ? ` · ${c.subcategory}` : ''}
                 </div>
               </div>
-              <a href={`${shopperHomeUrl()}collections/${c.slug}`} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low" title="View on storefront"><Icon name="open_in_new" className="text-[18px]" /></a>
-              <button type="button" onClick={() => toggle(c)} className="w-8 h-8 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low" title={c.isActive ? 'Hide' : 'Show'}><Icon name={c.isActive ? 'visibility' : 'visibility_off'} className="text-[18px]" /></button>
-              <button type="button" onClick={() => setEditing(c)} className="w-8 h-8 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low" title="Edit"><Icon name="edit" className="text-[18px]" /></button>
-              <button type="button" onClick={() => remove(c)} className="w-8 h-8 rounded-md flex items-center justify-center text-error hover:bg-error/10" title="Delete"><Icon name="delete" className="text-[18px]" /></button>
+              <a href={`${shopperHomeUrl()}collections/${c.slug}`} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low" title={translate("View on storefront")}><Icon name="open_in_new" className="text-[18px]" /></a>
+              <button type="button" onClick={() => toggle(c)} className="w-8 h-8 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low" title={c.isActive ? translate("Hide") : translate("Show")}><Icon name={c.isActive ? 'visibility' : 'visibility_off'} className="text-[18px]" /></button>
+              <button type="button" onClick={() => setEditing(c)} className="w-8 h-8 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low" title={translate("Edit")}><Icon name="edit" className="text-[18px]" /></button>
+              <button type="button" onClick={() => remove(c)} className="w-8 h-8 rounded-md flex items-center justify-center text-error hover:bg-error/10" title={translate("Delete")}><Icon name="delete" className="text-[18px]" /></button>
             </li>
           ))}
         </ul>
@@ -155,25 +156,25 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
       title={isNew ? `New collection in ${category.name}` : `Edit “${collection.name}”`}
       footer={(
         <>
-          <span className="mr-auto text-sm text-on-surface-variant">{count} product{count === 1 ? '' : 's'}</span>
-          <button className="btn-secondary" onClick={onClose} disabled={saving}>Cancel</button>
-          <button className="btn-primary" onClick={save} disabled={!form.name.trim() || count === 0 || saving}>{saving ? 'Saving…' : 'Save collection'}</button>
+          <span className="mr-auto text-sm text-on-surface-variant">{count} {translate("product")}{count === 1 ? '' : 's'}</span>
+          <button className="btn-secondary" onClick={onClose} disabled={saving}>{translate("Cancel")}</button>
+          <button className="btn-primary" onClick={save} disabled={!form.name.trim() || count === 0 || saving}>{saving ? translate("Saving…") : translate("Save collection")}</button>
         </>
       )}
     >
       <div className="space-y-4 text-sm">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="block"><span className="label">Name</span>
-            <input className="input mt-1" value={form.name} maxLength={80} onChange={(e) => set('name', e.target.value)} placeholder="e.g. Gifts under $25" />
+          <label className="block"><span className="label">{translate("Name")}</span>
+            <input className="input mt-1" value={form.name} maxLength={80} onChange={(e) => set('name', e.target.value)} placeholder={translate("e.g. Gifts under $25")} />
           </label>
-          <label className="block"><span className="label">Show on</span>
+          <label className="block"><span className="label">{translate("Show on")}</span>
             <select className="input mt-1" value={form.subcategory} onChange={(e) => set('subcategory', e.target.value)}>
-              <option value="">Whole {category.name} page</option>
-              {subs.map((s) => <option key={s.id} value={s.name}>{s.name} page only</option>)}
+              <option value="">{translate("Whole")} {category.name} {translate("page")}</option>
+              {subs.map((s) => <option key={s.id} value={s.name}>{s.name} {translate("page only")}</option>)}
             </select>
           </label>
         </div>
-        <label className="block"><span className="label">Short description (optional)</span>
+        <label className="block"><span className="label">{translate("Short description (optional)")}</span>
           <input className="input mt-1" value={form.description} maxLength={300} onChange={(e) => set('description', e.target.value)} />
         </label>
 
@@ -188,24 +189,24 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
         {form.mode === 'MANUAL' ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div>
-              <div className="label mb-1">In this collection — use the arrows to reorder</div>
+              <div className="label mb-1">{translate("In this collection — use the arrows to reorder")}</div>
               <ul className="border border-outline-variant/40 rounded-xl divide-y divide-outline-variant/30 max-h-72 overflow-y-auto">
-                {picked.length === 0 && <li className="p-3 text-on-surface-variant">Pick products on the right.</li>}
+                {picked.length === 0 && <li className="p-3 text-on-surface-variant">{translate("Pick products on the right.")}</li>}
                 {picked.map((p, i) => (
                   <li key={p.id} className="flex items-center gap-2 p-2">
                     <span className="w-6 text-center text-on-surface-variant">{i + 1}</span>
                     {!p.missing && <img src={productImage(p)} alt="" className="w-9 h-9 rounded object-cover" />}
                     <span className={`flex-1 truncate ${p.missing ? 'italic text-on-surface-variant' : ''}`}>{p.name}</span>
-                    <button type="button" className="p-1" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up"><Icon name="arrow_upward" className="text-[16px]" /></button>
-                    <button type="button" className="p-1" onClick={() => move(i, 1)} disabled={i === picked.length - 1} aria-label="Move down"><Icon name="arrow_downward" className="text-[16px]" /></button>
-                    <button type="button" className="p-1 text-error" onClick={() => set('productIds', form.productIds.filter((x) => x !== p.id))} aria-label="Remove"><Icon name="close" className="text-[16px]" /></button>
+                    <button type="button" className="p-1" onClick={() => move(i, -1)} disabled={i === 0} aria-label={translate("Move up")}><Icon name="arrow_upward" className="text-[16px]" /></button>
+                    <button type="button" className="p-1" onClick={() => move(i, 1)} disabled={i === picked.length - 1} aria-label={translate("Move down")}><Icon name="arrow_downward" className="text-[16px]" /></button>
+                    <button type="button" className="p-1 text-error" onClick={() => set('productIds', form.productIds.filter((x) => x !== p.id))} aria-label={translate("Remove")}><Icon name="close" className="text-[16px]" /></button>
                   </li>
                 ))}
               </ul>
             </div>
             <div>
-              <div className="label mb-1">Add products</div>
-              <input className="input mb-2" placeholder="Search this category…" value={q} onChange={(e) => setQ(e.target.value)} />
+              <div className="label mb-1">{translate("Add products")}</div>
+              <input className="input mb-2" placeholder={translate("Search this category…")} value={q} onChange={(e) => setQ(e.target.value)} />
               <ul className="border border-outline-variant/40 rounded-xl divide-y divide-outline-variant/30 max-h-60 overflow-y-auto">
                 {candidates.slice(0, 40).map((p) => (
                   <li key={p.id}>
@@ -217,30 +218,30 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
                     </button>
                   </li>
                 ))}
-                {candidates.length === 0 && <li className="p-3 text-on-surface-variant">No more products.</li>}
+                {candidates.length === 0 && <li className="p-3 text-on-surface-variant">{translate("No more products.")}</li>}
               </ul>
             </div>
           </div>
         ) : (
           <div className="space-y-3">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <label className="block"><span className="label">Max price ($)</span>
-                <input type="number" min="0" step="0.5" className="input mt-1" value={form.maxPrice} onChange={(e) => set('maxPrice', e.target.value)} placeholder="Any" />
+              <label className="block"><span className="label">{translate("Max price ($)")}</span>
+                <input type="number" min="0" step="0.5" className="input mt-1" value={form.maxPrice} onChange={(e) => set('maxPrice', e.target.value)} placeholder={translate("Any")} />
               </label>
-              <label className="block"><span className="label">Min discount %</span>
-                <input type="number" min="1" max="95" className="input mt-1" value={form.minDiscountPct} onChange={(e) => set('minDiscountPct', e.target.value)} placeholder="Any" />
+              <label className="block"><span className="label">{translate("Min discount %")}</span>
+                <input type="number" min="1" max="95" className="input mt-1" value={form.minDiscountPct} onChange={(e) => set('minDiscountPct', e.target.value)} placeholder={translate("Any")} />
               </label>
-              <label className="block"><span className="label">Order</span>
+              <label className="block"><span className="label">{translate("Order")}</span>
                 <select className="input mt-1" value={form.sort} onChange={(e) => set('sort', e.target.value)}>
-                  <option value="newest">Newest first</option>
-                  <option value="price-asc">Lowest price first</option>
-                  <option value="discount">Biggest discount first</option>
+                  <option value="newest">{translate("Newest first")}</option>
+                  <option value="price-asc">{translate("Lowest price first")}</option>
+                  <option value="discount">{translate("Biggest discount first")}</option>
                 </select>
               </label>
-              <label className="flex items-center gap-2 mt-6"><input type="checkbox" checked={form.inStockOnly} onChange={(e) => set('inStockOnly', e.target.checked)} /> In stock only</label>
+              <label className="flex items-center gap-2 mt-6"><input type="checkbox" checked={form.inStockOnly} onChange={(e) => set('inStockOnly', e.target.checked)} /> {translate("In stock only")}</label>
             </div>
             <div>
-              <div className="label mb-1">Matches right now ({rulePreview.length}) — updates automatically as products change</div>
+              <div className="label mb-1">{translate("Matches right now (")}{rulePreview.length}{translate(") — updates automatically as products change")}</div>
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {rulePreview.slice(0, 12).map((p) => (
                   <div key={p.id} className="w-24 shrink-0">
@@ -248,7 +249,7 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
                     <div className="text-label-sm truncate mt-1">{p.name}</div>
                   </div>
                 ))}
-                {rulePreview.length === 0 && <p className="text-on-surface-variant">No products match these rules.</p>}
+                {rulePreview.length === 0 && <p className="text-on-surface-variant">{translate("No products match these rules.")}</p>}
               </div>
             </div>
           </div>

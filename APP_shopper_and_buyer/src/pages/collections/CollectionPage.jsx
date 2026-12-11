@@ -11,6 +11,7 @@ import { useStore } from '../../store';
 import { toast } from '../../lib/toast';
 import { themeFor, categoryPath } from '../../lib/categoryTheme';
 import { plural } from '../../lib/categoryFormat';
+import { t as translate } from '../../i18n/core';
 
 async function addToCart(p) {
   try {
@@ -36,10 +37,10 @@ export default function CollectionPage() {
     return (
       <div className="px-4 py-16 text-center text-on-surface-variant">
         <Icon name={missing ? 'collections_bookmark' : 'cloud_off'} className="text-[44px]" />
-        <p className="text-title-md font-medium text-on-surface mt-2">{missing ? 'This collection has ended' : 'Could not load this collection'}</p>
+        <p className="text-title-md font-medium text-on-surface mt-2">{missing ? translate("This collection has ended") : translate("Could not load this collection")}</p>
         <div className="mt-4 flex justify-center gap-2">
-          {!missing && <button type="button" className="btn-primary px-5 py-2" onClick={refetch}>Try again</button>}
-          <Link to="/categories" className="btn-secondary px-5 py-2">Browse categories</Link>
+          {!missing && <button type="button" className="btn-primary px-5 py-2" onClick={refetch}>{translate("Try again")}</button>}
+          <Link to="/categories" className="btn-secondary px-5 py-2">{translate("Browse categories")}</Link>
         </div>
       </div>
     );
@@ -49,8 +50,8 @@ export default function CollectionPage() {
     <div className="pb-8 lg:pt-6 lg:px-4">
       <header className={`relative overflow-hidden bg-gradient-to-br ${t.gradient} text-white lg:rounded-3xl`}>
         <div className="relative z-10 px-4 pt-3 pb-6 lg:px-10 lg:pt-6 lg:pb-10">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-label-md text-white/80 mb-3 min-w-0">
-            <Link to={c ? categoryPath({ name: c.category }) : '/categories'} className="p-2 -ml-2 rounded-full hover:bg-white/20 shrink-0" aria-label="Back">
+          <nav aria-label={translate("Breadcrumb")} className="flex items-center gap-1 text-label-md text-white/80 mb-3 min-w-0">
+            <Link to={c ? categoryPath({ name: c.category }) : '/categories'} className="p-2 -ml-2 rounded-full hover:bg-white/20 shrink-0" aria-label={translate("Back")}>
               <Icon name="arrow_back" className="text-[22px] text-white" />
             </Link>
             {c && (
@@ -66,8 +67,7 @@ export default function CollectionPage() {
             )}
           </nav>
           <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-label-sm font-bold uppercase tracking-wide">
-            <Icon name="collections_bookmark" className="text-[14px]" /> Collection
-          </div>
+            <Icon name="collections_bookmark" className="text-[14px]" /> {translate("Collection")} </div>
           {/* text-white overrides the global h1 colour on the gradient. */}
           <h1 className="mt-2 text-headline-md font-extrabold text-white leading-tight">{c?.name || ' '}</h1>
           {c?.description && <p className="text-sm text-white/90 mt-1 max-w-xl">{c.description}</p>}
@@ -80,7 +80,7 @@ export default function CollectionPage() {
         {!c ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">{Array.from({ length: 6 }).map((_, i) => <ProductCardSkeleton key={i} />)}</div>
         ) : c.products.length === 0 ? (
-          <p className="card p-8 text-center text-on-surface-variant">Nothing in this collection right now.</p>
+          <p className="card p-8 text-center text-on-surface-variant">{translate("Nothing in this collection right now.")}</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
             {c.products.map((p) => <ProductCard key={p.id} product={p} onAdd={addToCart} />)}

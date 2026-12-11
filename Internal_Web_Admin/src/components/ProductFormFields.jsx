@@ -24,6 +24,7 @@ import VariantsAccordion from './VariantsAccordion';
 import Icon from './Icon';
 import PlacementSection from './PlacementSection';
 import { shrinkPhoto } from '../lib/photo';
+import { t as translate } from '../i18n/core';
 
 export default function ProductFormFields({ form, update, errors = {} }) {
   const fileRef = useRef(null);
@@ -101,20 +102,19 @@ export default function ProductFormFields({ form, update, errors = {} }) {
       {/* ───── Identity ───── */}
       <section aria-labelledby="pf-identity" className="space-y-3">
         <div>
-          <h3 id="pf-identity" className="font-bold text-base">Identity</h3>
-          <p className="text-label-md text-on-surface-variant">How shoppers find and recognise your product.</p>
+          <h3 id="pf-identity" className="font-bold text-base">{translate("Identity")}</h3>
+          <p className="text-label-md text-on-surface-variant">{translate("How shoppers find and recognise your product.")}</p>
         </div>
 
         <div>
-          <label htmlFor="pf-name" className="text-label-md text-on-surface-variant">
-            Product name <span aria-hidden="true" className="text-error">*</span>
+          <label htmlFor="pf-name" className="text-label-md text-on-surface-variant"> {translate("Product name")} <span aria-hidden="true" className="text-error">*</span>
           </label>
           <input
             id="pf-name"
             className="input mt-1"
             value={form.name}
             onChange={(e) => update('name', e.target.value)}
-            placeholder="e.g. Wireless Earbuds Pro"
+            placeholder={translate("e.g. Wireless Earbuds Pro")}
             aria-required="true"
             aria-invalid={Boolean(errors.name) || undefined}
             aria-describedby={errors.name ? 'pf-name-err' : 'pf-name-help'}
@@ -123,16 +123,13 @@ export default function ProductFormFields({ form, update, errors = {} }) {
           {errors.name ? (
             <div id="pf-name-err" role="alert" className="text-error text-sm mt-1">{errors.name}</div>
           ) : (
-            <div id="pf-name-help" className="text-label-sm text-on-surface-variant mt-1">
-              Use the brand name shoppers search for (e.g. “Anker Soundcore Life P3”).
-            </div>
+            <div id="pf-name-help" className="text-label-sm text-on-surface-variant mt-1"> {translate("Use the brand name shoppers search for (e.g. “Anker Soundcore Life P3”).")} </div>
           )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label htmlFor="pf-category" className="text-label-md text-on-surface-variant">
-              Category <span aria-hidden="true" className="text-error">*</span>
+            <label htmlFor="pf-category" className="text-label-md text-on-surface-variant"> {translate("Category")} <span aria-hidden="true" className="text-error">*</span>
             </label>
             <CategoryPicker
               id="pf-category"
@@ -149,9 +146,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
             )}
           </div>
           <div>
-            <label htmlFor="pf-subcategory" className="text-label-md text-on-surface-variant">
-              Subcategory
-            </label>
+            <label htmlFor="pf-subcategory" className="text-label-md text-on-surface-variant"> {translate("Subcategory")} </label>
             <SubcategoryPicker
               id="pf-subcategory"
               category={form.category}
@@ -161,8 +156,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
             />
           </div>
           <div>
-            <label htmlFor="pf-stock" className="text-label-md text-on-surface-variant">
-              Stock <span aria-hidden="true" className="text-error">*</span>
+            <label htmlFor="pf-stock" className="text-label-md text-on-surface-variant"> {translate("Stock")} <span aria-hidden="true" className="text-error">*</span>
             </label>
             <input
               id="pf-stock"
@@ -183,8 +177,8 @@ export default function ProductFormFields({ form, update, errors = {} }) {
             />
             <div id="pf-stock-help" className="text-label-sm text-on-surface-variant mt-1">
               {Array.isArray(form.variants) && form.variants.length > 0
-                ? 'Auto-calculated as the sum of variant stocks. Edit per-row stock below.'
-                : 'Units available. Set to 0 to mark “Out of stock” without removing the listing.'}
+                ? translate("Auto-calculated as the sum of variant stocks. Edit per-row stock below.")
+                : translate("Units available. Set to 0 to mark “Out of stock” without removing the listing.")}
             </div>
           </div>
         </div>
@@ -198,12 +192,11 @@ export default function ProductFormFields({ form, update, errors = {} }) {
       {/* ───── Pricing ───── */}
       <section aria-labelledby="pf-pricing" className="space-y-3 pt-3 border-t border-outline-variant/30">
         <div>
-          <h3 id="pf-pricing" className="font-bold text-base">Pricing</h3>
-          <p className="text-label-md text-on-surface-variant">What shoppers pay at checkout.</p>
+          <h3 id="pf-pricing" className="font-bold text-base">{translate("Pricing")}</h3>
+          <p className="text-label-md text-on-surface-variant">{translate("What shoppers pay at checkout.")}</p>
         </div>
         <div>
-          <label htmlFor="pf-price" className="text-label-md text-on-surface-variant">
-            Price (USD) <span aria-hidden="true" className="text-error">*</span>
+          <label htmlFor="pf-price" className="text-label-md text-on-surface-variant"> {translate("Price (USD)")} <span aria-hidden="true" className="text-error">*</span>
           </label>
           <div className="mt-1 relative">
             <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">$</span>
@@ -224,9 +217,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
           {errors.priceCents ? (
             <div id="pf-price-err" role="alert" className="text-error text-sm mt-1">{errors.priceCents}</div>
           ) : (
-            <div id="pf-price-help" className="text-label-sm text-on-surface-variant mt-1">
-              Stored in cents to avoid floating-point rounding on totals.
-            </div>
+            <div id="pf-price-help" className="text-label-sm text-on-surface-variant mt-1"> {translate("Stored in cents to avoid floating-point rounding on totals.")} </div>
           )}
         </div>
 
@@ -235,8 +226,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
             priceCents. Leave empty for a regular-priced product. The
             server re-validates the invariant. */}
         <div className="pt-1">
-          <label htmlFor="pf-compare-at" className="text-label-md text-on-surface-variant">
-            Compare-at price <span className="text-on-surface-variant/70 text-label-sm">(optional)</span>
+          <label htmlFor="pf-compare-at" className="text-label-md text-on-surface-variant"> {translate("Compare-at price")} <span className="text-on-surface-variant/70 text-label-sm">{translate("(optional)")}</span>
           </label>
           <div className="mt-1 relative">
             <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">$</span>
@@ -261,7 +251,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                   update('compareAtPriceCents', cents);
                 }
               }}
-              placeholder="No deal"
+              placeholder={translate("No deal")}
               aria-invalid={Boolean(errors.compareAtPriceCents) || undefined}
               aria-describedby={errors.compareAtPriceCents ? 'pf-compare-at-err' : 'pf-compare-at-help'}
             />
@@ -269,9 +259,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
           {errors.compareAtPriceCents ? (
             <div id="pf-compare-at-err" role="alert" className="text-error text-sm mt-1">{errors.compareAtPriceCents}</div>
           ) : (
-            <div id="pf-compare-at-help" className="text-label-sm text-on-surface-variant mt-1">
-              Optional. When set, the storefront shows a strikethrough and a discount badge. Must be higher than the price to be a real deal — leave empty if the product isn't on sale.
-            </div>
+            <div id="pf-compare-at-help" className="text-label-sm text-on-surface-variant mt-1"> {translate("Optional. When set, the storefront shows a strikethrough and a discount badge. Must be higher than the price to be a real deal — leave empty if the product isn't on sale.")} </div>
           )}
         </div>
       </section>
@@ -279,21 +267,19 @@ export default function ProductFormFields({ form, update, errors = {} }) {
       {/* ───── Description ───── */}
       <section aria-labelledby="pf-desc" className="space-y-3 pt-3 border-t border-outline-variant/30">
         <div>
-          <h3 id="pf-desc" className="font-bold text-base">Description</h3>
-          <p className="text-label-md text-on-surface-variant">Features, materials, dimensions, warranty — what a shopper needs to know.</p>
+          <h3 id="pf-desc" className="font-bold text-base">{translate("Description")}</h3>
+          <p className="text-label-md text-on-surface-variant">{translate("Features, materials, dimensions, warranty — what a shopper needs to know.")}</p>
         </div>
         <div>
-          <label htmlFor="pf-description" className="sr-only">Product description</label>
+          <label htmlFor="pf-description" className="sr-only">{translate("Product description")}</label>
           <textarea
             id="pf-description"
             className="input min-h-32"
             value={form.description}
             onChange={(e) => update('description', e.target.value)}
-            placeholder="What makes this product special? What's in the box? Any warranty terms?"
+            placeholder={translate("What makes this product special? What's in the box? Any warranty terms?")}
           />
-          <div className="text-label-sm text-on-surface-variant mt-1">
-            Plain text is fine. Markdown is not rendered on the storefront yet.
-          </div>
+          <div className="text-label-sm text-on-surface-variant mt-1"> {translate("Plain text is fine. Markdown is not rendered on the storefront yet.")} </div>
         </div>
       </section>
 
@@ -305,10 +291,8 @@ export default function ProductFormFields({ form, update, errors = {} }) {
       {/* ───── Media ───── */}
       <section aria-labelledby="pf-media" className="space-y-3 pt-3 border-t border-outline-variant/30">
         <div>
-          <h3 id="pf-media" className="font-bold text-base">Media</h3>
-          <p className="text-label-md text-on-surface-variant">
-            The <strong>first image</strong> is the cover shoppers see in the catalog grid. Use a square or 4:3 photo for best results.
-          </p>
+          <h3 id="pf-media" className="font-bold text-base">{translate("Media")}</h3>
+          <p className="text-label-md text-on-surface-variant"> {translate("The")} <strong>{translate("first image")}</strong> {translate("is the cover shoppers see in the catalog grid. Use a square or 4:3 photo for best results.")} </p>
         </div>
         <input
           ref={fileRef}
@@ -321,7 +305,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
         <div
           role="button"
           tabIndex={0}
-          aria-label="Upload product images"
+          aria-label={translate("Upload product images")}
           onClick={() => fileRef.current?.click()}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -344,9 +328,9 @@ export default function ProductFormFields({ form, update, errors = {} }) {
             )}
           </div>
           <div className="text-sm font-medium text-on-surface">
-            {uploading ? 'Uploading…' : dragging ? 'Release to upload' : 'Drag & drop or click to upload'}
+            {uploading ? translate("Uploading…") : dragging ? translate("Release to upload") : translate("Drag & drop or click to upload")}
           </div>
-          <div className="text-label-sm mt-1">PNG, JPG, WEBP up to 5 MB each · multiple files OK</div>
+          <div className="text-label-sm mt-1">{translate("PNG, JPG, WEBP up to 5 MB each · multiple files OK")}</div>
         </div>
         {/* Phones: shoot the product straight from the camera. */}
         <input
@@ -358,8 +342,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
           onChange={(e) => handleFiles(e.target.files, { fromCamera: true })}
         />
         <button type="button" onClick={() => cameraRef.current?.click()} disabled={uploading} className="btn-secondary w-full sm:w-auto">
-          <Icon name="photo_camera" /> Take a photo
-        </button>
+          <Icon name="photo_camera" /> {translate("Take a photo")} </button>
 
         {uploadErr && (
           <div role="alert" className="card p-3 bg-error/10 text-error text-sm flex items-start gap-2">
@@ -369,13 +352,11 @@ export default function ProductFormFields({ form, update, errors = {} }) {
         )}
 
         {imgs.length === 0 ? (
-          <div className="text-label-md text-on-surface-variant italic">
-            You haven't added images yet. Uploaded images will appear here and the cover will be the first one.
-          </div>
+          <div className="text-label-md text-on-surface-variant italic"> {translate("You haven't added images yet. Uploaded images will appear here and the cover will be the first one.")} </div>
         ) : (
           <ol
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
-            aria-label="Uploaded product images. Use the arrows or Set as cover buttons to reorder."
+            aria-label={translate("Uploaded product images. Use the arrows or Set as cover buttons to reorder.")}
           >
             {imgs.map((url, i) => (
               <li
@@ -384,11 +365,10 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                   i === 0 ? 'border-primary' : 'border-transparent'
                 }`}
               >
-                <img src={url} alt={i === 0 ? 'Cover image' : `Image ${i + 1}`} className="w-full h-full object-cover" onError={onImgError} />
+                <img src={url} alt={i === 0 ? translate("Cover image") : `Image ${i + 1}`} className="w-full h-full object-cover" onError={onImgError} />
                 {i === 0 && (
                   <span className="absolute top-1 left-1 chip bg-primary text-white text-[11px]">
-                    <Icon name="star" className="text-[12px]" /> Cover
-                  </span>
+                    <Icon name="star" className="text-[12px]" /> {translate("Cover")} </span>
                 )}
                 <div className="absolute top-1 right-1 flex items-center gap-1">
                   <button
@@ -397,7 +377,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                     disabled={i === 0}
                     className="w-7 h-7 rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
                     aria-label={`Set image ${i + 1} as cover`}
-                    title="Set as cover"
+                    title={translate("Set as cover")}
                   >
                     <Icon name="star" className="text-[16px]" />
                   </button>
@@ -406,7 +386,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                     onClick={() => removeImage(i)}
                     className="w-7 h-7 rounded-full bg-white/90 shadow-card text-error"
                     aria-label={`Remove image ${i + 1}`}
-                    title="Remove"
+                    title={translate("Remove")}
                   >
                     <Icon name="close" className="text-[16px]" />
                   </button>
@@ -418,7 +398,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                     disabled={i === 0}
                     className="w-7 h-7 rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
                     aria-label={`Move image ${i + 1} up`}
-                    title="Move up"
+                    title={translate("Move up")}
                   >
                     <Icon name="arrow_upward" className="text-[16px]" />
                   </button>
@@ -428,7 +408,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                     disabled={i === imgs.length - 1}
                     className="w-7 h-7 rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
                     aria-label={`Move image ${i + 1} down`}
-                    title="Move down"
+                    title={translate("Move down")}
                   >
                     <Icon name="arrow_downward" className="text-[16px]" />
                   </button>

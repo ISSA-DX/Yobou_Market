@@ -5,6 +5,7 @@ import { useStore } from '../store';
 import { productImage } from '../lib/productImage';
 import { formatPrice } from '../lib/format';
 import { replayAnimation } from '../lib/motion';
+import { t as translate } from '../i18n/core';
 
 const FREE_DELIVERY_CENTS = 5000;
 const LOW_STOCK = 5;
@@ -70,7 +71,7 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
       type="button"
       onClick={handleAdd}
       disabled={outOfStock || adding || !onAdd}
-      aria-label={added ? 'Added to cart' : `Add ${product.name} to cart`}
+      aria-label={added ? translate("Added to cart") : `Add ${product.name} to cart`}
       className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90 ${
         added
           ? 'bg-emerald-500 text-white'
@@ -108,7 +109,7 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
         />
         {outOfStock && (
           <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] flex items-center justify-center">
-            <span className="px-3 py-1 bg-on-surface text-white text-label-md font-bold rounded-full">Sold out</span>
+            <span className="px-3 py-1 bg-on-surface text-white text-label-md font-bold rounded-full">{translate("Sold out")}</span>
           </div>
         )}
         {hasDeal && !outOfStock && (
@@ -118,7 +119,7 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
         )}
         <button
           type="button"
-          aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
+          aria-label={saved ? translate("Remove from wishlist") : translate("Save to wishlist")}
           onClick={(e) => {
             e.preventDefault();
             if (!saved) replayAnimation(e.currentTarget, 'anim-heart');
@@ -159,11 +160,11 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
           </div>
           {addButton}
         </div>
-        <div className={`mt-1.5 text-label-sm font-semibold flex items-center gap-1 whitespace-nowrap ${lowStock ? 'text-amber-600' : freeDelivery ? 'text-tertiary' : 'text-on-surface-variant'}`}>
+        <div className={`mt-1.5 text-label-sm font-semibold flex flex-wrap items-center gap-1 ${lowStock ? 'text-amber-600' : freeDelivery ? 'text-tertiary' : 'text-on-surface-variant'}`}>
           <Icon name={lowStock ? 'local_fire_department' : 'local_shipping'} className="text-[14px]" />
           {lowStock
-            ? `Only ${productStock} left`
-            : freeDelivery ? 'Free delivery' : `${formatPrice(499, currency)} delivery`}
+            ? translate('Only {count} left', { count: productStock })
+            : freeDelivery ? translate("Free delivery") : `${formatPrice(499, currency)} delivery`}
         </div>
       </div>
     </div>

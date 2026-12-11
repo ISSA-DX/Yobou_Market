@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store';
 
 import Icon from '../../components/Icon';
+import { t as translate } from '../../i18n/core';
+import { LanguageSettings } from '../../i18n/react.jsx';
 
 
 const SLIDES = [
@@ -56,8 +58,10 @@ export default function Onboarding() {
 
       <div className="flex items-center justify-between p-4">
         <div className="w-9 h-9 rounded-md bg-white/20 backdrop-blur flex items-center justify-center font-black">Y</div>
-        <button type="button" onClick={() => navigate(user ? '/home' : '/login', { replace: true })} className="text-sm font-semibold">Skip</button>
+        <button type="button" onClick={() => navigate(user ? '/home' : '/login', { replace: true })} className="text-sm font-semibold">{translate("Skip")}</button>
       </div>
+
+      <div className="px-4"><LanguageSettings className="[&_button]:bg-white/15 [&_button]:text-white [&_button]:border-white/30" /></div>
 
       {/* Keyed by slide so each slide replays its entrance animations. */}
       <div key={i} className="flex-1 flex flex-col items-center justify-center text-center px-8">
@@ -69,16 +73,16 @@ export default function Onboarding() {
         </div>
 
         {/* text-white: the global h1 brand-blue would vanish on the gradient. */}
-        <h1 className="reveal reveal-blur text-headline-lg font-bold text-white" style={{ '--reveal-delay': '120ms' }}>{slide.title}</h1>
+        <h1 className="reveal reveal-blur text-headline-lg font-bold text-white" style={{ '--reveal-delay': '120ms' }}>{translate(slide.title)}</h1>
 
-        <p className="reveal reveal-fade-up mt-3 max-w-xs text-white/90" style={{ '--reveal-delay': '220ms' }}>{slide.body}</p>
+        <p className="reveal reveal-fade-up mt-3 max-w-xs text-white/90" style={{ '--reveal-delay': '220ms' }}>{translate(slide.body)}</p>
 
         {/* Floating trust badges */}
         <div className="reveal-stagger stagger-pop mt-10 flex gap-2" style={{ '--stagger-step': '120ms' }}>
           {['Trusted Sellers', 'Fast Delivery'].map((label, idx) => (
             <div key={label} className="px-3 py-1.5 rounded-full bg-white/15 backdrop-blur text-label-md font-medium flex items-center gap-1">
               <Icon name={idx === 0 ? 'verified' : 'bolt'} className="text-[14px]" />
-              {label}
+              {translate(label)}
             </div>
           ))}
         </div>
@@ -97,7 +101,7 @@ export default function Onboarding() {
         </div>
 
         <button type="button" onClick={next} className="w-full bg-white text-primary font-bold py-3 rounded-full hover:bg-white/90 transition">
-          {i === SLIDES.length - 1 ? 'Get started' : 'Next'}
+          {i === SLIDES.length - 1 ? translate("Get started") : translate("Next")}
         </button>
 
       </div>

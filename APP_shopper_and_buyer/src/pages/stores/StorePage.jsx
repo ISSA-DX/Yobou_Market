@@ -15,6 +15,7 @@ import { useStore } from '../../store';
 import { toast } from '../../lib/toast';
 import { plural } from '../../lib/categoryFormat';
 import { RAIL_CARD, isShownDeal, dealPercent } from '../categories/CategoryShowcase';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const SORTS = [['featured', 'Featured'], ['newest', 'Newest'], ['price-asc', 'Price: Low to High'], ['price-desc', 'Price: High to Low']];
 
@@ -43,10 +44,10 @@ export default function StorePage() {
     return (
       <div className="px-4 py-16 text-center text-on-surface-variant">
         <Icon name={missing ? 'storefront' : 'cloud_off'} className="text-[44px]" />
-        <p className="text-title-md font-medium text-on-surface mt-2">{missing ? 'This store isn’t available' : 'Could not load this store'}</p>
+        <p className="text-title-md font-medium text-on-surface mt-2">{missing ? translate("This store isn’t available") : translate("Could not load this store")}</p>
         <div className="mt-4 flex justify-center gap-2">
-          {!missing && <button type="button" className="btn-primary px-5 py-2" onClick={storeApi.refetch}>Try again</button>}
-          <Link to="/categories" className="btn-secondary px-5 py-2">Browse categories</Link>
+          {!missing && <button type="button" className="btn-primary px-5 py-2" onClick={storeApi.refetch}>{translate("Try again")}</button>}
+          <Link to="/categories" className="btn-secondary px-5 py-2">{translate("Browse categories")}</Link>
         </div>
       </div>
     );
@@ -61,7 +62,7 @@ export default function StorePage() {
         <div className="relative h-40 sm:h-52 lg:h-64 bg-gradient-to-br from-primary to-primary-container overflow-hidden lg:rounded-3xl">
           {store?.bannerUrl && <img src={store.bannerUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />}
           <span className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" aria-hidden="true" />
-          <button type="button" onClick={() => navigate(-1)} className="lg:hidden absolute top-3 left-3 w-10 h-10 rounded-full bg-white/90 backdrop-blur flex items-center justify-center" aria-label="Back">
+          <button type="button" onClick={() => navigate(-1)} className="lg:hidden absolute top-3 left-3 w-10 h-10 rounded-full bg-white/90 backdrop-blur flex items-center justify-center" aria-label={translate("Back")}>
             <Icon name="arrow_back" />
           </button>
         </div>
@@ -70,7 +71,7 @@ export default function StorePage() {
             {store?.logoUrl ? <img src={store.logoUrl} alt="" className="w-full h-full object-cover" /> : <Icon name="storefront" className="text-[36px] text-primary" />}
           </span>
           <h1 className="mt-2 text-headline-md font-extrabold leading-tight text-on-surface">{store?.businessName || ' '}</h1>
-          <div className="flex items-center gap-1 text-label-md text-tertiary font-semibold"><Icon name="verified" fill className="text-[16px]" /> Approved seller</div>
+          <div className="flex items-center gap-1 text-label-md text-tertiary font-semibold"><Icon name="verified" fill className="text-[16px]" /> {translate("Approved seller")}</div>
         </div>
       </header>
 
@@ -80,14 +81,14 @@ export default function StorePage() {
             <div className="flex flex-wrap gap-2">
               <Stat icon="inventory_2" text={plural(store.productCount, 'product')} />
               {store.dealCount > 0 && <Stat icon="local_offer" text={plural(store.dealCount, 'deal')} accent />}
-              <Stat icon="calendar_month" text={`On Yobou since ${new Date(store.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}`} />
+              <Stat icon="calendar_month" text={translate('On Yobou since {date}', { date: new Date(store.createdAt).toLocaleDateString(getLocale(), { month: 'short', year: 'numeric' }) })} />
             </div>
             {store.description && <p className="text-sm text-on-surface-variant leading-relaxed">{store.description}</p>}
           </>
         )}
 
         {deals.length >= 2 && (
-          <ProductRow title="Deals from this store" icon="local_offer" products={deals.slice(0, 10)} onAdd={addToCart} cardWidth={RAIL_CARD} />
+          <ProductRow title={translate("Deals from this store")} icon="local_offer" products={deals.slice(0, 10)} onAdd={addToCart} cardWidth={RAIL_CARD} />
         )}
 
         {store && <StoreProducts storeId={id} categories={store.categories} />}
@@ -132,11 +133,11 @@ function StoreProducts({ storeId, categories }) {
   return (
     <section aria-labelledby="store-all-h" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="store-all-h" className="text-title-lg font-bold">All products</h2>
+        <h2 id="store-all-h" className="text-title-lg font-bold">{translate("All products")}</h2>
         {pagination && <span className="text-label-md text-on-surface-variant">{plural(pagination.total, 'result')}</span>}
       </div>
       <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4">
-        <select className="input h-9 py-0 w-auto shrink-0" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
+        <select className="input h-9 py-0 w-auto shrink-0" value={sort} onChange={(e) => setSort(e.target.value)} aria-label={translate("Sort")}>
           {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
         {[{ name: '', count: null }, ...categories].map((c) => (
@@ -146,14 +147,14 @@ function StoreProducts({ storeId, categories }) {
             onClick={() => setCat(c.name)}
             className={`shrink-0 h-9 px-3 rounded-full border text-sm font-medium ${cat === c.name ? 'bg-primary text-white border-primary' : 'bg-white border-outline-variant/60'}`}
           >
-            {c.name || 'All'}{c.count != null && <span className={`ml-1 ${cat === c.name ? 'text-white/80' : 'text-on-surface-variant'}`}>{c.count}</span>}
+            {c.name || translate("All")}{c.count != null && <span className={`ml-1 ${cat === c.name ? 'text-white/80' : 'text-on-surface-variant'}`}>{c.count}</span>}
           </button>
         ))}
       </div>
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">{Array.from({ length: 6 }).map((_, i) => <ProductCardSkeleton key={i} />)}</div>
       ) : products.length === 0 ? (
-        <p className="card p-8 text-center text-on-surface-variant">No products here yet.</p>
+        <p className="card p-8 text-center text-on-surface-variant">{translate("No products here yet.")}</p>
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
@@ -161,7 +162,7 @@ function StoreProducts({ storeId, categories }) {
           </div>
           {pagination?.hasMore && (
             <div className="text-center">
-              <button type="button" className="btn-secondary px-6 py-2.5" onClick={() => load((pagination.page || 1) + 1)}>Show more</button>
+              <button type="button" className="btn-secondary px-6 py-2.5" onClick={() => load((pagination.page || 1) + 1)}>{translate("Show more")}</button>
             </div>
           )}
         </>

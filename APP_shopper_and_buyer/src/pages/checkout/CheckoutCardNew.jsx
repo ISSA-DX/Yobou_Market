@@ -4,6 +4,7 @@ import { api } from '../../api';
 import { useStore } from '../../store';
 import Icon from '../../components/Icon';
 import CardForm from '../../components/CardForm';
+import { t as translate } from '../../i18n/core';
 
 // Promo code remembered by CheckoutPayment (same key).
 const PROMO_KEY = 'yobou:checkoutCoupon';
@@ -60,13 +61,13 @@ export default function CheckoutCardNew() {
     <div className="pt-4 space-y-5">
       <header className="flex items-center justify-between">
         <button type="button" onClick={() => navigate(returnTo)} className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></button>
-        <h1 className="font-bold text-lg">Secure checkout</h1>
+        <h1 className="font-bold text-lg">{translate("Secure checkout")}</h1>
         <span className="w-10" />
       </header>
 
       <div className="reveal reveal-zoom card p-4 bg-gradient-to-r from-primary/5 to-primary-container/5 flex items-center gap-3">
         <Icon name="lock" className="text-primary" />
-        <p className="text-sm text-on-surface-variant">Your card details are encrypted and never stored on our servers.</p>
+        <p className="text-sm text-on-surface-variant">{translate("Your card details are encrypted and never stored on our servers.")}</p>
       </div>
 
       {err && <div className="text-error text-sm">{err}</div>}
@@ -74,8 +75,7 @@ export default function CheckoutCardNew() {
       <div className="reveal reveal-fade-up" style={{ "--reveal-delay": "120ms" }}><CardForm onSubmit={handleCard} submitLabel="Pay securely" /></div>
 
       <div className="text-center text-label-md text-on-surface-variant flex items-center justify-center gap-3">
-        <Icon name="verified" className="text-[16px]" /> 256-bit SSL · PCI-DSS Level 1
-      </div>
+        <Icon name="verified" className="text-[16px]" /> {translate("256-bit SSL · PCI-DSS Level 1")} </div>
     </div>
   );
 }

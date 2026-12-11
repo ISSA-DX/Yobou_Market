@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
+import { t as translate } from '../../i18n/core';
 
 function Shell({ title, subtitle, children }) {
   return (
@@ -46,33 +47,28 @@ export function ForgotPassword() {
 
   if (sent) {
     return (
-      <Shell title="Check your email">
+      <Shell title={translate("Check your email")}>
         <div className="flex gap-3 text-sm">
           <Icon name="mark_email_read" className="text-primary text-[28px] shrink-0" />
-          <p>
-            If an account exists for <strong>{email}</strong>, we sent a link to choose a new password.
-            It expires in 30 minutes. Check your spam folder if you don&apos;t see it.
-          </p>
+          <p> {translate("If an account exists for")} <strong>{email}</strong>{translate(", we sent a link to choose a new password. It expires in 30 minutes. Check your spam folder if you don't see it.")} </p>
         </div>
-        <Link to="/login" className="btn-primary w-full py-3 mt-6">Back to sign in</Link>
+        <Link to="/login" className="btn-primary w-full py-3 mt-6">{translate("Back to sign in")}</Link>
       </Shell>
     );
   }
 
   return (
-    <Shell title="Forgot your password?" subtitle="Enter your account email and we'll send you a reset link.">
+    <Shell title={translate("Forgot your password?")} subtitle="Enter your account email and we'll send you a reset link.">
       <form onSubmit={submit} className="space-y-4">
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Email</span>
-          <input className="input mt-1" type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" />
+          <span className="text-label-md text-on-surface-variant">{translate("Email")}</span>
+          <input className="input mt-1" type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder={translate("you@example.com")} />
         </label>
         {err && <div className="text-error text-sm">{err}</div>}
         <button type="submit" disabled={busy} className="btn-primary w-full py-3 disabled:opacity-60">
-          {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-          Send reset link
-        </button>
+          {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Send reset link")} </button>
         <div className="text-center">
-          <Link to="/login" className="text-sm text-primary font-medium">Back to sign in</Link>
+          <Link to="/login" className="text-sm text-primary font-medium">{translate("Back to sign in")}</Link>
         </div>
       </form>
     </Shell>
@@ -112,29 +108,29 @@ export function ResetPassword() {
 
   if (!token) {
     return (
-      <Shell title="Invalid link" subtitle="This reset link is incomplete.">
-        <Link to="/forgot-password" className="btn-primary w-full py-3">Request a new link</Link>
+      <Shell title={translate("Invalid link")} subtitle="This reset link is incomplete.">
+        <Link to="/forgot-password" className="btn-primary w-full py-3">{translate("Request a new link")}</Link>
       </Shell>
     );
   }
 
   if (done) {
     return (
-      <Shell title="Password updated">
+      <Shell title={translate("Password updated")}>
         <div className="flex gap-3 text-sm">
           <Icon name="check_circle" className="text-tertiary text-[28px] shrink-0" />
-          <p>Your password was changed and you were signed out of your other devices. Sign in with your new password.</p>
+          <p>{translate("Your password was changed and you were signed out of your other devices. Sign in with your new password.")}</p>
         </div>
-        <button onClick={() => navigate('/login', { replace: true })} className="btn-primary w-full py-3 mt-6">Sign in</button>
+        <button onClick={() => navigate('/login', { replace: true })} className="btn-primary w-full py-3 mt-6">{translate("Sign in")}</button>
       </Shell>
     );
   }
 
   return (
-    <Shell title="Choose a new password" subtitle="At least 8 characters. Mix letters, numbers and symbols for a stronger password.">
+    <Shell title={translate("Choose a new password")} subtitle="At least 8 characters. Mix letters, numbers and symbols for a stronger password.">
       <form onSubmit={submit} className="space-y-4">
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">New password</span>
+          <span className="text-label-md text-on-surface-variant">{translate("New password")}</span>
           <div className="relative mt-1">
             <input
               className="input pr-10"
@@ -146,13 +142,13 @@ export function ResetPassword() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant" aria-label="Show password">
+            <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant" aria-label={translate("Show password")}>
               <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
             </button>
           </div>
         </label>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">Confirm new password</span>
+          <span className="text-label-md text-on-surface-variant">{translate("Confirm new password")}</span>
           <input
             className="input mt-1"
             type={show ? 'text' : 'password'}
@@ -162,17 +158,15 @@ export function ResetPassword() {
             onChange={(e) => setConfirm(e.target.value)}
           />
         </label>
-        {mismatch && <div className="text-error text-sm">The passwords don&apos;t match.</div>}
+        {mismatch && <div className="text-error text-sm">{translate("The passwords don't match.")}</div>}
         {err && (
           <div className="text-error text-sm">
             {err}{' '}
-            {err.includes('expired') && <Link to="/forgot-password" className="text-primary font-semibold">New link</Link>}
+            {err.includes('expired') && <Link to="/forgot-password" className="text-primary font-semibold">{translate("New link")}</Link>}
           </div>
         )}
         <button type="submit" disabled={busy || mismatch || password.length < 8} className="btn-primary w-full py-3 disabled:opacity-60">
-          {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-          Update password
-        </button>
+          {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Update password")} </button>
       </form>
     </Shell>
   );

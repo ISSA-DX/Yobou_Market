@@ -9,6 +9,7 @@ import { toast } from '../../lib/toast';
 import Icon from '../../components/Icon';
 
 import SocialLoginButtons from '../../components/auth/SocialLoginButtons.jsx';
+import { t as translate } from '../../i18n/core';
 
 export default function Login() {
 
@@ -93,9 +94,9 @@ export default function Login() {
 
       <div className="reveal-stagger stagger-up card p-6 sm:p-8" style={{ "--stagger-step": "70ms" }}>
 
-        <h1 className="page-title">Welcome back</h1>
+        <h1 className="page-title">{translate("Welcome back")}</h1>
 
-        <p className="page-subtitle">Sign in to track orders, save favourites and check out faster.</p>
+        <p className="page-subtitle">{translate("Sign in to track orders, save favourites and check out faster.")}</p>
 
         {/* Role switcher removed — this is the customer app. Vendors sign in
             via the standalone Yobou Partner app. */}
@@ -103,20 +104,20 @@ export default function Login() {
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
 
           <div>
-            <label className="text-label-md text-on-surface-variant">Email</label>
+            <label className="text-label-md text-on-surface-variant">{translate("Email")}</label>
             <input
               className="input mt-1"
               type="email"
               required
               autoFocus
-              placeholder="you@example.com"
+              placeholder={translate("you@example.com")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
 
           <div>
-            <label className="text-label-md text-on-surface-variant">Password</label>
+            <label className="text-label-md text-on-surface-variant">{translate("Password")}</label>
             <div className="relative mt-1">
               <input
                 className="input pr-10"
@@ -130,7 +131,7 @@ export default function Login() {
                 type="button"
                 onClick={() => setShow((s) => !s)}
                 className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant"
-                aria-label="Show password"
+                aria-label={translate("Show password")}
               >
                 <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
               </button>
@@ -141,12 +142,10 @@ export default function Login() {
           {err && <div className="text-error text-sm">{err}</div>}
 
           <button type="submit" disabled={busy} className="btn-primary w-full py-3 disabled:opacity-60">
-            {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-            Sign in
-          </button>
+            {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Sign in")} </button>
 
           <div className="text-center">
-            <Link to="/forgot-password" className="text-sm text-primary font-medium">Forgot password?</Link>
+            <Link to="/forgot-password" className="text-sm text-primary font-medium">{translate("Forgot password?")}</Link>
           </div>
 
         </form>
@@ -178,17 +177,14 @@ export default function Login() {
 
         <div className="mt-6 p-4 rounded-lg bg-primary/[0.05] border border-primary/15">
 
-          <h2 className="text-sm font-bold text-on-surface">New to Yobou?</h2>
+          <h2 className="text-sm font-bold text-on-surface">{translate("New to Yobou?")}</h2>
 
-          <p className="text-label-md text-on-surface-variant mt-0.5">Create a free account in under a minute.</p>
+          <p className="text-label-md text-on-surface-variant mt-0.5">{translate("Create a free account in under a minute.")}</p>
 
           <Link
             to="/register"
             className="mt-3 w-full btn-secondary py-3 text-primary border-primary/30"
-          >
-            Create account
-
-            <Icon name="arrow_forward" className="text-[18px]" />
+          > {translate("Create account")} <Icon name="arrow_forward" className="text-[18px]" />
 
           </Link>
 
@@ -242,16 +238,16 @@ export default function Login() {
 
               else {
 
-                setErr('Cannot start a guest session. Check your connection and try again.');
+                setErr(translate("Cannot start a guest session. Check your connection and try again."));
 
-                toast.error('Guest session failed.');
+                toast.error(translate("Guest session failed."));
 
               }
 
             }}
             className="w-full text-sm text-on-surface-variant hover:text-primary py-2 disabled:opacity-50"
           >
-            {guestBusy ? '…' : 'Continue without an account →'}
+            {guestBusy ? '…' : translate("Continue without an account →")}
 
           </button>
 

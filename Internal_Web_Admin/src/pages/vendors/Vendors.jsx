@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const TONE = {
   PENDING: 'bg-secondary/20 text-on-secondary',
@@ -22,7 +23,7 @@ export default function Vendors() {
       const { vendors } = await api('/api/vendors');
       setVendors(vendors);
     } catch {
-      setError('Could not load vendors.');
+      setError(translate("Could not load vendors."));
     } finally {
       setBusy(false);
     }
@@ -34,7 +35,7 @@ export default function Vendors() {
       await api(`/api/vendors/${id}/status`, { method: 'PATCH', body: { status } });
       await load();
     } catch {
-      setError('Could not update vendor status.');
+      setError(translate("Could not update vendor status."));
     }
   }
 
@@ -44,16 +45,15 @@ export default function Vendors() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-col sm:flex-row">
-        <h1 className="text-headline-lg font-bold">Vendor Approvals</h1>
+        <h1 className="text-headline-lg font-bold">{translate("Vendor Approvals")}</h1>
         <Link to="/vendors/new" className="btn-primary">
-          <Icon name="person_add" /> Onboard vendor
-        </Link>
+          <Icon name="person_add" /> {translate("Onboard vendor")} </Link>
       </div>
 
       {error && (
         <div className="card p-4 bg-error/10 text-error text-sm flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={load} className="text-primary font-semibold">Retry</button>
+          <button onClick={load} className="text-primary font-semibold">{translate("Retry")}</button>
         </div>
       )}
 
@@ -69,7 +69,7 @@ export default function Vendors() {
             onClick={() => setFilter(t.id)}
             className={`px-3 py-1.5 rounded-full text-label-md font-semibold whitespace-nowrap ${filter === t.id ? 'bg-primary text-white' : 'bg-surface-high text-on-surface-variant'}`}
           >
-            {t.label}
+            {translate(t.label)}
           </button>
         ))}
       </div>
@@ -84,7 +84,7 @@ export default function Vendors() {
         {visible.length === 0 && !busy && (
           <div className="col-span-full text-center py-12 text-on-surface-variant">
             <Icon name="storefront" className="text-[44px]" />
-            <p className="mt-2 text-sm">No vendors in this category.</p>
+            <p className="mt-2 text-sm">{translate("No vendors in this category.")}</p>
           </div>
         )}
         {visible.map((v) => (
@@ -100,25 +100,20 @@ export default function Vendors() {
               <Icon name="phone" className="text-[14px] mr-1" />
               {v.phone}
             </div>
-            <div className="text-label-md text-on-surface-variant">
-              Applied {v.createdAt ? new Date(v.createdAt).toLocaleDateString() : '—'}
-              {v.approvedAt && ` · Approved ${new Date(v.approvedAt).toLocaleDateString()}`}
+            <div className="text-label-md text-on-surface-variant"> {translate("Applied")} {v.createdAt ? new Date(v.createdAt).toLocaleDateString(getLocale()) : '—'}
+              {v.approvedAt && ` · Approved ${new Date(v.approvedAt).toLocaleDateString(getLocale())}`}
             </div>
             {v.status === 'PENDING' && (
               <div className="flex gap-2 pt-2">
                 <button onClick={() => decide(v.id, 'APPROVED')} className="btn-primary flex-1 py-2">
-                  <Icon name="check" /> Approve
-                </button>
+                  <Icon name="check" /> {translate("Approve")} </button>
                 <button onClick={() => decide(v.id, 'REJECTED')} className="btn-secondary flex-1 py-2 text-error">
-                  <Icon name="close" /> Reject
-                </button>
+                  <Icon name="close" /> {translate("Reject")} </button>
               </div>
             )}
             {v.status !== 'PENDING' && (
               <div className="flex gap-2 pt-2">
-                <button onClick={() => decide(v.id, 'PENDING')} className="btn-ghost flex-1 py-2">
-                  Reset to pending
-                </button>
+                <button onClick={() => decide(v.id, 'PENDING')} className="btn-ghost flex-1 py-2"> {translate("Reset to pending")} </button>
               </div>
             )}
           </div>

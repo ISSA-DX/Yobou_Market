@@ -8,6 +8,7 @@ import { productImage } from '../../lib/productImage';
 import { formatPrice } from '../../lib/format';
 import { colorToHex } from '../../lib/colorSwatch';
 import { toast } from '../../lib/toast';
+import { t as translate } from '../../i18n/core';
 
 const SHIPPING_CENTS = 499;
 const FREE_SHIPPING_THRESHOLD_CENTS = 5000;
@@ -139,7 +140,7 @@ export default function Cart() {
         body: { variantId: item.variantId || null },
       });
       await refetch();
-      toast.success('Removed from cart');
+      toast.success(translate("Removed from cart"));
     } catch (e) {
       const msg = humanizeError(e);
       setActionError(msg);
@@ -204,7 +205,7 @@ export default function Cart() {
         await api('/api/cart/selection', { method: 'PATCH', body: { selected: true } });
         await refetch();
         toast.success(
-          `All ${validItems.length} ${validItems.length === 1 ? 'item' : 'items'} selected for checkout.`,
+          translate('All {count} items selected for checkout.', { count: validItems.length }),
         );
       } catch {
         // Don't block navigation. /checkout/shipping will surface
@@ -224,7 +225,7 @@ export default function Cart() {
     return (
       <div className="p-8 text-center text-on-surface-variant">
         <Icon name="progress_activity" className="text-[32px] animate-spin" />
-        <div className="mt-3 text-sm">Loading your cart…</div>
+        <div className="mt-3 text-sm">{translate("Loading your cart…")}</div>
       </div>
     );
   }
@@ -238,16 +239,16 @@ export default function Cart() {
       <div className="px-4 pt-6 pb-6 text-center max-w-screen-xl mx-auto">
         <header className="flex items-center justify-between mb-8 lg:hidden">
           <Link to="/home" className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></Link>
-          <h1 className="font-bold text-lg">Shopping Cart</h1>
+          <h1 className="font-bold text-lg">{translate("Shopping Cart")}</h1>
           <span className="w-10" />
         </header>
         <div className="py-16">
           <div className="reveal reveal-pop mx-auto w-24 h-24 rounded-full bg-surface-low flex items-center justify-center">
             <Icon name="shopping_bag" className="text-[44px] text-on-surface-variant" />
           </div>
-          <h2 className="mt-5 text-headline-md font-bold">Your cart is empty</h2>
-          <p className="mt-2 text-on-surface-variant text-sm max-w-xs mx-auto">Browse products and add your favorites to start shopping.</p>
-          <Link to="/home" className="btn-primary mt-6 inline-flex">Start shopping</Link>
+          <h2 className="mt-5 text-headline-md font-bold">{translate("Your cart is empty")}</h2>
+          <p className="mt-2 text-on-surface-variant text-sm max-w-xs mx-auto">{translate("Browse products and add your favorites to start shopping.")}</p>
+          <Link to="/home" className="btn-primary mt-6 inline-flex">{translate("Start shopping")}</Link>
         </div>
       </div>
     );
@@ -257,18 +258,17 @@ export default function Cart() {
     <div className="px-4 pt-4 lg:pt-8 pb-6 max-w-screen-xl mx-auto">
       <header className="flex items-center justify-between mb-4 md:hidden">
         <Link to="/home" className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></Link>
-        <h1 className="font-bold text-lg">Shopping Cart</h1>
+        <h1 className="font-bold text-lg">{translate("Shopping Cart")}</h1>
         <span className="w-10" />
       </header>
 
       <div className="hidden md:flex items-end justify-between mb-6">
         <div>
-          <h1 className="text-headline-lg font-bold">Shopping Cart</h1>
+          <h1 className="text-headline-lg font-bold">{translate("Shopping Cart")}</h1>
           <p className="text-on-surface-variant mt-1">{totalUnits} {totalUnits === 1 ? 'item' : 'items'}</p>
         </div>
         <Link to="/home" className="text-primary font-semibold flex items-center gap-1">
-          <Icon name="arrow_back" className="text-[18px]" /> Continue shopping
-        </Link>
+          <Icon name="arrow_back" className="text-[18px]" /> {translate("Continue shopping")} </Link>
       </div>
 
       {actionError && (
@@ -296,15 +296,15 @@ export default function Cart() {
                 onChange={(e) => setSelectionAll(e.target.checked)}
                 disabled={selectionBusy || validItems.length === 0}
                 className="w-5 h-5 rounded border-2 border-outline-variant text-primary focus:ring-2 focus:ring-primary/30 accent-[--color-primary] cursor-pointer disabled:opacity-50"
-                aria-label={allSelected ? 'Deselect all items' : 'Select all items'}
+                aria-label={allSelected ? translate("Deselect all items") : translate("Select all items")}
               />
               <span className="text-sm font-semibold">
                 {someSelected ? (
-                  <>{selectedItems.length} of {validItems.length} selected</>
+                  <>{selectedItems.length} {translate("of")} {validItems.length} {translate("selected")}</>
                 ) : allSelected ? (
-                  <>All {validItems.length} selected</>
+                  <>{translate("All")} {validItems.length} {translate("selected")}</>
                 ) : (
-                  <>Select items to checkout</>
+                  <>{translate("Select items to checkout")}</>
                 )}
               </span>
             </label>
@@ -315,9 +315,7 @@ export default function Cart() {
                 onClick={() => setSelectionAll(false)}
                 disabled={selectionBusy}
                 className="text-label-md text-on-surface-variant hover:text-error font-semibold disabled:opacity-50"
-              >
-                Clear
-              </button>
+              > {translate("Clear")} </button>
             )}
           </div>
 
@@ -327,23 +325,19 @@ export default function Cart() {
           {selectedItems.length > 0 && subtotal < FREE_SHIPPING_THRESHOLD_CENTS && (
             <div className="card p-4 bg-gradient-to-r from-primary to-primary-container text-white">
               <div className="flex items-center justify-between text-label-md">
-                <span>Free shipping on orders over {formatPrice(FREE_SHIPPING_THRESHOLD_CENTS, currency)}</span>
+                <span>{translate("Free shipping on orders over")} {formatPrice(FREE_SHIPPING_THRESHOLD_CENTS, currency)}</span>
                 <span>{formatPrice(subtotal, currency)} / {formatPrice(FREE_SHIPPING_THRESHOLD_CENTS, currency)}</span>
               </div>
               <div className="mt-2 h-2 bg-white/20 rounded-full overflow-hidden">
                 <div className="h-full bg-secondary transition-all" style={{ width: `${Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD_CENTS) * 100)}%` }} />
               </div>
-              <div className="mt-2 text-label-md">
-                Add {formatPrice(FREE_SHIPPING_THRESHOLD_CENTS - subtotal, currency)} more for free shipping.
-              </div>
+              <div className="mt-2 text-label-md"> {translate("Add")} {formatPrice(FREE_SHIPPING_THRESHOLD_CENTS - subtotal, currency)} {translate("more for free shipping.")} </div>
             </div>
           )}
           {selectedItems.length === 0 && validItems.length > 0 && (
             <div className="card p-3 flex items-center gap-3 bg-surface-low border border-outline-variant/20">
               <Icon name="info" className="text-primary text-[20px]" />
-              <div className="text-sm text-on-surface-variant">
-                Pick which items you want to buy today — the rest will stay in your cart for later.
-              </div>
+              <div className="text-sm text-on-surface-variant"> {translate("Pick which items you want to buy today — the rest will stay in your cart for later.")} </div>
             </div>
           )}
 
@@ -372,8 +366,7 @@ export default function Cart() {
               {selectedItems.length > 0 && (
                 <div className="flex items-center gap-2 mt-4 mb-2">
                   <Icon name="bookmark" className="text-[18px] text-on-surface-variant" />
-                  <span className="text-label-md text-on-surface-variant font-semibold uppercase tracking-wide">
-                    Saved for later ({unselectedItems.length})
+                  <span className="text-label-md text-on-surface-variant font-semibold uppercase tracking-wide"> {translate("Saved for later (")}{unselectedItems.length})
                   </span>
                 </div>
               )}
@@ -393,39 +386,36 @@ export default function Cart() {
 
           {items.length > validItems.length && (
             <p className="text-sm text-on-surface-variant">
-              {items.length - validItems.length} unavailable item(s) were removed from your total.
-            </p>
+              {items.length - validItems.length} {translate("unavailable item(s) were removed from your total.")} </p>
           )}
         </div>
 
         {/* Summary column */}
         <div className="lg:col-span-5 mt-6 lg:mt-0">
           <div className="reveal reveal-fade-up card p-5 lg:p-6 lg:sticky lg:top-[148px] space-y-3" style={{ "--reveal-delay": "150ms" }}>
-            <h2 className="text-headline-md font-bold hidden lg:block">Order Summary</h2>
+            <h2 className="text-headline-md font-bold hidden lg:block">{translate("Order Summary")}</h2>
             {selectedItems.length === 0 ? (
-              <div className="text-sm text-on-surface-variant text-center py-4">
-                Select at least one item to see your total.
-              </div>
+              <div className="text-sm text-on-surface-variant text-center py-4"> {translate("Select at least one item to see your total.")} </div>
             ) : (
               <>
-                <SummaryRow label={`Subtotal (${itemCount} items)`} value={formatPrice(subtotal, currency)} />
+                <SummaryRow label={translate('Subtotal ({count} items)', { count: itemCount })} value={formatPrice(subtotal, currency)} />
                 {dealSavings > 0 && (
                   <SummaryRow
-                    label="You save"
+                    label={translate("You save")}
                     value={`-${formatPrice(dealSavings, currency)}`}
                     valueClass="text-tertiary font-semibold"
                   />
                 )}
                 <SummaryRow
-                  label="Shipping"
+                  label={translate("Shipping")}
                   value={shipping === 0 ? 'FREE' : formatPrice(shipping, currency)}
                   valueClass={shipping === 0 ? 'text-tertiary font-semibold' : ''}
                 />
                 {shipping === 0 && selectedItems.length > 0 && (
-                  <div className="text-label-md font-semibold text-tertiary flex items-center gap-1"><Icon name="celebration" className="text-[16px]" /> You unlocked free delivery</div>
+                  <div className="text-label-md font-semibold text-tertiary flex items-center gap-1"><Icon name="celebration" className="text-[16px]" /> {translate("You unlocked free delivery")}</div>
                 )}
                 <div className="border-t border-outline-variant/30 pt-3 mt-1">
-                  <SummaryRow label="Estimated total" value={formatPrice(total, currency)} bold />
+                  <SummaryRow label={translate("Estimated total")} value={formatPrice(total, currency)} bold />
                 </div>
               </>
             )}
@@ -436,7 +426,7 @@ export default function Cart() {
             {unselectedItems.length > 0 && selectedItems.length > 0 && (
               <div className="text-label-md text-on-surface-variant flex items-start gap-1.5 pt-2 border-t border-outline-variant/20">
                 <Icon name="bookmark" className="text-[14px] mt-0.5 shrink-0" />
-                <span>{unselectedItems.length} {unselectedItems.length === 1 ? 'item' : 'items'} saved for later</span>
+                <span>{unselectedItems.length} {unselectedItems.length === 1 ? 'item' : 'items'} {translate("saved for later")}</span>
               </div>
             )}
 
@@ -467,22 +457,21 @@ export default function Cart() {
               {selectionBusy && <Icon name="progress_activity" className="text-[18px] animate-spin shrink-0" />}
               {selectedItems.length > 0 ? (
                 <>
-                  <span className="min-w-0">Proceed to Checkout ({itemCount})</span>
+                  <span className="min-w-0">{translate("Proceed to Checkout (")}{itemCount})</span>
                   <Icon name="arrow_forward" className="shrink-0" />
                 </>
               ) : selectionBusy ? (
-                <>Selecting items…</>
+                <>{translate("Selecting items…")}</>
               ) : (
                 <>
-                  <span className="min-w-0">Proceed with all {validItems.length} {validItems.length === 1 ? 'item' : 'items'}</span>
+                  <span className="min-w-0">{translate("Proceed with all")} {validItems.length} {validItems.length === 1 ? 'item' : 'items'}</span>
                   <Icon name="arrow_forward" className="shrink-0" />
                 </>
               )}
             </button>
 
             <p className="text-center text-label-md text-on-surface-variant flex items-center justify-center gap-1">
-              <Icon name="lock" className="text-[14px]" /> Secure checkout
-            </p>
+              <Icon name="lock" className="text-[14px]" /> {translate("Secure checkout")} </p>
           </div>
         </div>
       </div>
@@ -572,7 +561,7 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
             onClick={onRemove}
             disabled={busy}
             className="text-on-surface-variant hover:text-error p-1 disabled:opacity-50 shrink-0"
-            aria-label="Remove item"
+            aria-label={translate("Remove item")}
           >
             <Icon name="delete" className="text-[20px]" />
           </button>
@@ -596,14 +585,12 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
                 </span>
               )}
               {v.color && v.size && <span aria-hidden="true">·</span>}
-              {v.size && <span>Size {v.size}</span>}
+              {v.size && <span>{translate("Size")} {v.size}</span>}
             </div>
           )}
           {!optimisticSelected && (
             <span className="chip bg-surface-high text-on-surface-variant text-label-md">
-              <Icon name="bookmark" className="text-[12px]" />
-              Saved for later
-            </span>
+              <Icon name="bookmark" className="text-[12px]" /> {translate("Saved for later")} </span>
           )}
         </div>
 
@@ -636,8 +623,7 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
                 type="button"
                 onClick={() => setShowQty((v) => !v)}
                 className="flex items-center gap-2 bg-surface-low hover:bg-surface-high border border-outline-variant/30 rounded-md px-3 py-1.5 text-sm font-medium transition"
-              >
-                Qty: {item.quantity}
+              > {translate("Qty:")} {item.quantity}
                 <Icon name="expand_more" className="text-[16px]" />
               </button>
               {showQty && (
@@ -666,8 +652,7 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
             <div className="mt-1 flex items-baseline gap-1.5 justify-end flex-wrap-reverse">
               {item.quantity > 1 && (
                 <span className="text-label-md text-on-surface-variant leading-none">
-                  {formatPrice(p.priceCents, currency)} each
-                </span>
+                  {formatPrice(p.priceCents, currency)} {translate("each")} </span>
               )}
               {hasDeal && (
                 <span className="text-label-md text-on-surface-variant line-through leading-none">

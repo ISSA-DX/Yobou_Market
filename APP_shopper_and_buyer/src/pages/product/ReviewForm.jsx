@@ -10,6 +10,7 @@
 // user gets instant feedback while typing.
 import { useState } from 'react';
 import Icon from '../../components/Icon';
+import { t as translate } from '../../i18n/core';
 
 export default function ReviewForm({ onSubmit, onCancel, disabled }) {
   const [rating, setRating] = useState(0);
@@ -38,12 +39,12 @@ export default function ReviewForm({ onSubmit, onCancel, disabled }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="text-label-md text-on-surface-variant block mb-1">Your rating</label>
+        <label className="text-label-md text-on-surface-variant block mb-1">{translate("Your rating")}</label>
         <div
           className="flex items-center gap-1"
           onMouseLeave={() => setHover(0)}
           role="radiogroup"
-          aria-label="Star rating"
+          aria-label={translate("Star rating")}
         >
           {[1, 2, 3, 4, 5].map((n) => {
             const filled = n <= (hover || rating);
@@ -55,7 +56,7 @@ export default function ReviewForm({ onSubmit, onCancel, disabled }) {
                 onMouseEnter={() => setHover(n)}
                 disabled={disabled}
                 className="p-1 text-secondary disabled:opacity-50"
-                aria-label={`${n} star${n === 1 ? '' : 's'}`}
+                aria-label={translate('{stars} stars', { stars: n })}
                 aria-checked={rating === n}
                 role="radio"
               >
@@ -72,9 +73,7 @@ export default function ReviewForm({ onSubmit, onCancel, disabled }) {
       </div>
 
       <div>
-        <label htmlFor="review-title" className="text-label-md text-on-surface-variant block mb-1">
-          Headline
-        </label>
+        <label htmlFor="review-title" className="text-label-md text-on-surface-variant block mb-1"> {translate("Headline")} </label>
         <input
           id="review-title"
           type="text"
@@ -82,16 +81,14 @@ export default function ReviewForm({ onSubmit, onCancel, disabled }) {
           onChange={(e) => setTitle(e.target.value)}
           maxLength={200}
           disabled={disabled}
-          placeholder="Summarize your experience"
+          placeholder={translate("Summarize your experience")}
           className="input w-full"
           autoComplete="off"
         />
       </div>
 
       <div>
-        <label htmlFor="review-body" className="text-label-md text-on-surface-variant block mb-1">
-          Your review
-        </label>
+        <label htmlFor="review-body" className="text-label-md text-on-surface-variant block mb-1"> {translate("Your review")} </label>
         <textarea
           id="review-body"
           value={body}
@@ -99,7 +96,7 @@ export default function ReviewForm({ onSubmit, onCancel, disabled }) {
           maxLength={2000}
           rows={5}
           disabled={disabled}
-          placeholder="What did you like or dislike? How are you using it?"
+          placeholder={translate("What did you like or dislike? How are you using it?")}
           className="input w-full resize-y"
         />
         <div className="mt-1 text-label-md text-on-surface-variant text-right">
@@ -117,15 +114,13 @@ export default function ReviewForm({ onSubmit, onCancel, disabled }) {
           onClick={onCancel}
           className="btn-secondary"
           disabled={submitting}
-        >
-          Cancel
-        </button>
+        > {translate("Cancel")} </button>
         <button
           type="submit"
           className="btn-primary"
           disabled={!valid || submitting || disabled}
         >
-          {submitting ? 'Posting…' : 'Post review'}
+          {submitting ? translate("Posting…") : translate("Post review")}
         </button>
       </div>
     </form>

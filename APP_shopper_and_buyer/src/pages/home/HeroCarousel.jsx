@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icon';
 import { useStore } from '../../store';
+import { t as translate } from '../../i18n/core';
 
 /**
  * Swipeable hero carousel with auto-advance and dot indicators.
@@ -108,10 +109,10 @@ export default function HeroCarousel({ slides = [] }) {
               <div className="relative z-10 max-w-[70%] sm:max-w-[60%]">
                 <div className="chip bg-white/15 text-white border-0 mb-2 text-[11px]">
                   {slide.tag && <Icon name={slide.tagIcon || 'campaign'} className="text-[14px]" />}
-                  {slide.tag || 'Promotion'}
+                  {slide.tag || translate("Promotion")}
                 </div>
-                <h2 className="text-headline-lg font-bold leading-tight">{slide.title}</h2>
-                {slide.subtitle && <p className="mt-1 text-sm opacity-90 line-clamp">{slide.subtitle}</p>}
+                <h2 className="text-headline-lg font-bold leading-tight">{translate(slide.title)}</h2>
+                {slide.subtitle && <p className="mt-1 text-sm opacity-90 line-clamp">{translate(slide.subtitle)}</p>}
                 {slide.cta && (
                   <span className="mt-3 inline-block bg-white text-on-surface font-semibold px-4 py-2 rounded-full text-sm">
                     {slide.cta}
@@ -132,7 +133,7 @@ export default function HeroCarousel({ slides = [] }) {
             <button
               key={i}
               type="button"
-              aria-label={`Go to slide ${i + 1}`}
+              aria-label={translate('Go to slide {number}', { number: i + 1 })}
               onClick={() => goTo(i)}
               className={`h-2 rounded-full transition ${i === index ? 'bg-primary w-4' : 'bg-outline-variant w-2'}`}
             />

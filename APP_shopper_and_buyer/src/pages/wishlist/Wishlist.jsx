@@ -18,6 +18,7 @@ import { useStore } from '../../store';
 import Icon from '../../components/Icon';
 import ProductCard, { ProductCardSkeleton } from '../../components/ProductCard';
 import { toast } from '../../lib/toast';
+import { t as translate } from '../../i18n/core';
 
 export default function Wishlist() {
   const wishlist = useStore((s) => s.wishlist);
@@ -33,7 +34,7 @@ export default function Wishlist() {
         if (alive) setAllProducts(products || []);
       } catch {
         if (alive) {
-          setError("Couldn't load your wishlist.");
+          setError(translate("Couldn't load your wishlist."));
           setAllProducts([]);
         }
       }
@@ -81,15 +82,14 @@ export default function Wishlist() {
   return (
     <div className="px-4 pt-4 pb-6 space-y-4">
       <header className="flex items-center gap-2">
-        <Link to="/profile" className="p-2 -ml-2" aria-label="Back to profile">
+        <Link to="/profile" className="p-2 -ml-2" aria-label={translate("Back to profile")}>
           <Icon name="arrow_back" className="text-[24px]" />
         </Link>
         <div>
-          <h1 className="text-headline-md font-bold">My Wishlist</h1>
+          <h1 className="text-headline-md font-bold">{translate("My Wishlist")}</h1>
           {allProducts && (
             <p className="text-label-md text-on-surface-variant">
-              {saved.length} item{saved.length === 1 ? '' : 's'} saved
-            </p>
+              {saved.length} {translate("item")}{saved.length === 1 ? '' : 's'} {translate("saved")} </p>
           )}
         </div>
       </header>
@@ -107,16 +107,13 @@ export default function Wishlist() {
           <div className="w-20 h-20 rounded-full bg-surface-low mx-auto flex items-center justify-center mb-4">
             <Icon name="favorite" className="text-[40px] text-on-surface-variant/60" />
           </div>
-          <p className="text-title-md font-medium">Nothing saved yet</p>
-          <p className="text-sm mt-1 max-w-xs mx-auto">
-            Tap the heart on any product to save it for later. Your wishlist is available on every device you sign in to.
-          </p>
+          <p className="text-title-md font-medium">{translate("Nothing saved yet")}</p>
+          <p className="text-sm mt-1 max-w-xs mx-auto"> {translate("Tap the heart on any product to save it for later. Your wishlist is available on every device you sign in to.")} </p>
           <Link
             to="/home"
             className="mt-4 inline-flex items-center gap-1 bg-primary text-white px-5 py-2.5 rounded-full text-sm font-semibold"
           >
-            <Icon name="explore" className="text-[18px]" /> Discover products
-          </Link>
+            <Icon name="explore" className="text-[18px]" /> {translate("Discover products")} </Link>
         </div>
       ) : (
         <>
@@ -130,7 +127,7 @@ export default function Wishlist() {
                     onClick={() => toggleWishlist(p.id)}
                     className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-white text-error shadow-card flex items-center justify-center"
                     aria-label={`Remove ${p.name} from wishlist`}
-                    title="Remove from wishlist"
+                    title={translate("Remove from wishlist")}
                   >
                     <Icon name="close" className="text-[18px]" />
                   </button>
@@ -141,24 +138,20 @@ export default function Wishlist() {
 
           {unavailable.length > 0 && (
             <section className="mt-6">
-              <h2 className="text-title-sm font-semibold mb-2">No longer available</h2>
-              <p className="text-label-md text-on-surface-variant mb-3">
-                These items were removed by the vendor or hidden from the catalog. Remove them from your wishlist to keep things tidy.
-              </p>
+              <h2 className="text-title-sm font-semibold mb-2">{translate("No longer available")}</h2>
+              <p className="text-label-md text-on-surface-variant mb-3"> {translate("These items were removed by the vendor or hidden from the catalog. Remove them from your wishlist to keep things tidy.")} </p>
               <ul className="reveal reveal-wipe card divide-y divide-outline-variant/20">
                 {unavailable.map((id) => (
                   <li key={id} className="flex items-center gap-3 p-3">
                     <div className="flex-1 min-w-0">
-                      <div className="text-label-md text-on-surface-variant truncate">Product {id.slice(-6)}</div>
-                      <div className="text-label-sm text-on-surface-variant/70">Unavailable</div>
+                      <div className="text-label-md text-on-surface-variant truncate">{translate("Product")} {id.slice(-6)}</div>
+                      <div className="text-label-sm text-on-surface-variant/70">{translate("Unavailable")}</div>
                     </div>
                     <button
                       type="button"
                       onClick={() => toggleWishlist(id)}
                       className="text-sm text-primary font-semibold"
-                    >
-                      Remove
-                    </button>
+                    > {translate("Remove")} </button>
                   </li>
                 ))}
               </ul>

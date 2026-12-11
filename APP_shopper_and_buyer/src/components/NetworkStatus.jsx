@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Icon from './Icon';
+import { t as translate } from '../i18n/core';
 
 /**
  * Global network status indicator.
@@ -39,8 +40,7 @@ export default function NetworkStatus() {
     return (
       <div className="fixed top-0 inset-x-0 z-40 bg-green-600 text-white text-center text-sm py-1.5 px-4 animate-fade-out pointer-events-none">
         <span className="inline-flex items-center gap-1.5">
-          <Icon name="wifi" className="text-[16px]" /> You're back online
-        </span>
+          <Icon name="wifi" className="text-[16px]" /> {translate("You're back online")} </span>
       </div>
     );
   }
@@ -48,8 +48,7 @@ export default function NetworkStatus() {
   return (
     <div className="fixed top-0 inset-x-0 z-40 bg-error text-white text-center text-sm py-1.5 px-4">
       <span className="inline-flex items-center gap-1.5">
-        <Icon name="signal_wifi_off" className="text-[16px]" /> No internet connection. Some features may be unavailable.
-      </span>
+        <Icon name="signal_wifi_off" className="text-[16px]" /> {translate("No internet connection. Some features may be unavailable.")} </span>
     </div>
   );
 }
