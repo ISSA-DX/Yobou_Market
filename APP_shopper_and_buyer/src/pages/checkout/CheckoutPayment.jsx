@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import { useStore } from '../../store';
@@ -41,6 +41,12 @@ export default function CheckoutPayment() {
   const [promoInput, setPromoInput] = useState('');
   const [promoErr, setPromoErr] = useState('');
   const [promoBusy, setPromoBusy] = useState(false);
+  // Idempotency-Key for POST /api/orders (stage-2): one UUID per
+  // checkout attempt, reused on retry so a flaky-network resubmit
+  // returns the original order instead of creating a duplicate.
+  // Regenerated only when the attempt itself changes (cart selection,
+  // method, promo) or after success — never per HTTP retry.
+  const idempotencyRef = useRef({ key: null, signature: null });
   // Fetch /api/cart on mount. api.js handles the 401 → refresh round-
   // trip on its own (server/src/auth/routes.js now sets the refresh
   // cookie SameSite=None; Secure in production so the cross-site
@@ -129,12 +135,29 @@ export default function CheckoutPayment() {
       if (method === 'CARD' && card) body.card = card;
       if (promo) body.couponCode = promo.code;
       if (method === 'MOBILE_MONEY') body.mobileMoney = mobileMoney;
-      const { order, payment } = await api('/api/orders', { method: 'POST', body });
+      const signature = [
+        addressId,
+        method,
+        promo?.code || '',
+        selectedItems.map((i) => `${i.product.id}:${i.variantId || ''}x${i.quantity}`).join(','),
+      ].join('|');
+      if (idempotencyRef.current.signature !== signature || !idempotencyRef.current.key) {
+        idempotencyRef.current = {
+          key: crypto.randomUUID(),
+          signature,
+        };
+      }
+      const { order, payment } = await api('/api/orders', {
+        method: 'POST',
+        body,
+        headers: { 'Idempotency-Key': idempotencyRef.current.key },
+      });
       if (!payment.ok) {
         setErr(payment.reason === 'DECLINED' ? 'Card was declined. Try another payment method.' : 'Payment failed.');
         return;
       }
       sessionStorage.removeItem(PROMO_KEY);
+      idempotencyRef.current = { key: null, signature: null };
       navigate(`/checkout/success/${order.id}`);
     } catch (e) {
       setErr(humanizeOrderError(e.data?.error));
