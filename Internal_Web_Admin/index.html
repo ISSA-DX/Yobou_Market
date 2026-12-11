@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -19,6 +19,61 @@
          class without re-painting a white flash. */
       html { background: #f8f9ff; }
       html.dark { background: #0b1c30; }
+      /* Defensive pre-JS splash + boot error (stage-2 parity with the
+         shopper/partner portals). Removed once main.jsx adds
+         data-yobou-booted="true"; the watchdog script below swaps in
+         the error state if the bundle never mounts. */
+      #boot-splash {
+        position: fixed; inset: 0;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        z-index: 9999;
+        pointer-events: none;
+        background: #091F52;
+        color: #fff;
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      }
+      #boot-splash .mark {
+        width: 96px; height: 96px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 22px;
+        background: #ffffff;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+      }
+      #boot-splash img { width: 96px; height: 96px; display: block; border-radius: 22px; }
+      #boot-splash .word { margin-top: 18px; font-weight: 800; font-size: 22px; letter-spacing: 0.02em; }
+      #boot-splash .tag { margin-top: 6px; font-size: 12px; font-weight: 500; opacity: 0.75; letter-spacing: 0.06em; }
+      html[data-yobou-booted="true"] #boot-splash,
+      html[data-yobou-booted="true"] #boot-error { display: none; }
+      #boot-error {
+        display: none;
+        position: fixed; inset: 0;
+        flex-direction: column;
+        align-items: center; justify-content: center;
+        padding: 24px;
+        text-align: center;
+        background: #091F52;
+        color: #fff;
+        z-index: 10000;
+        font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      }
+      html[data-yobou-stuck="true"] #boot-error { display: flex; }
+      html[data-yobou-stuck="true"] #boot-splash { display: none; }
+      #boot-error h1 { margin: 0 0 8px; font-size: 22px; font-weight: 800; }
+      #boot-error p { margin: 0 0 8px; max-width: 320px; opacity: 0.85; font-size: 14px; line-height: 1.5; }
+      #boot-error button {
+        margin-top: 14px;
+        padding: 10px 22px;
+        border: none;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #091F52;
+        font: inherit;
+        font-weight: 700;
+        font-size: 14px;
+        cursor: pointer;
+        pointer-events: auto;
+      }
     </style>
     <script>
       /*
@@ -43,7 +98,41 @@
     </script>
   </head>
   <body>
+    <div id="boot-error" role="alert" aria-live="assertive">
+      <h1>Yobou Admin n'a pas pu démarrer</h1>
+      <p>L'application n'a pas pu se charger. Vérifiez votre connexion, puis réessayez.</p>
+      <p lang="en">The app failed to load. Check your connection and try again.</p>
+      <button type="button" onclick="location.reload()">Réessayer / Retry</button>
+    </div>
+    <div id="boot-splash" aria-hidden="true">
+      <div class="mark"><img src="/yobou-admin-express-icon-512.png" alt="Yobou Express" width="96" height="96"></div>
+      <div class="word">YOBOU EXPRESS</div>
+      <div class="tag">E-commerce, Logistics, Transport</div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      /*
+        Boot watchdog (stage-2). Lives in index.html, not in the bundle
+        it watches, so it still fires if the JS fails to load. Only
+        declares "stuck" while the page is actually visible —
+        requestAnimationFrame/timers in background tabs previously
+        left the error overlay stuck over a working app.
+      */
+      (function () {
+        var DEADLINE = 15000;
+        function check() {
+          if (document.documentElement.getAttribute('data-yobou-booted') === 'true') return;
+          if (document.visibilityState !== 'visible') return; // re-checked on return
+          document.documentElement.setAttribute('data-yobou-stuck', 'true');
+        }
+        window.__yobouBootTimer = setTimeout(check, DEADLINE);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') {
+            setTimeout(check, 3000); // grace period after returning to tab
+          }
+        });
+      })();
+    </script>
   </body>
 </html>
