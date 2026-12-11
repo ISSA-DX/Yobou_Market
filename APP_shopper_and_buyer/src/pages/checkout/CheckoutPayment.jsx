@@ -32,7 +32,9 @@ export default function CheckoutPayment() {
   const navigate = useNavigate();
   const currency = useStore((s) => s.user?.currency || 'USD');
   const ensureGuestSession = useStore((s) => s.ensureGuestSession);
-  const [method, setMethod] = useState('CARD');
+  // Paiement à la livraison first (stage-3b): COD is the primary,
+  // honest method while card/mobile-money payments are deferred.
+  const [method, setMethod] = useState('COD');
   const [mobileMoney, setMobileMoney] = useState({ provider: 'MPESA', phone: '', country: 'KE' });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -178,7 +180,7 @@ export default function CheckoutPayment() {
       </header>
 
       <div className="reveal reveal-wipe flex items-center gap-2 text-label-md">
-        {['Shipping', 'Payment', 'Review'].map((step, i) => (
+        {['Livraison', 'Paiement', 'Récapitulatif'].map((step, i) => (
           <div key={step} className="flex-1 flex items-center gap-2">
             <div className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${i <= 1 ? 'bg-primary text-white' : 'bg-surface-high text-on-surface-variant'}`}>
               {i < 1 ? <Icon name="check" className="text-[14px]" /> : i + 1}
@@ -240,7 +242,37 @@ export default function CheckoutPayment() {
         </details>
       )}
 
-      <h2 className="reveal reveal-slide-right text-headline-md font-bold">Payment method</h2>
+      <h2 className="reveal reveal-slide-right text-headline-md font-bold">Paiement</h2>
+
+      {/* Primary method: cash on delivery. The courier calls before
+          arriving; the customer pays the exact total at the door and
+          gives the delivery code. Other methods stay available below
+          but are no longer the centre of the flow. */}
+      <button
+        type="button"
+        onClick={() => setMethod('COD')}
+        aria-pressed={method === 'COD'}
+        className={`reveal reveal-pop w-full card p-4 flex items-start gap-3 text-left min-h-touch ${
+          method === 'COD' ? 'border-2 border-secondary bg-secondary-container/40' : 'hover:border-primary/40'
+        }`}
+      >
+        <span className="w-11 h-11 shrink-0 rounded-lg bg-secondary text-on-secondary flex items-center justify-center">
+          <Icon name="payments" className="text-[24px]" />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="flex items-center gap-2 font-bold">
+            Paiement à la livraison
+            <span className="badge bg-secondary text-on-secondary">Recommandé</span>
+          </span>
+          <span className="block text-sm text-on-surface-variant mt-0.5">
+            Payez en espèces au livreur, à la réception. Il vous appellera avant d'arriver —
+            préparez le montant exact : <strong className="text-primary tabular-nums">{formatPrice(total, currency)}</strong>.
+          </span>
+        </span>
+        {method === 'COD' && <Icon name="check_circle" className="text-secondary-strong shrink-0" />}
+      </button>
+
+      <div className="text-label-md text-on-surface-variant">Autres moyens de paiement</div>
       <div className="reveal reveal-pop"><PaymentMethodPicker value={method} onChange={setMethod} /></div>
 
       {method === 'MOBILE_MONEY' && (
@@ -312,12 +344,21 @@ export default function CheckoutPayment() {
       </div>
 
       <div className="reveal reveal-tilt card p-4 space-y-2">
-        <Row label={`Subtotal (${itemCount} items)`} value={formatPrice(subtotal, currency)} />
+        <Row label={`Sous-total (${itemCount} article${itemCount === 1 ? '' : 's'})`} value={formatPrice(subtotal, currency)} />
         {discount > 0 && <Row label={`Promo ${promo.code}`} value={`−${formatPrice(discount, currency)}`} />}
-        <Row label="Shipping" value={shipping === 0 ? 'FREE' : formatPrice(shipping, currency)} />
+        <Row label="Livraison" value={shipping === 0 ? 'Gratuite' : formatPrice(shipping, currency)} />
         <div className="border-t border-outline-variant/30 pt-2 mt-2">
-          <Row label="Total" value={formatPrice(total, currency)} bold />
+          <Row
+            label={method === 'COD' ? 'Total à payer à la livraison' : 'Total'}
+            value={formatPrice(total, currency)}
+            bold
+          />
         </div>
+        {method === 'COD' && shipping > 0 && (
+          <p className="text-label-md text-on-surface-variant">
+            Frais de livraison inclus. Aucun paiement maintenant — espèces au livreur uniquement.
+          </p>
+        )}
       </div>
 
       {err && <div className="text-error text-sm">{err}</div>}
@@ -325,15 +366,15 @@ export default function CheckoutPayment() {
       <div className="card p-3 space-y-2 text-sm">
         <div className="flex items-center gap-2 text-on-surface-variant">
           <Icon name="verified_user" className="text-[18px] text-primary" />
-          <span>Secure, encrypted checkout</span>
+          <span>Commande sécurisée — aucun paiement en ligne requis</span>
         </div>
         <div className="flex items-center gap-2 text-on-surface-variant">
           <Icon name="payments" className="text-[18px] text-primary" />
-          <span>Pay on delivery & mobile money available</span>
+          <span>Paiement en espèces à la livraison · le livreur vous appellera</span>
         </div>
         <div className="flex items-center gap-2 text-on-surface-variant">
           <Icon name="storefront" className="text-[18px] text-primary" />
-          <span>Pickup point delivery available in major cities</span>
+          <span>Retours sous 15 jours après la livraison</span>
         </div>
       </div>
 
@@ -344,10 +385,10 @@ export default function CheckoutPayment() {
           <button
             onClick={() => method === 'CARD' ? navigate('/checkout/card/new') : placeOrder()}
             disabled={busy || selectedItems.length === 0 || (method === 'MOBILE_MONEY' && !isMobileMoneyValid(mobileMoney))}
-            className="btn-primary w-full py-3 whitespace-normal text-center leading-tight disabled:opacity-60"
+            className={`${method === 'COD' ? 'btn-action' : 'btn-primary'} w-full py-3 whitespace-normal text-center leading-tight disabled:opacity-60`}
           >
             {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-            <span>{method === 'CARD' ? 'Enter card details' : 'Place order'}</span>
+            <span>{method === 'CARD' ? 'Enter card details' : method === 'COD' ? 'Confirmer la commande' : 'Place order'}</span>
             <span aria-hidden="true">·</span>
             <span className="whitespace-nowrap">{formatPrice(total, currency)}</span>
           </button>

@@ -1,1 +1,157 @@
-{"address":{"addNew":"Ajouter une adresse","city":"Ville","duplicate":"Cette adresse existe déjà.","landmark":"Point de repère","landmarkPlaceholder":"Ex. : près de la pharmacie, face au marché","neighborhood":"Quartier","phone":"Téléphone","postalCode":"Code postal (facultatif)","recipientName":"Nom du destinataire","region":"Région","saveAddress":"Enregistrer l'adresse","setAsDefault":"Définir par défaut","street":"Rue et numéro","title":"Adresses","useExisting":"Utiliser cette adresse","useMyPosition":"Utiliser ma position"},"auth":{"createAccount":"Créer un compte","email":"E-mail","password":"Mot de passe","signInWithEmail":"Se connecter avec e-mail et mot de passe"},"cart":{"addMoreForFreeShipping":"Ajoutez encore {amount} pour profiter de la livraison gratuite.","checkout":"Passer commande","empty":"Votre panier est vide.","estimatedTotal":"Total estimé","freeShippingOver":"Livraison gratuite dès {amount}","shipping":"Livraison","subtotal":"Sous-total ({count} article{s})","title":"Panier"},"checkout":{"payment":"Paiement","review":"Récapitulatif","savedAddresses":"Adresses enregistrées","shippingAddress":"Adresse de livraison","success":"Commande confirmée","title":"Commande"},"common":{"appName":"Yobou Market","back":"Retour","cancel":"Annuler","close":"Fermer","delete":"Supprimer","free":"Gratuit","loading":"Chargement…","retry":"Réessayer","save":"Enregistrer","search":"Rechercher"},"delivery":{"standard":"Livraison standard 2 à 4 jours ouvrés","trackingBySms":"Suivi mis à jour par SMS et dans l'application"},"filters":{"brand":"Marque","category":"Catégorie","clearAll":"Tout effacer","inStockOnly":"En stock uniquement","maxPrice":"Prix maximum (FCFA)","minPrice":"Prix minimum (FCFA)","price":"Prix","priceRangeInShop":"Dans cette boutique : {min} – {max}","title":"Filtres"},"home":{"browseDepartments":"Parcourir tous les rayons","cashAccepted":"Espèces acceptées","easyRefunds":"Remboursements simples","featured":"À la une","freeDelivery":"Livraison gratuite","freeDeliveryOver":"Livraison gratuite dès {amount}","payOnDelivery":"Paiement à la livraison","returns15":"Retours sous 15 jours","title":"Yobou Market — Achetez en ligne au Mali","topDeals":"Meilleures offres"},"nav":{"cart":"Panier","categories":"Catégories","guest":"Continuer en tant qu'invité","help":"Aide","home":"Accueil","login":"Se connecter","logout":"Se déconnecter","notifications":"Notifications","orders":"Mes commandes","profile":"Mon compte","register":"Créer un compte","wishlist":"Favoris"},"product":{"addToCart":"Ajouter au panier","addedToCart":"Ajouté au panier","beFirstReview":"Soyez le premier à donner votre avis.","deliveryFee":"Livraison {amount}","freeDelivery":"Livraison gratuite","inStock":"En stock","noReviewsYet":"Aucun avis pour le moment","onlyLeft":"Plus que {count} en stock — commandez vite","outOfStock":"Rupture de stock","reviews":"Avis clients","soldBy":"Vendu par {seller}","verifiedSeller":"Vendeur vérifié","writeReview":"Écrire un avis"},"returns":{"condition":"Articles non portés / non utilisés, dans leur emballage d'origine","freeWithin15":"Retours gratuits sous 15 jours après la livraison","howTo":"Pour retourner un article : Compte → Commandes → Demander un retour","refundDelay":"Remboursement sous 5 jours ouvrés après réception","title":"Retours"},"reviews":{"alreadyReviewed":"Vous avez déjà donné votre avis sur ce produit.","rateProduct":"Noter ce produit","reviewDelivered":"Votre commande est livrée — donnez votre avis !","reviewNow":"Donner mon avis","title":"Avis clients","verifiedPurchase":"Achat vérifié"},"store":{"allProducts":"Tous les produits","dealsFromStore":"Offres de cette boutique","noRatingYet":"Pas encore noté","onYobouSince":"Sur Yobou depuis {date}","products":"produit(s)","sellerRating":"Note du vendeur","title":"Boutique"}}
+{
+  "address": {
+    "addNew": "Ajouter une adresse",
+    "city": "Ville",
+    "duplicate": "Cette adresse existe déjà.",
+    "landmark": "Point de repère",
+    "landmarkPlaceholder": "Ex. : près de la pharmacie, face au marché",
+    "neighborhood": "Quartier",
+    "phone": "Téléphone",
+    "postalCode": "Code postal (facultatif)",
+    "recipientName": "Nom du destinataire",
+    "region": "Région",
+    "saveAddress": "Enregistrer l'adresse",
+    "setAsDefault": "Définir par défaut",
+    "street": "Rue et numéro",
+    "title": "Adresses",
+    "useExisting": "Utiliser cette adresse",
+    "useMyPosition": "Utiliser ma position"
+  },
+  "auth": {
+    "createAccount": "Créer un compte",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "signInWithEmail": "Se connecter avec e-mail et mot de passe"
+  },
+  "cart": {
+    "addMoreForFreeShipping": "Ajoutez encore {amount} pour profiter de la livraison gratuite.",
+    "checkout": "Passer commande",
+    "empty": "Votre panier est vide.",
+    "estimatedTotal": "Total estimé",
+    "freeShippingOver": "Livraison gratuite dès {amount}",
+    "shipping": "Livraison",
+    "subtotal": "Sous-total ({count} article{s})",
+    "title": "Panier"
+  },
+  "checkout": {
+    "payment": "Paiement",
+    "review": "Récapitulatif",
+    "savedAddresses": "Adresses enregistrées",
+    "shippingAddress": "Adresse de livraison",
+    "success": "Commande confirmée",
+    "title": "Commande",
+    "payOnDelivery": "Paiement à la livraison",
+    "payOnDeliveryRecommended": "Recommandé",
+    "payOnDeliveryHelp": "Payez en espèces au livreur, à la réception. Il vous appellera avant d'arriver — préparez le montant exact : {amount}.",
+    "otherPaymentMethods": "Autres moyens de paiement",
+    "totalToPayOnDelivery": "Total à payer à la livraison",
+    "deliveryIncluded": "Frais de livraison inclus. Aucun paiement maintenant — espèces au livreur uniquement.",
+    "confirmOrder": "Confirmer la commande",
+    "courierWillCall": "Le livreur vous appellera au {phone}",
+    "deliveryCode": "Code de livraison",
+    "keepPhoneReachable": "Gardez votre téléphone joignable"
+  },
+  "common": {
+    "appName": "Yobou Market",
+    "back": "Retour",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "delete": "Supprimer",
+    "free": "Gratuit",
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "save": "Enregistrer",
+    "search": "Rechercher"
+  },
+  "delivery": {
+    "standard": "Livraison standard 2 à 4 jours ouvrés",
+    "trackingBySms": "Suivi mis à jour par SMS et dans l'application"
+  },
+  "filters": {
+    "brand": "Marque",
+    "category": "Catégorie",
+    "clearAll": "Tout effacer",
+    "inStockOnly": "En stock uniquement",
+    "maxPrice": "Prix maximum (FCFA)",
+    "minPrice": "Prix minimum (FCFA)",
+    "price": "Prix",
+    "priceRangeInShop": "Dans cette boutique : {min} – {max}",
+    "title": "Filtres"
+  },
+  "home": {
+    "browseDepartments": "Parcourir tous les rayons",
+    "cashAccepted": "Espèces acceptées",
+    "easyRefunds": "Remboursements simples",
+    "featured": "À la une",
+    "freeDelivery": "Livraison gratuite",
+    "freeDeliveryOver": "Livraison gratuite dès {amount}",
+    "payOnDelivery": "Paiement à la livraison",
+    "returns15": "Retours sous 15 jours",
+    "title": "Yobou Market — Achetez en ligne au Mali",
+    "topDeals": "Meilleures offres"
+  },
+  "nav": {
+    "cart": "Panier",
+    "categories": "Catégories",
+    "guest": "Continuer en tant qu'invité",
+    "help": "Aide",
+    "home": "Accueil",
+    "login": "Se connecter",
+    "logout": "Se déconnecter",
+    "notifications": "Notifications",
+    "orders": "Mes commandes",
+    "profile": "Mon compte",
+    "register": "Créer un compte",
+    "wishlist": "Favoris"
+  },
+  "product": {
+    "addToCart": "Ajouter au panier",
+    "addedToCart": "Ajouté au panier",
+    "beFirstReview": "Soyez le premier à donner votre avis.",
+    "deliveryFee": "Livraison {amount}",
+    "freeDelivery": "Livraison gratuite",
+    "inStock": "En stock",
+    "noReviewsYet": "Aucun avis pour le moment",
+    "onlyLeft": "Plus que {count} en stock — commandez vite",
+    "outOfStock": "Rupture de stock",
+    "reviews": "Avis clients",
+    "soldBy": "Vendu par {seller}",
+    "verifiedSeller": "Vendeur vérifié",
+    "writeReview": "Écrire un avis"
+  },
+  "returns": {
+    "condition": "Articles non portés / non utilisés, dans leur emballage d'origine",
+    "freeWithin15": "Retours gratuits sous 15 jours après la livraison",
+    "howTo": "Pour retourner un article : Compte → Commandes → Demander un retour",
+    "refundDelay": "Remboursement sous 5 jours ouvrés après réception",
+    "title": "Retours"
+  },
+  "reviews": {
+    "alreadyReviewed": "Vous avez déjà donné votre avis sur ce produit.",
+    "rateProduct": "Noter ce produit",
+    "reviewDelivered": "Votre commande est livrée — donnez votre avis !",
+    "reviewNow": "Donner mon avis",
+    "title": "Avis clients",
+    "verifiedPurchase": "Achat vérifié"
+  },
+  "store": {
+    "allProducts": "Tous les produits",
+    "dealsFromStore": "Offres de cette boutique",
+    "noRatingYet": "Pas encore noté",
+    "onYobouSince": "Sur Yobou depuis {date}",
+    "products": "produit(s)",
+    "sellerRating": "Note du vendeur",
+    "title": "Boutique"
+  },
+  "dispatch": {
+    "requestCourier": "Demander un livreur",
+    "courierRequested": "Livreur demandé",
+    "courierAssigned": "Livreur assigné",
+    "courierAccepted": "Livreur en route",
+    "courierDeclined": "Le livreur a refusé — réassignation en cours",
+    "acceptDelivery": "Accepter la livraison",
+    "declineDelivery": "Refuser",
+    "amountToCollect": "Montant à encaisser",
+    "callCustomer": "Appeler le client"
+  }
+}

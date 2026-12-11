@@ -8,6 +8,7 @@
 //
 // Couriers sign in to the Yobou Partner app and land on /courier.
 import StatusBadge from '../../components/StatusBadge';
+import DispatchBoard from '../../components/DispatchBoard'; // stage-3b wiring
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
@@ -62,6 +63,9 @@ export default function Deliveries() {
           </button>
         ))}
       </div>
+
+      {/* stage-3b wiring: vendor courier requests awaiting assignment */}
+      <DispatchBoard drivers={activeDrivers} />
 
       {tab === 'map' && <Fleet />}
       {tab === 'queue' && <Queue drivers={activeDrivers} onAssigned={driversApi.refetch} />}
