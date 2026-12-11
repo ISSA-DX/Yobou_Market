@@ -56,19 +56,13 @@ root.render(
   </React.StrictMode>
 );
 
-// Tell index.html's pre-JS splash to hide itself. The selector watches
-// `html[data-yobou-booted="true"]` — flipping this on the next frame
-// avoids a flash where React renders behind the splash, then the splash
-// vanishes.
-const stuckTimer = setTimeout(() => {
-  // 12s and still no mounted app — flip to the error state so the user
-  // gets a real signal instead of staring at the splash forever.
-  document.documentElement.setAttribute('data-yobou-stuck', 'true');
-  // eslint-disable-next-line no-console
-  console.error('[yobou] boot timeout — React never mounted within 12s');
-}, 12000);
-
-requestAnimationFrame(() => {
+// Signal boot synchronously — rAF does not fire in background tabs,
+// which previously left the error overlay stuck over a working app.
+// The watchdog timer itself lives in index.html (stage-2), so it
+// still fires if this bundle fails to load at all.
+function markBooted() {
   document.documentElement.setAttribute('data-yobou-booted', 'true');
-  clearTimeout(stuckTimer);
-});
+  document.documentElement.removeAttribute('data-yobou-stuck');
+  if (window.__yobouBootTimer) clearTimeout(window.__yobouBootTimer);
+}
+markBooted();
