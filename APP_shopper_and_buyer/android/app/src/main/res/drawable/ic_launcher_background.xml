@@ -1,29 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <!--
-      Yobou brand background for adaptive launcher icons (identite M1, 2026-12-04).
-      Degrade vertical bleu nuit : #0F1F45 en haut -> #091F52 en bas.
-      (Ancien degrade #0047f1 -> #0034b9 remplace pour aligner l'icone
-      adaptative sur la nouvelle charte bleu nuit / or.)
+      Yobou brand background for adaptive launcher icons.
+      Solid navy #091F52 filling the whole canvas, identical to the
+      in-app logo background and to the PWA manifest background_color /
+      theme_color, so the installed icon shows the full Yobou Express
+      logo (mark + YOBOU EXPRESS + tagline) on navy with nothing cut.
+      The foreground logo ink stays inside the 66dp-diameter safe zone
+      of the 108dp adaptive canvas.
     -->
     <item>
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:startColor="#0F1F45"
-                android:endColor="#091F52"
-                android:type="linear" />
-        </shape>
-    </item>
-
-    <!-- Subtle inner highlight at the top for a "glass tile" feel -->
-    <item>
-        <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:startColor="#33FFFFFF"
-                android:endColor="#00FFFFFF"
-                android:type="linear" />
+            <solid android:color="#091F52" />
         </shape>
     </item>
 </layer-list>

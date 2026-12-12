@@ -19,6 +19,7 @@ const PLACEMENT_FLAGS = [
   { key: 'showOnDeals', default: true, proposed: 'proposedShowOnDeals' },
   { key: 'showOnFlashDeals', default: false, proposed: 'proposedShowOnFlashDeals' },
   { key: 'showOnCategorySpotlight', default: false, proposed: 'proposedShowOnCategorySpotlight' },
+  { key: 'showOnBestSellers', default: true, proposed: 'proposedShowOnBestSellers' },
   { key: 'showOnSearch', default: true, proposed: 'proposedShowOnSearch' },
 ];
 const FLAG_KEYS = PLACEMENT_FLAGS.map((f) => f.key);

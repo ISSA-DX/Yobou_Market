@@ -181,6 +181,17 @@ model Product {
   //     pinned to). OFF by default; when nothing is flagged the shopper
   //     app falls back to the category's best real deals.
   showOnCategorySpotlight Boolean   @default(false)
+  //   - showOnBestSellers: Home "Best sellers" section (ranked by units
+  //     sold, see lib/home.js). ON by default.
+  showOnBestSellers Boolean         @default(true)
+  // Optional deal window for the Home "Deals" section. Null = open on
+  // that side; the product only enters Deals while now is inside
+  // [dealStartsAt, dealEndsAt] (and compareAt > price, showOnDeals).
+  dealStartsAt DateTime?
+  dealEndsAt   DateTime?
+  // Admin pin: pinned products sort first (ascending) inside the home
+  // sections they belong to. Null = not pinned.
+  homePinOrder Int?
   createdAt   DateTime         @default(now())
   orderItems  OrderItem[]
   cartItems   CartItem[]
@@ -239,6 +250,9 @@ model Category {
   // server/src/lib/categoryCatalog.js (tracked by contentSeededAt) and
   // owned by the admin after that.
   icon        String? // Material Symbols name
+  // Admin photo for the home category rail / category tiles. Null =
+  // fall back to `icon`.
+  imageUrl    String?
   tagline     String?
   description String?
   featured    Boolean  @default(false) // shown in the shopper "Featured" bento
@@ -621,6 +635,12 @@ model ProductChange {
   proposedShowOnRecentDeals Boolean?
   proposedShowOnNewArrivals Boolean?
   proposedShowOnCategorySpotlight Boolean?
+  proposedShowOnBestSellers Boolean?
+  // Proposed home deal window / pin. Null = leave alone on UPDATE
+  // (same convention as the flags above).
+  proposedDealStartsAt DateTime?
+  proposedDealEndsAt   DateTime?
+  proposedHomePinOrder Int?
   // JSON-encoded string[] of extra category names. Mirrors the
   // existing proposedImageUrls / proposedVariants pattern. On
   // approval the route handler deletes-and-recreates the
@@ -799,4 +819,47 @@ model Collection {
   updatedAt   DateTime @updatedAt
 
   @@index([category])
+}
+
+// Admin-configured home page section (GET /api/home). One row per
+// section the admin has customised; when the table is empty the server
+// serves the built-in defaults from lib/home.js, so a fresh install
+// needs no seed. `type` is one of: hero | category_rail | deals |
+// best_sellers | new_arrivals | trusted_stores | trust (validated by
+// zod). `config` is a JSON object string, e.g. {"maxItems":12}.
+model HomeSection {
+  id        String   @id @default(cuid())
+  type      String
+  titleFr   String
+  titleEn   String
+  enabled   Boolean  @default(true)
+  sortOrder Int      @default(0)
+  config    String   @default("{}") // JSON object
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([enabled, sortOrder])
+}
+
+// Admin-scheduled deal campaign for the Home "Deals" section. While a
+// Deal is enabled and inside [startsAt, endsAt] (null = open), its
+// pinned `productIds` (JSON string[]) lead the deals section — products
+// still have to qualify as deals (LIVE, showOnDeals, compareAt > price,
+// product deal window open) — and its endsAt drives the countdown.
+// `source` records how the admin curated it: pinned | best_sellers |
+// biggest_discount | new_arrivals.
+model Deal {
+  id         String    @id @default(cuid())
+  titleFr    String
+  titleEn    String
+  startsAt   DateTime?
+  endsAt     DateTime?
+  source     String    @default("pinned")
+  maxItems   Int       @default(12)
+  productIds String    @default("[]") // JSON string[]
+  enabled    Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([enabled, startsAt, endsAt])
 }

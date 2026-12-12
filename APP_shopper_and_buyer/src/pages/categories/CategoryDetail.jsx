@@ -35,6 +35,7 @@ import { themeFor, categoryPath } from '../../lib/categoryTheme';
 import { plural, countLabel } from '../../lib/categoryFormat';
 import { Spotlight, FlashShelf, DepartmentShelf, CampaignCarousel, StoresRow, CollectionShelf, priceBands, isDeal, isShownDeal, onPage, dealPercent, RAIL_CARD } from './CategoryShowcase';
 import { categoryLabel, contentLabel } from '../../lib/categoryName';
+import { filterProducts, sortProducts } from '../../lib/categoryBrowse';
 import { t as translate } from '../../i18n/core';
 
 const SORTS = [
@@ -208,15 +209,15 @@ function Hero({ category, activeSub, theme, slug, peek }) {
 
       <div className="relative z-10 px-4 pt-3 pb-6 lg:px-10 lg:pt-6 lg:pb-10">
         <nav aria-label={translate("Breadcrumb")} className="flex items-center gap-1 text-label-md text-white/80 mb-3 min-w-0">
-          <Link to={activeSub ? categoryPath(category) : `/categories${category ? `?c=${category.slug}` : ''}`} className="p-2 -ml-2 rounded-full hover:bg-white/20 transition-colors shrink-0" aria-label={translate("Back")}>
+          <Link to={activeSub ? categoryPath(category) : `/categories${category ? `?c=${category.slug}` : ''}`} className="w-11 h-11 -ml-2 rounded-full hover:bg-white/20 transition-colors shrink-0 flex items-center justify-center" aria-label={translate("Back")}>
             <Icon name="arrow_back" className="text-[22px] text-white" />
           </Link>
-          <Link to="/categories" className="hover:text-white shrink-0">{translate("Categories")}</Link>
+          <Link to="/categories" className="hover:text-white shrink-0 inline-flex min-h-[44px] items-center px-1">{translate("Categories")}</Link>
           {category && (
             <>
               <Icon name="chevron_right" className="text-[16px] shrink-0" />
               {activeSub
-                ? <Link to={categoryPath(category)} className="hover:text-white truncate">{categoryLabel(category.name)}</Link>
+                ? <Link to={categoryPath(category)} className="hover:text-white truncate inline-flex min-h-[44px] items-center px-1">{categoryLabel(category.name)}</Link>
                 : <span className="text-white font-medium truncate" aria-current="page">{categoryLabel(category.name)}</span>}
             </>
           )}
@@ -305,13 +306,17 @@ function DepartmentBar({ category, subs, activeSub, theme }) {
               ref={active ? activeRef : undefined}
               to={s.slug ? categoryPath(category, s) : categoryPath(category)}
               aria-current={active ? 'page' : undefined}
-              className={`shrink-0 inline-flex items-center gap-1.5 h-9 pl-1.5 pr-3 rounded-full text-sm font-medium border transition-colors ${
-                active ? 'bg-primary text-white border-primary shadow-sm' : 'bg-white border-outline-variant/60 text-on-surface hover:border-primary/50'
+              className={`shrink-0 inline-flex items-center gap-1.5 min-h-[44px] pl-1.5 pr-3 rounded-full text-sm font-semibold border-2 transition-colors ${
+                active ? 'bg-[#091F52] text-white border-[#F58220] shadow-sm' : 'bg-white border-outline-variant/60 text-on-surface hover:border-[#F58220]/60'
               }`}
             >
-              <span className={`w-6 h-6 rounded-full flex items-center justify-center ${active ? 'bg-white/20' : theme.tile}`}>
-                <Icon name={s.icon || theme.icon} className="text-[15px]" />
-              </span>
+              {s.imageUrl ? (
+                <img src={s.imageUrl} alt="" loading="lazy" className="w-8 h-8 rounded-full object-cover shrink-0" />
+              ) : (
+                <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${active ? 'bg-white/20' : theme.tile}`}>
+                  <Icon name={s.icon || theme.icon} className="text-[16px]" />
+                </span>
+              )}
               {categoryLabel(s.name)}
               {s.productCount > 0 && <span className={`text-label-sm ${active ? 'text-white/80' : 'text-on-surface-variant'}`}>{s.productCount}</span>}
             </Link>
@@ -334,6 +339,8 @@ function ProductsSection({ category, activeSub, related, scope }) {
   const [sort, setSort] = useState('featured');
   const [inStock, setInStock] = useState(false);
   const [band, setBand] = useState(null);
+  const [promoOnly, setPromoOnly] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const reqId = useRef(0);
 
   const bands = useMemo(() => priceBands(scope, currency), [scope, currency]);
@@ -378,12 +385,17 @@ function ProductsSection({ category, activeSub, related, scope }) {
     load(1);
   });
 
-  function reset() { setInput(''); setInStock(false); setSort('featured'); setBand(null); }
+  function reset() { setInput(''); setInStock(false); setSort('featured'); setBand(null); setPromoOnly(false); }
 
   const scopeName = activeSub?.name || category.name;
   const total = pagination?.total ?? products.length;
-  const filtered = Boolean(q || inStock || band || sort !== 'featured');
-  const empty = !loading && !error && products.length === 0;
+  const filtered = Boolean(q || inStock || band || promoOnly || sort !== 'featured');
+  // Promos has no server parameter: filter/sort the category-wide
+  // scope client-side (real compare-at discounts only).
+  const displayProducts = promoOnly
+    ? sortProducts(filterProducts(scope, { query: q, promoOnly: true, inStockOnly: inStock, band: activeBand }), sort)
+    : products;
+  const empty = !loading && !error && displayProducts.length === 0;
   const emptyScope = empty && !filtered; // nothing listed at all yet
 
   return (
@@ -397,17 +409,19 @@ function ProductsSection({ category, activeSub, related, scope }) {
         </div>
         {!loading && !emptyScope && (
           <span className="text-label-md text-on-surface-variant whitespace-nowrap">
-            {products.length < total ? translate('{count} of {total}', { count: products.length, total }) : plural(total, 'result')}
+            {promoOnly
+              ? plural(displayProducts.length, 'result')
+              : products.length < total ? translate('{count} of {total}', { count: products.length, total }) : plural(total, 'result')}
           </span>
         )}
       </div>
 
-      {!emptyScope && (
+      {(
         <>
           <div className="relative">
             <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
             <input
-              className="input pl-10 pr-9 w-full h-11"
+              className="input pl-10 pr-12 w-full h-12"
               placeholder={translate('Search in {name}', { name: categoryLabel(scopeName) })}
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -415,7 +429,7 @@ function ProductsSection({ category, activeSub, related, scope }) {
               type="search"
             />
             {input && (
-              <button type="button" onClick={() => setInput('')} className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-on-surface-variant" aria-label={translate("Clear search")}>
+              <button type="button" onClick={() => setInput('')} className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant" aria-label={translate("Clear search")}>
                 <Icon name="close" className="text-[18px]" />
               </button>
             )}
@@ -423,15 +437,32 @@ function ProductsSection({ category, activeSub, related, scope }) {
 
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-0.5">
             <SortChip sort={sort} onChange={setSort} />
-            <FilterChip active={inStock} onClick={() => setInStock((v) => !v)} icon="inventory" label={translate("In stock")} />
-            {bands.length > 1 && <span className="w-px h-6 bg-outline-variant/60 shrink-0" aria-hidden="true" />}
-            {bands.length > 1 && bands.map((b) => (
-              <FilterChip key={b.key} active={band === b.key} onClick={() => setBand((cur) => (cur === b.key ? null : b.key))} icon="sell" label={translate(b.label)} />
-            ))}
+            <FilterChip
+              active={filtersOpen || inStock || Boolean(band)}
+              onClick={() => setFiltersOpen((v) => !v)}
+              icon="tune"
+              label={translate("Filters")}
+              expanded={filtersOpen}
+            />
+            <FilterChip
+              active={promoOnly}
+              onClick={() => setPromoOnly((v) => !v)}
+              icon="local_offer"
+              label={translate("Promos")}
+              accent
+            />
             {filtered && (
-              <button type="button" onClick={reset} className="shrink-0 h-9 px-3 text-sm font-semibold text-primary">{translate("Reset")}</button>
+              <button type="button" onClick={reset} className="shrink-0 min-h-[44px] px-3 text-sm font-semibold text-primary">{translate("Reset")}</button>
             )}
           </div>
+          {filtersOpen && (
+            <div className="flex items-center gap-2 flex-wrap rounded-2xl bg-surface-low p-2">
+              <FilterChip active={inStock} onClick={() => setInStock((v) => !v)} icon="inventory" label={translate("In stock")} />
+              {bands.length > 1 && bands.map((b) => (
+                <FilterChip key={b.key} active={band === b.key} onClick={() => setBand((cur) => (cur === b.key ? null : b.key))} icon="sell" label={translate(b.label)} />
+              ))}
+            </div>
+          )}
         </>
       )}
 
@@ -444,12 +475,12 @@ function ProductsSection({ category, activeSub, related, scope }) {
 
       {loading && <GridSkeleton />}
 
-      {!loading && !error && products.length > 0 && (
+      {!loading && !error && displayProducts.length > 0 && (
         <>
           <div className="reveal-stagger stagger-up grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4 pt-1">
-            {products.map((p) => <ProductCard key={p.id} product={p} onAdd={addToCart} />)}
+            {displayProducts.map((p) => <ProductCard key={p.id} product={p} onAdd={addToCart} />)}
           </div>
-          {pagination?.hasMore && (
+          {!promoOnly && pagination?.hasMore && (
             <div className="pt-2 flex flex-col items-center gap-2">
               <div className="w-40 h-1 rounded-full bg-surface-high overflow-hidden" aria-hidden="true">
                 <div className="h-full bg-primary" style={{ width: `${Math.round((products.length / total) * 100)}%` }} />
@@ -465,9 +496,23 @@ function ProductsSection({ category, activeSub, related, scope }) {
 
       {empty && !emptyScope && (
         <div className="card text-center py-10 px-6 text-on-surface-variant">
-          <Icon name="search_off" className="text-[32px]" />
-          <p className="font-medium text-on-surface mt-2">{translate("No matches")}{q ? ` for “${q}”` : ''}{activeBand ? ` at ${translate(activeBand.label)}` : ''}{inStock ? translate("in stock") : ''}</p>
-          <button type="button" onClick={reset} className="mt-2 text-sm text-primary font-semibold">{translate("Clear filters")}</button>
+          <Icon name="search_off" className="text-[32px] text-[#F58220]" />
+          <p className="font-medium text-on-surface mt-2">
+            {translate('No products match these filters in {name}.', { name: categoryLabel(scopeName) })}
+            {q ? ` “${q}”` : ''}
+          </p>
+          <p className="text-sm mt-1">{translate("The shops are adding their products. Come back soon or explore another department.")}</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={reset} className="inline-flex min-h-[44px] items-center rounded-full bg-[#F58220] text-white font-bold px-5 py-2.5 text-sm">{translate("Clear filters")}</button>
+            {activeSub && (
+              <Link to={categoryPath(category)} className="inline-flex min-h-[44px] items-center rounded-full bg-white border border-outline-variant/60 font-semibold px-5 py-2.5 text-sm">
+                {translate("Back to {name}", { name: categoryLabel(category.name) })}
+              </Link>
+            )}
+            <Link to="/categories" className="inline-flex min-h-[44px] items-center rounded-full bg-white border border-outline-variant/60 font-semibold px-5 py-2.5 text-sm">
+              {translate("All categories")}
+            </Link>
+          </div>
         </div>
       )}
 
@@ -486,10 +531,10 @@ function SortChip({ sort, onChange }) {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`min-h-9 py-1.5 pl-3 pr-2 rounded-full border inline-flex items-center gap-1 text-sm font-medium whitespace-nowrap ${sort !== 'featured' ? 'bg-primary/10 border-primary text-primary' : 'bg-white border-outline-variant/60'}`}
+        className={`min-h-[44px] py-2 pl-3 pr-2 rounded-full border inline-flex items-center gap-1 text-sm font-semibold whitespace-nowrap ${sort !== 'featured' ? 'bg-[#091F52]/5 border-[#091F52] text-[#091F52]' : 'bg-white border-outline-variant/60'}`}
       >
         <Icon name="swap_vert" className="text-[18px]" />
-        {label}
+        {translate('Sort: {label}', { label: translate(label) })}
         <Icon name="expand_more" className="text-[18px]" />
       </button>
       {open && (
@@ -501,7 +546,7 @@ function SortChip({ sort, onChange }) {
                 <button
                   type="button"
                   onClick={() => { onChange(s.key); setOpen(false); }}
-                  className={`w-full text-left px-4 py-2.5 text-sm hover:bg-surface-low flex items-center justify-between ${sort === s.key ? 'text-primary font-semibold' : ''}`}
+                  className={`w-full min-h-[44px] text-left px-4 py-2.5 text-sm hover:bg-surface-low flex items-center justify-between ${sort === s.key ? 'text-primary font-semibold' : ''}`}
                   role="option"
                   aria-selected={sort === s.key}
                 >
@@ -517,13 +562,20 @@ function SortChip({ sort, onChange }) {
   );
 }
 
-function FilterChip({ active, onClick, icon, label }) {
+function FilterChip({ active, onClick, icon, label, accent = false, expanded }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`shrink-0 min-h-9 py-1.5 px-3 rounded-full border inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap ${active ? 'bg-primary/10 border-primary text-primary' : 'bg-white border-outline-variant/60'}`}
+      aria-expanded={expanded}
+      className={`shrink-0 min-h-[44px] py-2 px-4 rounded-full border inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap ${
+        active
+          ? accent
+            ? 'bg-[#F58220] border-[#F58220] text-white shadow-card'
+            : 'bg-[#091F52]/5 border-[#091F52] text-[#091F52]'
+          : 'bg-white border-outline-variant/60'
+      }`}
     >
       <Icon name={active ? 'check' : icon} className="text-[18px]" />
       {label}
@@ -540,11 +592,17 @@ function ComingSoon({ category, activeSub, related }) {
       <div className="w-16 h-16 rounded-2xl bg-secondary/20 text-on-secondary mx-auto flex items-center justify-center mb-3">
         <Icon name="schedule" className="text-[32px]" />
       </div>
-      <p className="text-title-md font-semibold">{translate("Coming soon to")} {categoryLabel(activeSub?.name || category.name)}</p>
-      <p className="text-sm text-on-surface-variant mt-1 max-w-sm mx-auto"> {translate("Approved sellers are stocking this department now. In the meantime, here’s what’s available nearby.")} </p>
+      <p className="text-title-md font-semibold">{translate('No products in {name} yet', { name: categoryLabel(activeSub?.name || category.name) })}</p>
+      <p className="text-sm text-on-surface-variant mt-1 max-w-sm mx-auto">{translate("The shops are adding their products. Come back soon or explore another department.")}</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
-        {activeSub && <Link to={categoryPath(category)} className="btn-primary px-4 py-2 text-sm">{translate("Back to {name}", { name: categoryLabel(category.name) })}</Link>}
-        <Link to="/categories" className="btn-secondary px-4 py-2 text-sm">{translate("Browse all categories")}</Link>
+        {activeSub && (
+          <Link to={categoryPath(category)} className="inline-flex min-h-[44px] items-center rounded-full bg-[#F58220] text-white font-bold px-5 py-2.5 text-sm shadow-card">
+            {translate("Back to {name}", { name: categoryLabel(category.name) })}
+          </Link>
+        )}
+        <Link to="/categories" className={`inline-flex min-h-[44px] items-center rounded-full font-semibold px-5 py-2.5 text-sm ${activeSub ? 'bg-white border border-outline-variant/60' : 'bg-[#F58220] text-white font-bold shadow-card'}`}>
+          {translate("All categories")}
+        </Link>
       </div>
       {(stocked.length > 0 || stockedCats.length > 0) && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">

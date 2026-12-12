@@ -20,6 +20,7 @@ import Deliveries from './pages/deliveries/Deliveries';
 import Finance from './pages/finance/Finance';
 import Promotions from './pages/promotions/Promotions';
 import CategoriesAdmin from './pages/categories/Categories';
+import HomeSections from './pages/home/HomeSections';
 import Campaigns from './pages/campaigns/Campaigns';
 import { ForgotPassword, ResetPassword } from './pages/auth/PasswordReset';
 import Refunds from './pages/refunds/Refunds';
@@ -66,6 +67,7 @@ export default function App() {
           <Route path="/products/new" element={<ErrorBoundary><ProductNew /></ErrorBoundary>} />
           <Route path="/products/:id/edit" element={<ErrorBoundary><ProductNew /></ErrorBoundary>} />
           <Route path="/categories" element={<ErrorBoundary><CategoriesAdmin /></ErrorBoundary>} />
+          <Route path="/home-sections" element={<ErrorBoundary><HomeSections /></ErrorBoundary>} />
           <Route path="/campaigns" element={<ErrorBoundary><Campaigns /></ErrorBoundary>} />
           <Route path="/vendors" element={<ErrorBoundary><Vendors /></ErrorBoundary>} />
           <Route path="/vendors/new" element={<ErrorBoundary><VendorNew /></ErrorBoundary>} />
