@@ -26,7 +26,7 @@ const STATUS_STYLES = {
 export default function OrderDetail() {
   const { id } = useParams();
   const user = useStore((s) => s.user);
-  const currency = user?.currency || 'USD';
+  const currency = user?.currency || 'XOF';
   const { data, error, loading, refetch } = useApi(`/api/orders/${id}`);
 
   const [shipModal, setShipModal] = useState(false);

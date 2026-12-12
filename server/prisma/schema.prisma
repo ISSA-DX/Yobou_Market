@@ -36,7 +36,7 @@ model User {
 
   // Preferences
   language           String  @default("en")
-  currency           String  @default("USD")
+  currency           String  @default("XOF")
   theme              String  @default("system") // light | dark | system
   notifyOrderUpdates Boolean @default(true)
   notifyPromotions   Boolean @default(false)
@@ -553,7 +553,7 @@ model MobileMoneyTxn {
   provider      String
   country       String
   amountCents   Int
-  currency      String   @default("USD")
+  currency      String   @default("XOF")
   status        String   @default("PENDING")
   providerTxnId String?
   maskedPhone   String

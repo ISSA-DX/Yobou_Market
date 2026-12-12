@@ -23,7 +23,7 @@ const STATUS_STYLES = {
 
 export default function Products() {
   const user = useStore((s) => s.user);
-  const currency = user?.currency || 'USD';
+  const currency = user?.currency || 'XOF';
   const [q, setQ] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const params = new URLSearchParams();

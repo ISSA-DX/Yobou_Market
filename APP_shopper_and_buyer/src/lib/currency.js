@@ -4,15 +4,12 @@
 // (le franc CFA n'a pas de centimes). Ne jamais diviser par 100 et ne
 // jamais convertir un montant en dollars avec un taux inventé.
 //
-// Contexte : les montants stockés aujourd'hui (`priceCents`, seuils
-// `5000` / `499`) sont des centimes de dollar (50,00 $ / 4,99 $).
-// `formatPrice` (lib/format.js) traite déjà les devises sans décimales
-// comme des unités entières, donc `formatPrice(5000, 'XOF', 'fr')`
-// afficherait « 5 000 FCFA » — ce qui N'EST PAS l'équivalent de 50 $.
-// La décision de migration des montants stockés appartient à Issa
-// (voir les TODO ci-dessous) ; en attendant, les seuils sont `null`
-// et le front doit les traiter comme « non configurés » (masquer la
-// mention de livraison gratuite au lieu d'afficher un faux seuil).
+// Décision Issa (2026-12-13) : devise par défaut XOF partout, et
+// l'entier stocké (`priceCents`, nom historique) EST le montant en
+// FCFA entiers à partir de maintenant — saisie admin/partner en FCFA
+// entiers, aucune conversion, aucun taux inventé. Le catalogue était
+// vide au moment du changement. Les profils ayant déjà enregistré une
+// autre devise (ex. USD) conservent leur choix enregistré.
 
 export const DEFAULT_CURRENCY = 'XOF';
 export const DEFAULT_LANGUAGE = 'fr';

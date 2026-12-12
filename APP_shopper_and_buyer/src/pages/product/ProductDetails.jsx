@@ -8,7 +8,7 @@ import { toast } from '../../lib/toast';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImages } from '../../lib/productImage';
 import { colorToHex } from '../../lib/colorSwatch';
-import { formatPrice } from '../../lib/format';
+import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
 import { useCatalogStream } from '../../lib/useSse';
 import { useRecentlyViewed } from '../../lib/useRecentlyViewed';
 import ProductDescriptionTabs from './ProductDescriptionTabs';
@@ -22,7 +22,7 @@ export default function ProductDetails() {
   const refreshCart = useStore((s) => s.refreshCartCount);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
   const wishlist = useStore((s) => s.wishlist);
-  const currency = useStore((s) => s.user?.currency || 'USD');
+  const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
   const { data, error, loading, refetch } = useApi(`/api/products/${id}`);
   // Record this view for the "Recently viewed" rail on Home. Fires once
   // per product load — we don't track on every refetch so a live-sync

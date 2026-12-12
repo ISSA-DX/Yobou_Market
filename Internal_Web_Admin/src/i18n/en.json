@@ -1405,6 +1405,9 @@
     "max": "max",
     "now": "now",
     "pinned": "pinned",
-    "products": "products"
+    "products": "products",
+    "Price (FCFA)": "Price (FCFA)",
+    "Whole FCFA amount — no cents, no conversion.": "Whole FCFA amount — no cents, no conversion.",
+    "update that product; rows without one create a new product (name, category and priceCents required). Prices are whole FCFA; separate image URLs with": "update that product; rows without one create a new product (name, category and priceCents required). Prices are whole FCFA; separate image URLs with"
   }
 }

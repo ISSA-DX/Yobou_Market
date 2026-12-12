@@ -911,6 +911,8 @@
     "From": "Du",
     "To": "Au",
     "The admin team reviews changes within 1–2 business days. We'll send you a notification once it's approved.": "L’équipe d’administration examine les modifications sous 1 à 2 jours ouvrables. Nous vous enverrons une notification une fois approuvée.",
-    "Phone number": "Numéro de téléphone"
+    "Phone number": "Numéro de téléphone",
+    "Price (FCFA)": "Prix (FCFA)",
+    "Whole FCFA amount — no cents, no conversion.": "Montant en FCFA entiers — pas de centimes, pas de conversion."
   }
 }

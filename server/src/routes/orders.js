@@ -388,7 +388,7 @@ router.post('/', async (req, res, next) => {
             provider: data.mobileMoney.provider,
             country: data.mobileMoney.country,
             amountCents: totalCents,
-            currency: req.user.currency || 'USD',
+            currency: req.user.currency || 'XOF',
             status: result.status || 'PENDING',
             providerTxnId: result.txnId,
             maskedPhone: result.maskedPhone,

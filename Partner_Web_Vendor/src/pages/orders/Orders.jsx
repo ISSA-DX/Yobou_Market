@@ -37,7 +37,7 @@ const STATUS_CHIPS = [
 
 export default function Orders() {
   const user = useStore((s) => s.user);
-  const currency = user?.currency || 'USD';
+  const currency = user?.currency || 'XOF';
   const [statusFilter, setStatusFilter] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');

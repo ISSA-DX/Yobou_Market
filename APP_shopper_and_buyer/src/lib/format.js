@@ -9,6 +9,7 @@ import { getLanguage } from '../i18n/core';
 // migration of stored amounts is a decision for Issa, not a conversion
 // this helper invents.
 import { DEFAULT_CURRENCY, DEFAULT_LANGUAGE, formatFCFA } from './currency';
+export { DEFAULT_CURRENCY };
 
 export const CURRENCIES = [
 

@@ -21,6 +21,7 @@ import Modal from '../../components/Modal';
 import { productImage } from '../../lib/productImage';
 import LiveTracking from '../../components/LiveTracking';
 import { t as translate, getLocale } from '../../i18n/core';
+import { formatPrice } from '../../lib/format';
 
 const CARRIERS = ['DHL', 'FedEx', 'UPS', 'USPS', 'YobouDirect', 'Other'];
 
@@ -34,7 +35,7 @@ const TIMELINE_ICON = {
   REFUNDED: 'currency_exchange',
 };
 
-function fmtMoney(cents) { return `$${((Number(cents) || 0) / 100).toFixed(2)}`; }
+function fmtMoney(cents) { return formatPrice(Number(cents) || 0, 'XOF'); }
 function fmtDate(iso) { if (!iso) return '—'; return new Date(iso).toLocaleString(getLocale()); }
 
 export default function OrderDetail() {

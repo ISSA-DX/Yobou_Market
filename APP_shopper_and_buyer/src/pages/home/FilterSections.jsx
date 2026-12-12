@@ -5,6 +5,7 @@
 import Icon from '../../components/Icon';
 import { t as translate } from '../../i18n/core';
 import { categoryLabel } from '../../lib/categoryName';
+import { formatPrice } from '../../lib/format';
 
 export default function FilterSections({ facets, draft, setDraft, onApplyPrice }) {
   const toggle = (key, v) => setDraft({
@@ -64,7 +65,7 @@ export default function FilterSections({ facets, draft, setDraft, onApplyPrice }
           )}
         </form>
         {facets.priceRange && facets.priceRange.min != null && facets.priceRange.max != null && (
-          <p className="text-label-md text-on-surface-variant mt-2"> {translate("In this shop: $")}{(facets.priceRange.min / 100).toFixed(2)}–${(facets.priceRange.max / 100).toFixed(2)}
+          <p className="text-label-md text-on-surface-variant mt-2"> {translate("In this shop:")} {formatPrice(facets.priceRange.min, 'XOF')}–{formatPrice(facets.priceRange.max, 'XOF')}
           </p>
         )}
       </section>

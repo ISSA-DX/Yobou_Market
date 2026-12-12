@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../../store';
 import Icon from '../../components/Icon';
-import { formatPrice, CURRENCIES } from '../../lib/format';
+import { formatPrice, CURRENCIES, DEFAULT_CURRENCY } from '../../lib/format';
 import { LanguageSettings } from '../../i18n/react.jsx';
 import { getLanguage } from '../../i18n/core';
 import { t as translate } from '../../i18n/core';
@@ -25,7 +25,7 @@ export default function ProfilePreferences() {
 
   const [prefs, setPrefs] = useState({
     language: getLanguage(),
-    currency: 'USD',
+    currency: DEFAULT_CURRENCY,
     notifyOrderUpdates: true,
     notifyPromotions: false,
     notifyShipping: true,
@@ -41,7 +41,7 @@ export default function ProfilePreferences() {
         // Active UI language is the source of truth (explicit login/
         // settings choice); the profile value is synced to it.
         language: getLanguage(),
-        currency: user.currency || 'USD',
+        currency: user.currency || DEFAULT_CURRENCY,
         notifyOrderUpdates: user.notifyOrderUpdates ?? true,
         notifyPromotions: user.notifyPromotions ?? false,
         notifyShipping: user.notifyShipping ?? true,

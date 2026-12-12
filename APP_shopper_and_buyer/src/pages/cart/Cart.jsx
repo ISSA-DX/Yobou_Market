@@ -5,7 +5,7 @@ import { useStore } from '../../store';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
-import { formatPrice } from '../../lib/format';
+import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
 import { colorToHex } from '../../lib/colorSwatch';
 import { toast } from '../../lib/toast';
 import { t as translate } from '../../i18n/core';
@@ -18,7 +18,7 @@ export default function Cart() {
   const ensureGuestSession = useStore((s) => s.ensureGuestSession);
   const user = useStore((s) => s.user);
   const bootDone = useStore((s) => s.bootDone);
-  const currency = useStore((s) => s.user?.currency || 'USD');
+  const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
   const [busyId, setBusyId] = useState(null);
   const [selectionBusy, setSelectionBusy] = useState(false);
   const [actionError, setActionError] = useState('');

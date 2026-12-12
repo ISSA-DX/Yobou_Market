@@ -5,13 +5,13 @@ import { useStore } from '../../store';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
-import { formatPrice } from '../../lib/format';
+import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
 import { t as translate } from '../../i18n/core';
 
 export default function CheckoutShipping() {
   const navigate = useNavigate();
   const ensureGuestSession = useStore((s) => s.ensureGuestSession);
-  const currency = useStore((s) => s.user?.currency || 'USD');
+  const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
   const { data, error, refetch } = useApi('/api/addresses');
   const { data: cartData } = useApi('/api/cart');
   const addresses = data?.addresses || [];

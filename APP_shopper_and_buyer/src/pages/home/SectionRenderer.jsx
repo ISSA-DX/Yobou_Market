@@ -11,7 +11,7 @@ import Rail, { RAIL_ITEM } from '../../components/Rail';
 import CategoryRail from './CategoryRail';
 import HeroCarousel from './HeroCarousel';
 import { useStore } from '../../store';
-import { formatPrice } from '../../lib/format';
+import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
 import { productImage } from '../../lib/productImage';
 import { countdownParts, discountPercent, sectionTitle } from '../../lib/homeSections';
 import { getLanguage, t as translate } from '../../i18n/core';
@@ -180,7 +180,7 @@ function DealCountdown({ endsAt }) {
 }
 
 function heroSlides(section) {
-  const currency = useStore.getState().user?.currency || 'USD';
+  const currency = useStore.getState().user?.currency || DEFAULT_CURRENCY;
   const language = getLanguage();
   const configSlides = section.config?.slides;
   if (Array.isArray(configSlides) && configSlides.length > 0) {

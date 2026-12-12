@@ -6,7 +6,7 @@ import Icon from '../../components/Icon';
 import PaymentMethodPicker from '../../components/PaymentMethodPicker';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
-import { formatPrice } from '../../lib/format';
+import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
 import MobileMoneyForm from '../../components/MobileMoneyForm';
 import { t as translate } from '../../i18n/core';
 
@@ -31,7 +31,7 @@ function humanizePromoError(data, currency) {
 
 export default function CheckoutPayment() {
   const navigate = useNavigate();
-  const currency = useStore((s) => s.user?.currency || 'USD');
+  const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
   const ensureGuestSession = useStore((s) => s.ensureGuestSession);
   const [method, setMethod] = useState('CARD');
   const [mobileMoney, setMobileMoney] = useState({ provider: 'MPESA', phone: '', country: 'KE' });

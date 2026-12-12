@@ -18,7 +18,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Icon from '../../components/Icon';
 import { parseFeatures } from '../../lib/descriptionParser';
-import { formatPrice } from '../../lib/format';
+import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
 import { useStore } from '../../store';
 import ReviewsSection from './ReviewsSection';
 import { t as translate } from '../../i18n/core';
@@ -32,7 +32,7 @@ const TABS = [
 export default function ProductDescriptionTabs({ product, onChanged }) {
   const [tab, setTab] = useState('about');
   const location = useLocation();
-  const currency = useStore((s) => s.user?.currency || 'USD');
+  const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
 
   // Deep-link support: #reviews in the URL opens the reviews tab. We
   // listen for both the initial hash and any later pushState-style
