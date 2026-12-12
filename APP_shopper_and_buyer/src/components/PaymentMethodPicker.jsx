@@ -10,9 +10,13 @@ const METHODS = [
 ];
 
 export default function PaymentMethodPicker({ value, onChange }) {
+  // Stage-3b: COD is the hero card in CheckoutPayment, so the picker
+  // lists only the other methods (COD must appear once). METHODS
+  // itself keeps COD for PaymentMethodDisplay / PAYMENT_METHODS.
+  const pickerMethods = METHODS.filter((m) => m.id !== 'COD');
   return (
     <div className="space-y-2">
-      {METHODS.map((m) => {
+      {pickerMethods.map((m) => {
         const active = value === m.id;
         return (
           <button

@@ -26,6 +26,8 @@ const eventsRoutes = require('./routes/events');
 const reviewsRoutes = require('./routes/reviews');
 const deliveriesRoutes = require('./routes/deliveries');
 const driverRoutes = require('./routes/driver');
+const dispatchRoutes = require('./routes/dispatch');
+const devicesRoutes = require('./routes/devices');
 const financeRoutes = require('./routes/finance');
 const couponsRoutes = require('./routes/coupons');
 const { rateLimit } = require('./lib/rateLimit');
@@ -220,6 +222,9 @@ app.use('/api/admin', financeRoutes.adminRouter);
 app.use('/api/vendor', financeRoutes.vendorRouter);
 app.use('/api/coupons', couponsRoutes);
 app.use('/api/driver', driverRoutes);
+// Stage-3b: courier dispatch board + push device tokens.
+app.use('/api/dispatch', dispatchRoutes);
+app.use('/api/devices', devicesRoutes);
 app.use('/api/refunds', refundsRoutes);
 app.use('/api/addresses', addressesRoutes);
 app.use('/api/payments', paymentRateLimit, paymentsRoutes);

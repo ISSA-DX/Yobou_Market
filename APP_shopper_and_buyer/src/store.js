@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { api, setAccessToken, onAuthChange, refreshAccessToken } from './api';
 import { toast } from './lib/toast';
+import { registerPushDevice, unregisterPushDevice } from './lib/registerPushDevice'; // stage-3b wiring
 import { getLanguage, setLanguage as setI18nLanguage, normalizeLanguage } from './i18n/core';
 import { t as translate } from './i18n/core';
 
@@ -94,6 +95,15 @@ let cartReqId = 0;
 // POST /api/auth/guest instead of each minting their own guest.
 let bootPromise = null;
 let guestPromise = null;
+
+// stage-3b wiring: push device registration. Plugin-absent-safe no-op
+// on web / without Firebase (helper never throws). Guests never
+// register — no permission prompt for anonymous shoppers; on real
+// login the server-side upsert moves the token to that account.
+function registerPushFor(user) {
+  if (!user || user.isGuest || /@guest\.local$/i.test(user.email || '')) return;
+  registerPushDevice('shopper').catch(() => {});
+}
 
 export const useStore = create((set, get) => ({
   user: null,
@@ -193,6 +203,7 @@ export const useStore = create((set, get) => ({
       get()._applyTheme(data.user.theme, false);
     }
     get().setUser(data.user);
+    registerPushFor(data.user); // stage-3b wiring
     return data.user;
   },
 
@@ -205,10 +216,14 @@ export const useStore = create((set, get) => ({
     }
     setAccessToken(data.accessToken);
     get().setUser(data.user);
+    registerPushFor(data.user); // stage-3b wiring
     return data.user;
   },
 
   async logout() {
+    // stage-3b wiring: unregister push BEFORE the session ends, while
+    // the access token is still valid for DELETE /api/devices.
+    await unregisterPushDevice().catch(() => {});
     try { await api('/api/auth/logout', { method: 'POST' }); } catch {}
     setAccessToken(null);
     // Set user=null FIRST so App.jsx's ProtectedRoute guard instantly
@@ -326,6 +341,7 @@ export const useStore = create((set, get) => ({
           get()._applyTheme(data.user.theme, false);
         }
         get().setUser(data.user);
+        registerPushFor(data.user); // stage-3b wiring: boot-with-session
       }
     } catch { /* no session — the shopper browses anonymously until a guest is needed */ }
 

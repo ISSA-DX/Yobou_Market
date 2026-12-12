@@ -35,6 +35,11 @@ const { prisma } = require('../src/prisma');
 async function resetTestDb() {
   // Wipe tables in dependency order for a clean slate per test suite.
   await prisma.$transaction([
+    // Stage-3b tables first: CourierRequest references Order + User,
+    // DeviceToken references User — both must clear before order/user
+    // deletes or FK constraints fail the whole reset.
+    prisma.courierRequest.deleteMany(),
+    prisma.deviceToken.deleteMany(),
     prisma.review.deleteMany(),
     prisma.notification.deleteMany(),
     prisma.sseConnection.deleteMany(),

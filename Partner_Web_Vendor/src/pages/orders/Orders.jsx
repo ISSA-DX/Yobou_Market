@@ -1,4 +1,5 @@
 import StatusBadge from '../../components/StatusBadge';
+import RequestCourierButton from '../../components/RequestCourierButton'; // stage-3b wiring
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icon';
@@ -107,12 +108,13 @@ export default function Orders() {
               <th className="px-4 py-3">{translate("Payment")}</th>
               <th className="px-4 py-3">{translate("Status")}</th>
               <th className="px-4 py-3">{translate("Tracking")}</th>
+              <th className="px-4 py-3">{translate("Courier")}</th>{/* stage-3b wiring */}
             </tr>
           </thead>
           <tbody>
             {loading && !data && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-on-surface-variant">
+                <td colSpan={8} className="px-4 py-8 text-center text-on-surface-variant">
                   <Icon name="progress_activity" className="text-[24px] animate-spin inline-block" />
                   <span className="ml-2">{translate("Loading orders…")}</span>
                 </td>
@@ -120,7 +122,7 @@ export default function Orders() {
             )}
             {!loading && orders.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-on-surface-variant"> {translate("No orders match your filters yet.")} </td>
+                <td colSpan={8} className="px-4 py-8 text-center text-on-surface-variant"> {translate("No orders match your filters yet.")} </td>
               </tr>
             )}
             {orders.map((o) => (
@@ -143,6 +145,10 @@ export default function Orders() {
                 </td>
                 <td className="px-4 py-3 text-on-surface-variant text-label-md">
                   {o.carrier ? `${o.carrier} · ${o.trackingNumber}` : '—'}
+                </td>
+                {/* stage-3b wiring */}
+                <td className="px-4 py-3 min-w-[220px]">
+                  <RequestCourierButton orderId={o.id} orderStatus={o.status} onRequested={refetch} />
                 </td>
               </tr>
             ))}

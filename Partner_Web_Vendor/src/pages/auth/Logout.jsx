@@ -3,12 +3,18 @@ import { Link } from 'react-router-dom';
 import { useStore } from '../../store';
 import Icon from '../../components/Icon';
 import { t as translate } from '../../i18n/core';
+import { unregisterPushDevice } from '../../lib/registerPushDevice'; // stage-3b wiring
 
 export default function Logout() {
   const logout = useStore((s) => s.logout);
 
   useEffect(() => {
-    logout();
+    // stage-3b wiring: unregister push while the access token is
+    // still valid, then end the session.
+    (async () => {
+      await unregisterPushDevice().catch(() => {});
+      logout();
+    })();
   }, [logout]);
 
   return (

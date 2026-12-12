@@ -113,12 +113,32 @@ const cartAdd = z.object({
   quantity: z.number().int().positive().max(99),
 });
 
+// Stage-3b wiring: Malian delivery context — quartier (neighborhood),
+// landmark (point de repère) and recipient phone are how couriers find
+// people; postal is optional (no systematic postal code in Mali).
+// Empty strings from forms normalize to undefined so Prisma stores
+// nulls. routes/addresses.js spreads this object, so no route change.
+const optionalText = (max) =>
+  z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().max(max).optional()
+  );
 const address = z.object({
   recipientName: z.string().min(1).max(120).optional(),
   line1: z.string().min(1).max(300),
+  neighborhood: optionalText(120),
+  landmark: optionalText(300),
+  phone: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().trim().min(5).max(40)
+      .regex(/^[+0-9][0-9 .()-]*$/, 'Invalid phone number')
+      .optional()
+  ),
+  latitude: z.number().min(-90).max(90).nullable().optional(),
+  longitude: z.number().min(-180).max(180).nullable().optional(),
   city: z.string().min(1).max(120),
   state: z.string().min(1).max(120),
-  postal: z.string().min(1).max(40),
+  postal: optionalText(40),
   isDefault: z.boolean().optional(),
 });
 
