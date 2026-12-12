@@ -863,3 +863,37 @@ model Deal {
 
   @@index([enabled, startsAt, endsAt])
 }
+
+// Admin-curated marketing slide for the shopper home carousel
+// (lifestyle / deal / new_arrivals / local_shops / category_spotlight /
+// trust_cod / seller_recruitment / seasonal). Served by GET /api/home
+// as `slides[]` while isActive and inside [startsAt, endsAt] (null =
+// open), ordered by sortOrder. `linkType` (category|product|deal|shop|
+// page) + `linkId` are resolved to a shopper path (`to`) server-side
+// in lib/home.js. FR+EN titles are required by the validator; body/cta
+// are optional per language. When no slide is visible, lib/home.js
+// derives auto deal/new-arrival slides from real products only.
+model HomeSlide {
+  id          String    @id @default(cuid())
+  type        String    @default("lifestyle")
+  imageUrl    String?
+  titleFr     String
+  titleEn     String
+  bodyFr      String?
+  bodyEn      String?
+  ctaFr       String?
+  ctaEn       String?
+  linkType    String? // category | product | deal | shop | page
+  linkId      String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  startsAt    DateTime?
+  endsAt      DateTime?
+  durationSec Int       @default(4) // clamped 2..15 by the validator
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([isActive, sortOrder])
+  @@index([startsAt, endsAt])
+}

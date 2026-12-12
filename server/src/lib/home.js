@@ -10,7 +10,7 @@
 // request (no cache), so an admin product edit flows to every section
 // immediately.
 const { prisma } = require('../prisma');
-const { PRODUCT_INCLUDE, formatProduct, parseJson } = require('./merch');
+const { PRODUCT_INCLUDE, formatProduct, parseJson, isInternalLink } = require('./merch');
 
 const DEFAULT_SECTIONS = [
   { type: 'hero', titleFr: 'À la une', titleEn: 'Featured', config: {} },
@@ -76,6 +76,172 @@ function serializeHomeCategory(c, productCount = 0) {
       .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
       .map((s) => ({ id: s.id, name: s.name, slug: s.slug, icon: s.icon || null, sortOrder: s.sortOrder })),
   };
+}
+
+// ---------------------------------------------------------------------------
+// Home slides (marketing carousel)
+//
+// Shopper routes (APP_shopper_and_buyer/src/App.jsx): categories live at
+// /categories/:slug, products at /product/:id, shops at /stores/:id.
+// There is no /deals route — deals are a section of /home — so a deal
+// link resolves there. A page link is honoured only when it is a safe
+// in-app path (isInternalLink rejects //host and schemes); anything
+// unresolvable falls back to /categories rather than a dead link.
+function resolveSlideTo(slide, categorySlugByKey = new Map()) {
+  const linkId = typeof slide.linkId === 'string' ? slide.linkId.trim() : '';
+  switch (slide.linkType) {
+    case 'category':
+      return linkId ? `/categories/${encodeURIComponent(categorySlugByKey.get(linkId) || linkId)}` : '/categories';
+    case 'product':
+      return linkId ? `/product/${encodeURIComponent(linkId)}` : '/categories';
+    case 'shop':
+      return linkId ? `/stores/${encodeURIComponent(linkId)}` : '/categories';
+    case 'deal':
+      return '/home';
+    case 'page':
+      return isInternalLink(linkId) ? linkId : '/categories';
+    default:
+      return '/categories';
+  }
+}
+
+function serializeHomeSlide(s, categorySlugByKey) {
+  return {
+    id: s.id,
+    type: s.type,
+    imageUrl: s.imageUrl || null,
+    titleFr: s.titleFr,
+    titleEn: s.titleEn,
+    bodyFr: s.bodyFr || null,
+    bodyEn: s.bodyEn || null,
+    ctaFr: s.ctaFr || null,
+    ctaEn: s.ctaEn || null,
+    linkType: s.linkType || null,
+    linkId: s.linkId || null,
+    to: resolveSlideTo(s, categorySlugByKey),
+    durationSec: Math.min(15, Math.max(2, s.durationSec ?? 4)),
+    sortOrder: s.sortOrder ?? 0,
+    startsAt: s.startsAt || null,
+    endsAt: s.endsAt || null,
+    isActive: s.isActive !== false,
+    ...(s.createdBy !== undefined ? { createdBy: s.createdBy || null } : {}),
+    ...(s.createdAt ? { createdAt: s.createdAt } : {}),
+    ...(s.updatedAt ? { updatedAt: s.updatedAt } : {}),
+  };
+}
+
+// Category linkIds may be a Category id or its slug (admin UI choice);
+// resolve both to the slug the shopper route expects.
+async function categorySlugMap(slides) {
+  const keys = [...new Set(slides.filter((s) => s.linkType === 'category' && s.linkId).map((s) => s.linkId.trim()))];
+  if (!keys.length) return new Map();
+  const rows = await prisma.category.findMany({
+    where: { OR: [{ id: { in: keys } }, { slug: { in: keys } }] },
+    select: { id: true, slug: true },
+  });
+  const map = new Map();
+  for (const r of rows) { map.set(r.id, r.slug); map.set(r.slug, r.slug); }
+  return map;
+}
+
+async function serializeHomeSlides(rows) {
+  const map = await categorySlugMap(rows);
+  return rows.map((s) => serializeHomeSlide(s, map));
+}
+
+const firstImage = (p) => {
+  const urls = parseJson(p.imageUrls, []);
+  return Array.isArray(urls) && typeof urls[0] === 'string' && urls[0] ? urls[0] : null;
+};
+
+/**
+ * Auto slides, derived from real products only (no fake product, price
+ * or discount): the biggest live deal and the newest arrival. Prices
+ * are deliberately not rendered — stored priceCents must not be printed
+ * as whole FCFA (see lib/currency.js); the real discount % is safe.
+ * Empty catalogue -> [] and the shopper's own defaults take over.
+ */
+async function autoSlides(now) {
+  const [dealRows, newRows] = await Promise.all([
+    prisma.product.findMany({
+      where: {
+        status: 'LIVE',
+        showOnDeals: true,
+        compareAtPriceCents: { not: null },
+        ...dealWindowWhere(now),
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    }),
+    prisma.product.findMany({
+      where: { status: 'LIVE', showOnNewArrivals: true },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+    }),
+  ]);
+  const deal = dealRows
+    .filter((p) => p.compareAtPriceCents > p.priceCents)
+    .sort((a, b) => discountPct(b) - discountPct(a) || b.createdAt - a.createdAt)[0] || null;
+  const fresh = newRows.find((p) => !deal || p.id !== deal.id) || null;
+
+  const slides = [];
+  if (deal) {
+    slides.push(serializeHomeSlide({
+      id: `auto-deal-${deal.id}`,
+      type: 'deal',
+      imageUrl: firstImage(deal),
+      titleFr: deal.name,
+      titleEn: deal.name,
+      bodyFr: `Offre en cours · -${discountPct(deal)}%`,
+      bodyEn: `Deal on now · -${discountPct(deal)}%`,
+      ctaFr: "Voir l'offre",
+      ctaEn: 'Shop the deal',
+      linkType: 'product',
+      linkId: deal.id,
+      durationSec: 4,
+      sortOrder: slides.length,
+      startsAt: deal.dealStartsAt || null,
+      endsAt: deal.dealEndsAt || null,
+      isActive: true,
+    }));
+  }
+  if (fresh) {
+    slides.push(serializeHomeSlide({
+      id: `auto-new-${fresh.id}`,
+      type: 'new_arrivals',
+      imageUrl: firstImage(fresh),
+      titleFr: fresh.name,
+      titleEn: fresh.name,
+      bodyFr: `Nouveauté · ${fresh.category}`,
+      bodyEn: `New arrival · ${fresh.category}`,
+      ctaFr: 'Découvrir',
+      ctaEn: 'Discover',
+      linkType: 'product',
+      linkId: fresh.id,
+      durationSec: 4,
+      sortOrder: slides.length,
+      startsAt: null,
+      endsAt: null,
+      isActive: true,
+    }));
+  }
+  return slides;
+}
+
+/** Visible slides: active + in-window admin slides, else auto slides. */
+async function resolveSlides(now = new Date()) {
+  const rows = await prisma.homeSlide.findMany({
+    where: {
+      isActive: true,
+      AND: [
+        { OR: [{ startsAt: null }, { startsAt: { lte: now } }] },
+        { OR: [{ endsAt: null }, { endsAt: { gte: now } }] },
+      ],
+    },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+  });
+  if (rows.length) return serializeHomeSlides(rows);
+  return autoSlides(now);
 }
 
 const maxItemsOf = (section, fallback = 12) => {
@@ -254,7 +420,7 @@ async function buildHome(now = new Date()) {
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
   });
   const sections = (rows.length ? rows : DEFAULT_SECTIONS).filter((s) => s.enabled);
-  const [categories, deal] = await Promise.all([loadCategories(), activeDeal(now)]);
+  const [categories, deal, slides] = await Promise.all([loadCategories(), activeDeal(now), resolveSlides(now)]);
 
   const out = [];
   for (const section of sections) {
@@ -284,7 +450,7 @@ async function buildHome(now = new Date()) {
     }
     out.push(base);
   }
-  return { sections: out, categories, generatedAt: now.toISOString() };
+  return { sections: out, categories, slides, generatedAt: now.toISOString() };
 }
 
 module.exports = {
@@ -293,5 +459,9 @@ module.exports = {
   serializeHomeSection,
   serializeDeal,
   serializeHomeCategory,
+  serializeHomeSlide,
+  serializeHomeSlides,
+  resolveSlideTo,
+  resolveSlides,
   buildHome,
 };

@@ -6,6 +6,10 @@
 //     categories, generatedAt }
 //   type: hero | category_rail | deals | best_sellers | new_arrivals |
 //         trusted_stores | trust
+//   The payload may also carry top-level `slides[]` (marketing home
+//   slides, see lib/homeSlides); they are attached to the hero section
+//   here — inserting one after the category rail when the admin config
+//   has no hero — so the carousel always receives them.
 //
 // Until that endpoint is deployed (Prisma `db push` pending) the home
 // page must never break: when /api/home fails or returns an empty
@@ -179,6 +183,22 @@ function normalizeSection(section, index) {
   };
 }
 
+function attachSlides(sections, slides) {
+  if (!slides.length) return sections;
+  if (sections.some((s) => s.type === 'hero')) {
+    return sections.map((s) => (s.type === 'hero' ? { ...s, slides } : s));
+  }
+  const hero = {
+    id: 'api-slides-hero', type: 'hero', enabled: true, titleFr: null,
+    titleEn: null, config: {}, endsAt: null, products: [], categories: [],
+    stores: [], slides, sortOrder: 0,
+  };
+  const railIndex = sections.findIndex((s) => s.type === 'category_rail');
+  const next = [...sections];
+  next.splice(railIndex >= 0 ? railIndex + 1 : 0, 0, hero);
+  return next;
+}
+
 /**
  * Merge an /api/home payload with the client-side fallback.
  * - No payload / no usable enabled sections → full fallback.
@@ -192,6 +212,9 @@ function normalizeSection(section, index) {
  *   (deliberate curation) and are hidden by the renderer.
  */
 export function normalizeHomeSections(payload, fallbackData = {}) {
+  const payloadSlides = Array.isArray(payload?.slides)
+    ? payload.slides.filter((s) => s && typeof s === 'object')
+    : [];
   const fallbackSections = deriveHomeSections(fallbackData);
   const fallbackByType = new Map(fallbackSections.map((s) => [s.type, s]));
   const fallbackCategories = fallbackByType.get('category_rail')?.categories || [];
@@ -202,7 +225,8 @@ export function normalizeHomeSections(payload, fallbackData = {}) {
 
   if (apiSections.length === 0) {
     return {
-      sections: fallbackSections,
+      sections: attachSlides(fallbackSections, payloadSlides),
+      slides: payloadSlides,
       categories: Array.isArray(payload?.categories) && payload.categories.length
         ? sortCategories(payload.categories)
         : fallbackCategories,
@@ -228,7 +252,7 @@ export function normalizeHomeSections(payload, fallbackData = {}) {
         return { ...section, stores: fallback.stores };
       }
       if (section.type === 'hero' && section.products.length === 0
-        && !section.config?.slides?.length) {
+        && !payloadSlides.length && !section.config?.slides?.length) {
         return { ...section, products: fallback.products };
       }
       if (isProductSection(section) && section.products.length === 0
@@ -240,7 +264,8 @@ export function normalizeHomeSections(payload, fallbackData = {}) {
     .sort((a, b) => a.sortOrder - b.sortOrder);
 
   return {
-    sections,
+    sections: attachSlides(sections, payloadSlides),
+    slides: payloadSlides,
     categories: Array.isArray(payload?.categories) && payload.categories.length
       ? sortCategories(payload.categories)
       : fallbackCategories,

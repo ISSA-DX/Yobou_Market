@@ -535,6 +535,49 @@ const reorderIds = z.object({
   ids: z.array(z.string().min(1).max(80)).min(1).max(200),
 }).refine((d) => new Set(d.ids).size === d.ids.length, { message: 'ids must be unique', path: ['ids'] });
 
+// Home marketing slides (lib/home.js, routes/home.js). FR+EN titles are
+// required; body/cta are optional per language. durationSec is clamped
+// to 2..15s rather than rejected, so an admin slider can never produce
+// an unusable carousel timing. linkId is a category/product/shop id, a
+// category slug, or (linkType=page) an in-app path — resolution to the
+// shopper `to` path happens server-side in lib/home.js.
+const HOME_SLIDE_TYPES = ['lifestyle', 'deal', 'new_arrivals', 'local_shops', 'category_spotlight', 'trust_cod', 'seller_recruitment', 'seasonal'];
+const HOME_SLIDE_LINK_TYPES = ['category', 'product', 'deal', 'shop', 'page'];
+const slideDuration = z.number().finite().transform((v) => Math.min(15, Math.max(2, Math.round(v))));
+const slideText = (max) => z.string().trim().max(max).nullable().optional();
+const homeSlideFields = {
+  type: z.enum(HOME_SLIDE_TYPES),
+  imageUrl: imageRef.nullable().optional(),
+  titleFr: z.string().trim().min(1).max(120),
+  titleEn: z.string().trim().min(1).max(120),
+  bodyFr: slideText(240),
+  bodyEn: slideText(240),
+  ctaFr: slideText(40),
+  ctaEn: slideText(40),
+  linkType: z.enum(HOME_SLIDE_LINK_TYPES).nullable().optional(),
+  linkId: slideText(300),
+  sortOrder: z.number().int().min(0).max(10000).optional(),
+  isActive: z.boolean().optional(),
+  startsAt: optionalDate,
+  endsAt: optionalDate,
+  durationSec: slideDuration.optional(),
+};
+const homeSlideCreate = z.object({
+  ...homeSlideFields,
+  type: homeSlideFields.type.default('lifestyle'),
+  isActive: z.boolean().default(true),
+  durationSec: slideDuration.default(4),
+}).refine(
+  (d) => !d.startsAt || !d.endsAt || new Date(d.endsAt) >= new Date(d.startsAt),
+  { message: 'endsAt must not be before startsAt', path: ['endsAt'] }
+);
+const homeSlideUpdate = z.object(homeSlideFields).partial()
+  .refine((d) => Object.keys(d).length > 0, { message: 'no fields to update' })
+  .refine(
+    (d) => !d.startsAt || !d.endsAt || new Date(d.endsAt) >= new Date(d.startsAt),
+    { message: 'endsAt must not be before startsAt', path: ['endsAt'] }
+  );
+
 // Admin category patch via /api/admin/categories/:id (home rail fields).
 const adminCategoryUpdate = z.object({
   imageUrl: imageRef.nullable().optional(),
@@ -582,6 +625,10 @@ module.exports = {
   dealCreate,
   dealUpdate,
   reorderIds,
+  HOME_SLIDE_TYPES,
+  HOME_SLIDE_LINK_TYPES,
+  homeSlideCreate,
+  homeSlideUpdate,
   adminCategoryUpdate,
   MOBILE_MONEY_PROVIDERS,
   mobileMoney,
