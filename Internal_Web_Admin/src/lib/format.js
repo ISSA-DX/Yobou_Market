@@ -1,12 +1,14 @@
 import { getLanguage } from '../i18n/core';
 // Currency formatting helpers driven by the user's saved preference.
 
+export const DEFAULT_CURRENCY = 'XOF';
+
 export const CURRENCIES = [
+  { code: 'XOF', name: 'West African CFA Franc', locale: 'fr-FR' },
   { code: 'USD', name: 'US Dollar', locale: 'en-US' },
   { code: 'EUR', name: 'Euro', locale: 'de-DE' },
   { code: 'GBP', name: 'British Pound', locale: 'en-GB' },
   { code: 'CAD', name: 'Canadian Dollar', locale: 'en-CA' },
-  { code: 'XOF', name: 'West African CFA Franc', locale: 'fr-FR' },
   { code: 'CNY', name: 'Chinese Yuan', locale: 'zh-CN' },
 ];
 
@@ -19,13 +21,13 @@ export function isZeroDecimalCurrency(currency) {
 function getLocale(currency, language) {
   const found = CURRENCIES.find((c) => c.code === currency);
   if (language) {
-    const region = (found?.locale || 'en-US').split('-')[1] || 'US';
+    const region = (found?.locale || 'fr-FR').split('-')[1] || 'FR';
     return `${language}-${region}`;
   }
-  return found?.locale || 'en-US';
+  return found?.locale || 'fr-FR';
 }
 
-export function formatPrice(cents, currency = 'USD', language) {
+export function formatPrice(cents, currency = DEFAULT_CURRENCY, language) {
   if (!language) language = getLanguage();
   const useMinor = isZeroDecimalCurrency(currency);
   const value = useMinor ? (cents || 0) : (cents || 0) / 100;
@@ -33,11 +35,11 @@ export function formatPrice(cents, currency = 'USD', language) {
   try {
     return new Intl.NumberFormat(locale, {
       style: 'currency',
-      currency: currency || 'USD',
+      currency: currency || DEFAULT_CURRENCY,
       minimumFractionDigits: useMinor ? 0 : 2,
     }).format(value);
   } catch {
-    return `$${value.toFixed(useMinor ? 0 : 2)}`;
+    return `${currency || DEFAULT_CURRENCY} ${value.toFixed(useMinor ? 0 : 2)}`;
   }
 }
 

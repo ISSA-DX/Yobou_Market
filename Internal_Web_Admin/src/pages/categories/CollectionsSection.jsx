@@ -10,10 +10,11 @@ import { useApi } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
 import { shopperHomeUrl } from '../../lib/config';
 import { t as translate } from '../../i18n/core';
+import { formatPrice } from '../../lib/format';
 
 // Never surface the server's English message/code in the French UI.
 const errMsg = (e, f) => translate(f || 'Something went wrong.');
-const money = (c) => `$${((c || 0) / 100).toFixed(2)}`;
+const money = (c) => formatPrice(c || 0, 'XOF');
 
 export default function CollectionsSection({ category }) {
   const { data, refetch } = useApi(`/api/admin/collections?category=${encodeURIComponent(category.name)}`);

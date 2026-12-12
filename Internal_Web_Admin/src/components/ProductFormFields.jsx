@@ -27,14 +27,13 @@ import { shrinkPhoto } from '../lib/photo';
 import { t as translate } from '../i18n/core';
 
 
-// Money field with local text state. Binding the input straight to
-// (cents/100).toFixed(2) reformatted on every keystroke: the cursor
-// jumped, the field could not be cleared, and a French decimal comma
-// (12,50) was rejected. Text is kept locally while typing, parsed
-// (comma or dot) into cents, and re-synced from props only when the
-// value changes elsewhere (draft restore, edit load).
+// Money field with local text state. Amounts are WHOLE FCFA (XOF has
+// no cents): the stored integer IS the FCFA amount, no /100 or x100
+// and no currency conversion. Text is kept locally while typing so
+// the cursor does not jump and the field can be cleared; re-synced
+// from props only when the value changes elsewhere.
 function MoneyInput({ id, cents, onCents, emptyMeansNull = false, ...rest }) {
-  const format = (c) => (c == null ? '' : (c / 100).toFixed(2));
+  const format = (c) => (c == null || c === 0 ? '' : String(Math.round(c)));
   const [text, setText] = useState(() => format(cents));
   const focusedRef = useRef(false);
   useEffect(() => {
@@ -44,7 +43,7 @@ function MoneyInput({ id, cents, onCents, emptyMeansNull = false, ...rest }) {
     <input
       id={id}
       type="text"
-      inputMode="decimal"
+      inputMode="numeric"
       autoComplete="off"
       value={text}
       onFocus={() => { focusedRef.current = true; }}
@@ -54,8 +53,8 @@ function MoneyInput({ id, cents, onCents, emptyMeansNull = false, ...rest }) {
         setText(raw);
         const trimmed = raw.trim();
         if (!trimmed) { onCents(emptyMeansNull ? null : 0); return; }
-        const n = Number(trimmed.replace(',', '.'));
-        if (Number.isFinite(n)) onCents(Math.round(Math.max(0, n) * 100));
+        const n = Number(trimmed.replace(/[\s\u202f]/g, ''));
+        if (Number.isFinite(n)) onCents(Math.round(Math.max(0, n)));
       }}
       {...rest}
     />
@@ -231,13 +230,13 @@ export default function ProductFormFields({ form, update, errors = {} }) {
           <p className="text-label-md text-on-surface-variant">{translate("What shoppers pay at checkout.")}</p>
         </div>
         <div>
-          <label htmlFor="pf-price" className="text-label-md text-on-surface-variant"> {translate("Price (USD)")} <span aria-hidden="true" className="text-error">*</span>
+          <label htmlFor="pf-price" className="text-label-md text-on-surface-variant"> {translate("Price (FCFA)")} <span aria-hidden="true" className="text-error">*</span>
           </label>
           <div className="mt-1 relative">
-            <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">$</span>
+            <span aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">FCFA</span>
             <MoneyInput
               id="pf-price"
-              className="input pl-7"
+              className="input pr-16"
               cents={form.priceCents}
               onCents={(cents) => update('priceCents', cents)}
               aria-required="true"
@@ -249,7 +248,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
           {errors.priceCents ? (
             <div id="pf-price-err" role="alert" className="text-error text-sm mt-1">{errors.priceCents}</div>
           ) : (
-            <div id="pf-price-help" className="text-label-sm text-on-surface-variant mt-1"> {translate("Stored in cents to avoid floating-point rounding on totals.")} </div>
+            <div id="pf-price-help" className="text-label-sm text-on-surface-variant mt-1"> {translate("Whole FCFA amount — no cents, no conversion.")} </div>
           )}
         </div>
 
@@ -261,12 +260,12 @@ export default function ProductFormFields({ form, update, errors = {} }) {
           <label htmlFor="pf-compare-at" className="text-label-md text-on-surface-variant"> {translate("Compare-at price")} <span className="text-on-surface-variant/70 text-label-sm">{translate("(optional)")}</span>
           </label>
           <div className="mt-1 relative">
-            <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">$</span>
+            <span aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">FCFA</span>
             {/* Empty = "no deal" (null), so the storefront deal check
                 (compareAt > price) correctly excludes the product. */}
             <MoneyInput
               id="pf-compare-at"
-              className="input pl-7"
+              className="input pr-16"
               cents={form.compareAtPriceCents}
               emptyMeansNull
               onCents={(cents) => update('compareAtPriceCents', cents)}

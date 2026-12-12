@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
 import { t as translate } from '../../i18n/core';
+import { formatPrice } from '../../lib/format';
 
 const STATUSES = ['PLACED', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'];
 const PAYMENT_METHODS = ['CARD', 'PAYPAL', 'COD'];
@@ -150,7 +151,7 @@ export default function Orders() {
                 <td className="px-4 py-3 font-semibold">#{String(o.id || '').slice(-6).toUpperCase()}</td>
                 <td className="px-4 py-3">{o.user?.name || '—'}</td>
                 <td className="px-4 py-3">{(o.items || []).length}</td>
-                <td className="px-4 py-3 font-semibold">${((o.totalCents || 0)/100).toFixed(2)}</td>
+                <td className="px-4 py-3 font-semibold">{formatPrice(o.totalCents || 0, 'XOF')}</td>
                 <td className="px-4 py-3 text-on-surface-variant">{paymentMethodLabel(o.paymentMethod)}</td>
                 <td className="px-4 py-3"><StatusBadge status={o.status} /></td>
                 <td className="px-4 py-3 text-on-surface-variant text-label-sm">

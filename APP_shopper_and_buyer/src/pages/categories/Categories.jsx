@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/Icon';
+import CameraSearchButton from '../../components/CameraSearchButton';
 import { useApi } from '../../useApi.jsx';
 import { useProductLiveSync } from '../../lib/useProductLiveSync';
 import { themeFor, categoryPath } from '../../lib/categoryTheme';
@@ -69,7 +70,7 @@ export default function Categories() {
         <div className="relative mt-3 lg:max-w-xl">
           <Icon name="search" className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
           <input
-            className="input rounded-full pl-11 pr-12 h-12 w-full bg-white border-transparent shadow-none text-on-surface"
+            className="input rounded-full pl-11 pr-24 h-12 w-full bg-white border-transparent shadow-none text-on-surface"
             placeholder={translate('Search categories and departments')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -77,6 +78,7 @@ export default function Categories() {
             type="search"
             enterKeyHint="search"
           />
+          <CameraSearchButton className={`absolute ${query ? 'right-12' : 'right-1'} top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] !min-h-[44px] rounded-full text-[#091F52] hover:bg-[#091F52]/10 flex items-center justify-center`} />
           {query && (
             <button
               type="button"

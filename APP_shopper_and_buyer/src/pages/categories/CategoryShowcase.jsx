@@ -13,7 +13,7 @@ import CountdownTimer from '../../components/CountdownTimer';
 import ProductRow from '../home/ProductRow';
 import Rail, { RAIL_ITEM } from '../../components/Rail';
 import { productImage } from '../../lib/productImage';
-import { formatPrice } from '../../lib/format';
+import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
 import { useStore } from '../../store';
 import { categoryPath } from '../../lib/categoryTheme';
 import { categoryLabel, contentLabel } from '../../lib/categoryName';
@@ -40,7 +40,7 @@ export const dealPercent = (p) => Math.round(((p.compareAtPriceCents - p.priceCe
 // ---------------------------------------------------------------------------
 
 export function Spotlight({ products, theme, title = 'Top deals' }) {
-  const currency = useStore((s) => s.user?.currency || 'USD');
+  const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
   const ref = useRef(null);
   const paused = useRef(false);
   const [index, setIndex] = useState(0);

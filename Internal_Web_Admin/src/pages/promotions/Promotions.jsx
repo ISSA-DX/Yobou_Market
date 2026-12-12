@@ -7,8 +7,9 @@ import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { t as translate, getLocale } from '../../i18n/core';
+import { formatPrice } from '../../lib/format';
 
-const money = (c) => `$${((c || 0) / 100).toFixed(2)}`;
+const money = (c) => formatPrice(c || 0, 'XOF');
 
 function status(c) {
   const now = Date.now();

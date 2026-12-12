@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Icon from './Icon';
 import { useStore } from '../store';
 import { productImage } from '../lib/productImage';
-import { formatPrice } from '../lib/format';
+import { formatPrice, DEFAULT_CURRENCY } from '../lib/format';
 import { replayAnimation } from '../lib/motion';
 import { t as translate } from '../i18n/core';
 
@@ -19,7 +19,7 @@ const LOW_STOCK = 5;
 export default function ProductCard({ product, onAdd, layout = 'grid' }) {
   const wishlist = useStore((s) => s.wishlist);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
-  const currency = useStore((s) => s.user?.currency || 'USD');
+  const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
   const saved = wishlist.includes(product.id);
   const dataSaver = useStore((s) => s.dataSaver);
   const cover = productImage(product);

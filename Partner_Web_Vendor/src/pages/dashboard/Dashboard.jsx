@@ -28,7 +28,7 @@ export default function Dashboard() {
   }
 
   const max = Math.max(1, ...series.map((s) => Number(s?.cents) || 0));
-  const currency = user?.currency || 'USD';
+  const currency = user?.currency || 'XOF';
 
   return (
     <div className="space-y-6">

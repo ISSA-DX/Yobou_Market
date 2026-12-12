@@ -31,7 +31,7 @@ const METHODS = ['Bank transfer', 'Orange Money', 'Wave', 'MTN Mobile Money', 'M
 
 export default function Payouts() {
   const user = useStore((s) => s.user);
-  const currency = user?.currency || 'USD';
+  const currency = user?.currency || 'XOF';
   const fmt = (c) => formatPrice(c, currency);
   const { data, error, loading, refetch } = useApi('/api/vendor/finance');
   const [open, setOpen] = useState(false);

@@ -35,7 +35,7 @@ function mapsUrl(a) {
 export default function Courier() {
   const user = useStore((s) => s.user);
   const navigate = useNavigate();
-  const currency = user?.currency || 'USD';
+  const currency = user?.currency || 'XOF';
   const [scope, setScope] = useState('active');
   const path = useMemo(() => `/api/driver/deliveries?scope=${scope}`, [scope]);
   const { data, error, loading, refetch } = useApi(path);

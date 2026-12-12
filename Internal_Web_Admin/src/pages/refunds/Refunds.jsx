@@ -5,6 +5,7 @@ import { api } from '../../api';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { t as translate, getLocale } from '../../i18n/core';
+import { formatPrice } from '../../lib/format';
 
 export default function Refunds() {
   const [filter, setFilter] = useState('PENDING');
@@ -109,7 +110,7 @@ export default function Refunds() {
                     #{String(r.orderId || '').slice(-6).toUpperCase()}
                   </Link>
                   {' · '}
-                  ${((r.amountCents || 0) / 100).toFixed(2)} · {new Date(r.createdAt).toLocaleString(getLocale())}
+                  {formatPrice(r.amountCents || 0, 'XOF')} · {new Date(r.createdAt).toLocaleString(getLocale())}
                 </div>
               </div>
               <StatusBadge status={r.status} />

@@ -1405,6 +1405,9 @@
     "max": "max",
     "now": "maintenant",
     "pinned": "épinglés",
-    "products": "produits"
+    "products": "produits",
+    "Price (FCFA)": "Prix (FCFA)",
+    "Whole FCFA amount — no cents, no conversion.": "Montant en FCFA entiers — pas de centimes, pas de conversion.",
+    "update that product; rows without one create a new product (name, category and priceCents required). Prices are whole FCFA; separate image URLs with": "met à jour ce produit ; les lignes sans identifiant créent un nouveau produit (nom, catégorie et priceCents requis). Les prix sont en FCFA entiers ; séparez les URL d'images par"
   }
 }

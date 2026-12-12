@@ -15,7 +15,7 @@ const RANGES = [
 
 export default function Analytics() {
   const user = useStore((s) => s.user);
-  const currency = user?.currency || 'USD';
+  const currency = user?.currency || 'XOF';
   const [days, setDays] = useState(30);
   const apiPath = useMemo(
     () => `/api/vendor/analytics?days=${days}`,

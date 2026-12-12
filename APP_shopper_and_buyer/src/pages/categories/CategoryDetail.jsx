@@ -24,6 +24,8 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import { useStore } from '../../store';
 import Icon from '../../components/Icon';
+import CameraSearchButton from '../../components/CameraSearchButton';
+import { DEFAULT_CURRENCY } from '../../lib/format';
 import ProductCard, { ProductCardSkeleton } from '../../components/ProductCard';
 import ProductRow from '../home/ProductRow';
 import { useCatalogStream } from '../../lib/useSse';
@@ -328,7 +330,7 @@ function DepartmentBar({ category, subs, activeSub, theme }) {
 }
 
 function ProductsSection({ category, activeSub, related, scope }) {
-  const currency = useStore((s) => s.user?.currency || 'USD');
+  const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
   const [products, setProducts] = useState([]);
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -421,13 +423,14 @@ function ProductsSection({ category, activeSub, related, scope }) {
           <div className="relative">
             <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
             <input
-              className="input pl-10 pr-12 w-full h-12"
+              className="input pl-10 pr-24 w-full h-12"
               placeholder={translate('Search in {name}', { name: categoryLabel(scopeName) })}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               aria-label={translate('Search in {name}', { name: categoryLabel(scopeName) })}
               type="search"
             />
+            <CameraSearchButton className={`absolute ${input ? 'right-12' : 'right-1'} top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] !min-h-[44px] rounded-full text-[#091F52] hover:bg-[#091F52]/10 flex items-center justify-center`} />
             {input && (
               <button type="button" onClick={() => setInput('')} className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant" aria-label={translate("Clear search")}>
                 <Icon name="close" className="text-[18px]" />

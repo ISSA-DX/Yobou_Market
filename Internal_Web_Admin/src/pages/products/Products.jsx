@@ -12,6 +12,7 @@ import { shopperHomeUrl } from '../../lib/config';
 import { parseCsv } from '../../lib/csv';
 import { SURFACES, pinsFromProduct, pinLabel } from '../../lib/placement';
 import { t as translate } from '../../i18n/core';
+import { formatPrice } from '../../lib/format';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '';
 const EMPTY_FILTERS = { q: '', status: '', vendor: '', stock: '' };
@@ -345,9 +346,9 @@ export default function Products() {
                   <PlacementBadges product={p} />
                 </td>
                 <td className="px-4 py-3">
-                  <div className="font-semibold">${((p.priceCents || 0) / 100).toFixed(2)}</div>
+                  <div className="font-semibold">{formatPrice(p.priceCents || 0, 'XOF')}</div>
                   {p.compareAtPriceCents != null && (
-                    <div className="text-label-md text-on-surface-variant line-through">${(p.compareAtPriceCents / 100).toFixed(2)}</div>
+                    <div className="text-label-md text-on-surface-variant line-through">{formatPrice(p.compareAtPriceCents , 'XOF')}</div>
                   )}
                 </td>
                 <td className={`px-4 py-3 ${p.stock === 0 ? 'text-error font-semibold' : p.stock <= 5 ? 'text-secondary font-semibold' : ''}`}>{p.stock}</td>
@@ -414,7 +415,7 @@ export default function Products() {
                 ))}
               </ul>
             )}
-            <p className="text-label-md text-on-surface-variant"> {translate("Tip: export first to get the exact columns. Rows with an")} <code>{translate("id")}</code> {translate("update that product; rows without one create a new product (name, category and priceCents required). Prices are in cents; separate image URLs with")} <code>|</code>.
+            <p className="text-label-md text-on-surface-variant"> {translate("Tip: export first to get the exact columns. Rows with an")} <code>{translate("id")}</code> {translate("update that product; rows without one create a new product (name, category and priceCents required). Prices are whole FCFA; separate image URLs with")} <code>|</code>.
             </p>
           </div>
         )}

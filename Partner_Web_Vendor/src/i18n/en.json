@@ -911,6 +911,8 @@
     "From": "From",
     "To": "To",
     "The admin team reviews changes within 1–2 business days. We'll send you a notification once it's approved.": "The admin team reviews changes within 1–2 business days. We'll send you a notification once it's approved.",
-    "Phone number": "Phone number"
+    "Phone number": "Phone number",
+    "Price (FCFA)": "Price (FCFA)",
+    "Whole FCFA amount — no cents, no conversion.": "Whole FCFA amount — no cents, no conversion."
   }
 }

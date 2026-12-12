@@ -7,6 +7,7 @@ import { pinsFromProduct, pinLabel } from '../../lib/placement';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
 import { t as translate, getLocale } from '../../i18n/core';
+import { formatPrice } from '../../lib/format';
 
 const ACTION_ICON = {
   CREATE: 'add_box',
@@ -187,7 +188,7 @@ function ChangeDiff({ change }) {
     fields.push({ label: translate("Description"), value: change.proposedDescription });
   }
   if (change.proposedPriceCents !== null) {
-    fields.push({ label: translate("Price"), value: `$${(change.proposedPriceCents / 100).toFixed(2)}` });
+    fields.push({ label: translate("Price"), value: formatPrice(change.proposedPriceCents, 'XOF') });
   }
   if (change.proposedCategory !== null) fields.push({ label: translate("Category"), value: change.proposedCategory });
   if (change.proposedSubcategory != null) fields.push({ label: translate("Subcategory"), value: change.proposedSubcategory || translate('— (cleared)') });

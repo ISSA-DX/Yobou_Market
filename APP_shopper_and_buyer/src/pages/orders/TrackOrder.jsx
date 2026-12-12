@@ -6,7 +6,7 @@ import OrderTimeline from '../../components/OrderTimeline';
 import LiveTracking from '../../components/LiveTracking';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
-import { formatPrice, userLocale } from '../../lib/format';
+import { formatPrice, userLocale, DEFAULT_CURRENCY } from '../../lib/format';
 import { useStore } from '../../store';
 import { useNotificationStream } from '../../lib/useSse';
 import { trackingUrl } from '../../lib/carrierTracking';
@@ -16,7 +16,7 @@ const REFUND_WINDOW_DAYS = 15;
 
 export default function TrackOrder() {
   const { id } = useParams();
-  const currency = useStore((s) => s.user?.currency || 'USD');
+  const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
   const language = useStore((s) => s.language);
   const { data, error, loading, refetch } = useApi(`/api/orders/${id}`);
   const order = data?.order;

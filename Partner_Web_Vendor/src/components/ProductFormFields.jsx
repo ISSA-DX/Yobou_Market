@@ -178,18 +178,19 @@ export default function ProductFormFields({ form, update, errors = {} }) {
           <p className="text-label-md text-on-surface-variant">{translate("What shoppers pay at checkout.")}</p>
         </div>
         <div>
-          <label htmlFor="pf-price" className="text-label-md text-on-surface-variant"> {translate("Price (USD)")} <span aria-hidden="true" className="text-error">*</span>
+          <label htmlFor="pf-price" className="text-label-md text-on-surface-variant"> {translate("Price (FCFA)")} <span aria-hidden="true" className="text-error">*</span>
           </label>
           <div className="mt-1 relative">
-            <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">$</span>
+            <span aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">FCFA</span>
             <input
               id="pf-price"
               type="number"
               min="0"
-              step="0.01"
-              className="input pl-7"
-              value={(form.priceCents / 100).toFixed(2)}
-              onChange={(e) => update('priceCents', Math.round(Math.max(0, Number(e.target.value) || 0) * 100))}
+              step="1"
+              inputMode="numeric"
+              className="input pr-16"
+              value={form.priceCents || ''}
+              onChange={(e) => update('priceCents', Math.round(Math.max(0, Number(e.target.value) || 0)))}
               aria-required="true"
               aria-invalid={Boolean(errors.priceCents) || undefined}
               aria-describedby={errors.priceCents ? 'pf-price-err' : 'pf-price-help'}
@@ -199,7 +200,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
           {errors.priceCents ? (
             <div id="pf-price-err" role="alert" className="text-error text-sm mt-1">{translate(errors.priceCents)}</div>
           ) : (
-            <div id="pf-price-help" className="text-label-sm text-on-surface-variant mt-1"> {translate("Stored in cents to avoid floating-point rounding on totals.")} </div>
+            <div id="pf-price-help" className="text-label-sm text-on-surface-variant mt-1"> {translate("Whole FCFA amount — no cents, no conversion.")} </div>
           )}
         </div>
 
@@ -210,25 +211,24 @@ export default function ProductFormFields({ form, update, errors = {} }) {
           <label htmlFor="pf-compare-at" className="text-label-md text-on-surface-variant"> {translate("Compare-at price")} <span className="text-on-surface-variant/70 text-label-sm">{translate("(optional)")}</span>
           </label>
           <div className="mt-1 relative">
-            <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">$</span>
+            <span aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">FCFA</span>
             <input
               id="pf-compare-at"
               type="number"
               min="0"
-              step="0.01"
+              step="1"
+              inputMode="numeric"
               // Empty string → "no deal" (null). Storing null rather than
               // 0 means the storefront's deal-filter check (`compareAt >
               // price`) correctly excludes the product and we don't
               // render a misleading "$0.00 was $X.XX" badge.
-              value={form.compareAtPriceCents == null
-                ? ''
-                : (form.compareAtPriceCents / 100).toFixed(2)}
+              value={form.compareAtPriceCents == null ? '' : form.compareAtPriceCents}
               onChange={(e) => {
                 const raw = e.target.value;
                 if (raw === '') {
                   update('compareAtPriceCents', null);
                 } else {
-                  const cents = Math.round(Math.max(0, Number(raw) || 0) * 100);
+                  const cents = Math.round(Math.max(0, Number(raw) || 0)); // whole FCFA
                   update('compareAtPriceCents', cents);
                 }
               }}

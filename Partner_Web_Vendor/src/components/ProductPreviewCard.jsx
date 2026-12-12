@@ -11,6 +11,7 @@ import { useStore } from '../store';
 import { t as translate } from '../i18n/core';
 import { categoryLabel } from '../lib/categoryName';
 import { statusLabel } from './StatusBadge';
+import { formatPrice } from '../lib/format';
 
 const FALLBACK = `${import.meta.env.BASE_URL || '/'}seed-images/placeholder.svg`;
 
@@ -23,7 +24,7 @@ export default function ProductPreviewCard({ form }) {
     category: form.category,
   };
   const img = productImage(fake);
-  const price = form.priceCents > 0 ? `$${(form.priceCents / 100).toFixed(2)}` : '—';
+  const price = form.priceCents > 0 ? formatPrice(form.priceCents, 'XOF') : '—';
   const compareAt = (typeof form.compareAtPriceCents === 'number' && form.compareAtPriceCents > (form.priceCents || 0))
     ? form.compareAtPriceCents
     : null;
@@ -53,7 +54,7 @@ export default function ProductPreviewCard({ form }) {
             <span>{price}</span>
             {compareAt && (
               <span className="text-xs line-through text-on-surface-variant">
-                ${((compareAt) / 100).toFixed(2)}
+                {formatPrice(compareAt, 'XOF')}
               </span>
             )}
           </div>

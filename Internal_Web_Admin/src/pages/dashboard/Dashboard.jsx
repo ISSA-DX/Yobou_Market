@@ -5,6 +5,7 @@ import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { t as translate, getLocale } from '../../i18n/core';
 import { statusLabel } from '../../components/StatusBadge';
+import { formatPrice } from '../../lib/format';
 
 export default function Dashboard() {
   const kpiApi = useApi('/api/admin/kpis');
@@ -36,7 +37,7 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <KPICard label={translate("Total revenue")} value={`$${(kpis.totalRevenueCents/100).toFixed(2)}`} icon="payments" />
+        <KPICard label={translate("Total revenue")} value={formatPrice(kpis.totalRevenueCents, 'XOF')} icon="payments" />
         <KPICard label={translate("Orders")} value={kpis.totalOrders} icon="receipt_long" />
         <KPICard label={translate("Vendors")} value={kpis.totalVendors} icon="storefront" tone="tertiary" />
         <KPICard label={translate("Vendors pending")} value={kpis.pendingVendors} icon="hourglass_top" tone="secondary" />
@@ -71,7 +72,7 @@ export default function Dashboard() {
                   <div
                     className="w-full bg-gradient-to-t from-primary to-primary-container rounded-t-md transition-all"
                     style={{ height: `${Math.max(4, h)}%` }}
-                    title={translate('{amount} on {date}', { amount: `$${((d.cents || 0)/100).toFixed(2)}`, date: d.date })}
+                    title={translate('{amount} on {date}', { amount: formatPrice(d.cents || 0, 'XOF'), date: d.date })}
                   />
                 </div>
               );
@@ -117,7 +118,7 @@ export default function Dashboard() {
                     <div className="text-label-md text-on-surface-variant">{(o.items || []).length} {translate("items ·")} {new Date(o.createdAt).toLocaleString(getLocale())}</div>
                   </div>
                   <div className="chip">{statusLabel(o.status)}</div>
-                  <div className="font-bold w-20 text-right">${((o.totalCents || 0)/100).toFixed(2)}</div>
+                  <div className="font-bold w-20 text-right">{formatPrice(o.totalCents || 0, 'XOF')}</div>
                 </Link>
               </li>
             ))}

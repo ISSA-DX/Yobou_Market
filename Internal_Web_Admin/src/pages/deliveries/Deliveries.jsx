@@ -18,6 +18,7 @@ import TrackingMap, { ago } from '../../components/TrackingMap';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { useCourierStream } from '../../lib/useSse';
 import { t as translate, getLocale } from '../../i18n/core';
+import { formatPrice } from '../../lib/format';
 
 const TABS = [
   { key: 'map', label: 'Live map', icon: 'map' },
@@ -28,7 +29,7 @@ const TABS = [
 
 const DELIVERY_STATUSES = ['ASSIGNED', 'PICKED_UP', 'DELIVERED', 'FAILED'];
 
-const money = (c) => `$${((c || 0) / 100).toFixed(2)}`;
+const money = (c) => formatPrice(c || 0, 'XOF');
 const shortId = (id) => `#${String(id || '').slice(-6).toUpperCase()}`;
 const place = (o) => [o.snapshotLine1, o.snapshotCity].filter(Boolean).join(', ') || '—';
 
@@ -371,7 +372,7 @@ function Drivers({ api: driversApi }) {
   async function settle(d) {
     const typed = window.prompt(
       translate('{name} is holding {amount} in COD cash. Enter the amount you received to settle:', { name: d.name, amount: money(d.cashHeldCents) }),
-      (d.cashHeldCents / 100).toFixed(2),
+      d.cashHeldCents || 0, // whole FCFA
     );
     if (typed === null) return;
     // French admins type a decimal comma (12,50) — accept both.

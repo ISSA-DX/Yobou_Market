@@ -5,14 +5,14 @@ import { useStore } from '../../store';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
-import { formatPrice } from '../../lib/format';
+import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
 import { t as translate, getLocale } from '../../i18n/core';
 
 export default function CheckoutSuccess() {
   const { orderId } = useParams();
   const navigate = useNavigate();
   const refreshCart = useStore((s) => s.refreshCartCount);
-  const currency = useStore((s) => s.user?.currency || 'USD');
+  const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
   const { data, error, loading, refetch } = useApi(`/api/orders/${orderId}`);
   const { data: recData } = useApi('/api/products?limit=6');
   const order = data?.order;
