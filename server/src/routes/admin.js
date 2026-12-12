@@ -20,6 +20,7 @@ const { notifyMany, notifyProductChange, audit } = require('../lib/notifications
 const { issueResetLink } = require('../lib/passwordReset');
 
 const { FLAG_KEYS, normalizeExtraCategories, applyExtraCategories } = require('../lib/placement');
+const { resolveCategoryFks } = require('../lib/categoryFk');
 const router = express.Router();
 
 router.use(requireAuth, requireRole('ADMIN'));
@@ -152,8 +153,8 @@ router.post('/products/bulk', async (req, res, next) => {
         let update;
         if (data.action === 'setStatus') update = { status: data.value };
         else if (data.action === 'assignVendor') update = { vendorId: data.value };
-        else if (data.action === 'setCategory') update = { category: data.value, subcategory: null };
-        else if (data.action === 'setDepartment') update = { category: data.value.category, subcategory: data.value.subcategory || null };
+        else if (data.action === 'setCategory') update = { category: data.value, subcategory: null, ...(await resolveCategoryFks(tx, data.value, null)) };
+        else if (data.action === 'setDepartment') update = { category: data.value.category, subcategory: data.value.subcategory || null, ...(await resolveCategoryFks(tx, data.value.category, data.value.subcategory || null)) };
         else if (data.action === 'pin') {
           const { category, subcategory, on } = data.value;
           const pins = await tx.categoryExtra.findMany({ where: { productId: p.id } });
@@ -295,6 +296,7 @@ router.post('/products/import', async (req, res, next) => {
             result.errors.push({ line, message: 'compareAtPriceCents must be greater than priceCents' });
             continue;
           }
+          if (data.category !== undefined) Object.assign(data, await resolveCategoryFks(prisma, data.category, existing.subcategory));
           const updated = await prisma.product.update({ where: { id: r.id }, data });
           await notifyProductChange({ action: 'update', product: updated });
           result.updated += 1;
@@ -307,6 +309,7 @@ router.post('/products/import', async (req, res, next) => {
             result.errors.push({ line, message: 'compareAtPriceCents must be greater than priceCents' });
             continue;
           }
+          Object.assign(data, await resolveCategoryFks(prisma, data.category, null));
           const created = await prisma.product.create({ data: { description: '', ...data } });
           await notifyProductChange({ action: 'create', product: created });
           result.created += 1;

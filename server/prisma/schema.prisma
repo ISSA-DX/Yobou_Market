@@ -141,6 +141,10 @@ model Product {
   // "remove the deal" empty value without the DB caring.
   compareAtPriceCents Int?
   category    String
+  categoryId    String?
+  categoryRef   Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  subcategoryId String?
+  subcategoryRef Subcategory? @relation(fields: [subcategoryId], references: [id], onDelete: SetNull)
   // Optional subcategory name within `category` (e.g. Phones →
   // "Smartphones"). Free-text like `category`, matched against the
   // curated Subcategory rows of that category. Null = category only.
@@ -205,6 +209,13 @@ model Product {
   // not yet expose them via the public /api/products?category=
   // filter; see plan "Deferred work".
   extraCategories CategoryExtra[]
+
+  @@index([categoryId, subcategoryId, status, createdAt])
+  @@index([category, subcategory, status, createdAt])
+  @@index([vendorId, status, createdAt])
+  @@index([status, showOnHome, homePinOrder])
+  @@index([status, showOnDeals, dealEndsAt])
+  @@index([status, createdAt])
 }
 
 // Color/size variants with per-option stock. A product with at least one
@@ -231,7 +242,6 @@ model ProductVariant {
   orderItems OrderItem[]
 
   @@unique([productId, color, size]) // prevent duplicate variant rows for the same combo
-  @@index([productId])
 }
 
 // Curated catalogue of product categories. Replaces the free-form
@@ -261,6 +271,7 @@ model Category {
   faqs        String   @default("[]") // JSON [{q, a}]
   contentSeededAt DateTime?
   subcategories Subcategory[]
+  products Product[]
 }
 
 // Second level of the catalogue (Category → Subcategory). Products
@@ -282,6 +293,8 @@ model Subcategory {
   guide        String   @default("[]") // JSON [{title, body}]
   faqs         String   @default("[]") // JSON [{q, a}]
   createdAt   DateTime @default(now())
+
+  products Product[]
 
   @@unique([categoryId, name])
   @@unique([categoryId, slug])
@@ -576,6 +589,9 @@ model OrderItem {
   order      Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product    Product @relation(fields: [productId], references: [id])
   variant    ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
 }
 
 model TimelineEvent {
@@ -590,6 +606,8 @@ model TimelineEvent {
   actorId   String?
   actorRole String? // 'ADMIN' | 'VENDOR' | 'SYSTEM'
   note      String?
+
+  @@index([orderId, at])
 }
 
 model ProductChange {
