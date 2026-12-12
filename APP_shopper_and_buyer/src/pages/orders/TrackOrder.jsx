@@ -17,7 +17,7 @@ const REFUND_WINDOW_DAYS = 15;
 export default function TrackOrder() {
   const { id } = useParams();
   const currency = useStore((s) => s.user?.currency || 'USD');
-  const language = useStore((s) => s.user?.language || 'en');
+  const language = useStore((s) => s.language);
   const { data, error, loading, refetch } = useApi(`/api/orders/${id}`);
   const order = data?.order;
   const locale = userLocale(language);

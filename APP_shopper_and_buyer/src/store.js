@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { api, setAccessToken, onAuthChange, refreshAccessToken } from './api';
 import { toast } from './lib/toast';
-import { getLanguage, setLanguage as setI18nLanguage, normalizeLanguage } from './i18n/core';
+import { getLanguage, setLanguage as setI18nLanguage, normalizeLanguage, hasExplicitLanguageChoice } from './i18n/core';
 import { t as translate } from './i18n/core';
 
 const THEME_KEY = 'yobou:theme';
@@ -107,12 +107,31 @@ export const useStore = create((set, get) => ({
 
   setUser(user) {
     set({ user });
-    const lang = normalizeLanguage(user?.language);
-    if (lang) get()._applyLanguage(lang, false);
+    const profileLang = normalizeLanguage(user?.language);
+    if (!profileLang) return;
+    if (hasExplicitLanguageChoice()) {
+      // The language picked on the login/onboarding/settings screen is
+      // the default everywhere. Never let the profile's stored language
+      // (server default 'en' for most accounts) overwrite it on login,
+      // boot restore, or guest creation — sync the profile to the
+      // explicit choice instead so every device agrees.
+      const chosen = getLanguage();
+      set({ language: chosen });
+      if (user && profileLang !== chosen) {
+        api('/api/auth/me', { method: 'PATCH', body: { language: chosen } })
+          .then((data) => { if (data?.user) set({ user: data.user }); })
+          .catch(() => { /* offline: local choice still stands, retried next sign-in */ });
+      }
+      return;
+    }
+    // No explicit choice on this device yet: adopt the profile language
+    // (returning user on a new device). Device/French-fallback default
+    // from i18n/core.js stands when the profile has none.
+    get()._applyLanguage(profileLang, false);
   },
 
   _applyLanguage(language, persist = true) {
-    const applied = setI18nLanguage(language);
+    const applied = setI18nLanguage(language, { explicit: persist });
     set({ language: applied });
     if (persist && get().user) {
       return api('/api/auth/me', { method: 'PATCH', body: { language: applied } })

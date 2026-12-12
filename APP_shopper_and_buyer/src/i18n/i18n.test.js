@@ -26,6 +26,19 @@ test('no empty translations', () => {
   }
 });
 
+test('explicit login/settings choice is persisted and wins over profile', () => {
+  // Regression 2026-12-13: choosing French on the login screen reverted
+  // to English after sign-in because store.setUser applied the server
+  // profile language (default 'en') over the explicit choice.
+  assert.match(core, /yobou:language-explicit/);
+  assert.match(core, /export function hasExplicitLanguageChoice/);
+  const store = readFileSync(new URL('../store.js', import.meta.url), 'utf8');
+  assert.match(store, /hasExplicitLanguageChoice\(\)/);
+  assert.match(store, /PATCH', body: \{ language: chosen \}/);
+  const react = readFileSync(new URL('./react.jsx', import.meta.url), 'utf8');
+  assert.match(react, /setLanguage\(option\.code, \{ explicit: true \}\)/);
+});
+
 test('default language config is French fallback, fr/en only', () => {
   assert.match(core, /export const DEFAULT_LANGUAGE = 'fr';/);
   assert.match(core, /code: 'fr'/);
