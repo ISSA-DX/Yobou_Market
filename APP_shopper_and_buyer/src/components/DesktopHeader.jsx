@@ -9,7 +9,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from './Icon';
-import yobouMark from '../assets/yobou-logo-express-mark.svg';
 import CameraSearchButton from './CameraSearchButton';
 import { useStore } from '../store';
 import { useApi } from '../useApi.jsx';
@@ -53,8 +52,7 @@ export default function DesktopHeader() {
 
       <div className="max-w-screen-xl mx-auto px-6 xl:px-8 h-[72px] flex items-center gap-6">
         <Link to="/home" className="flex items-center gap-2 shrink-0" aria-label={translate("Yobou home")}>
-          <img src={yobouMark} alt="" className="w-10 h-10 rounded-lg shadow-pop" />
-          <span className="font-extrabold text-2xl tracking-tight text-on-surface">{translate("Yobou")}</span>
+          <img src="/yobou-logo-express-horizontal-800.png" alt="Yobou Express" className="h-11 w-auto max-w-[160px] object-contain rounded-lg bg-white px-1.5 py-1 shadow-pop" />
         </Link>
 
         <form
@@ -71,7 +69,7 @@ export default function DesktopHeader() {
             aria-label={translate("Search products")}
             enterKeyHint="search"
           />
-          <CameraSearchButton className="absolute right-[3.75rem] top-1/2 -translate-y-1/2 w-10 h-10 rounded-full text-primary hover:bg-primary/10 flex items-center justify-center" />
+          <CameraSearchButton className="absolute right-[3.75rem] top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] !min-h-[44px] rounded-full flex items-center justify-center" />
           <button type="submit" className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 px-4 rounded-full bg-primary text-white font-semibold text-sm flex items-center" aria-label={translate("Search")}>
             <Icon name="arrow_forward" className="text-[20px]" />
           </button>

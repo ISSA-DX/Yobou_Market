@@ -14,8 +14,7 @@ export default function TransactionLayout({ children }) {
       <header className="w-full lg:border-b lg:border-outline-variant/40 lg:bg-white/70">
         <div className="flex items-center justify-between px-4 h-14 lg:h-16 max-w-screen-md lg:max-w-screen-xl lg:px-8 w-full mx-auto">
           <Link to="/home" className="flex items-center gap-2" aria-label={translate("Yobou home")}>
-            <div className="w-9 h-9 rounded-md bg-gradient-to-br from-primary-container to-primary text-white flex items-center justify-center font-black text-lg shadow-pop">Y</div>
-            <span className="font-extrabold text-lg lg:text-xl tracking-tight text-on-surface">{translate("Yobou")}</span>
+            <img src="/yobou-logo-express-horizontal-800.png" alt="Yobou Express" className="h-11 w-auto max-w-[160px] object-contain rounded-lg bg-white px-1.5 py-1 shadow-pop" />
           </Link>
           <div className="flex items-center gap-3">
             {checkout && (

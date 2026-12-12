@@ -78,7 +78,7 @@ export default function Categories() {
             type="search"
             enterKeyHint="search"
           />
-          <CameraSearchButton className={`absolute ${query ? 'right-12' : 'right-1'} top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] !min-h-[44px] rounded-full text-[#091F52] hover:bg-[#091F52]/10 flex items-center justify-center`} />
+          <CameraSearchButton className={`absolute ${query ? 'right-12' : 'right-1'} top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] !min-h-[44px] rounded-full flex items-center justify-center`} />
           {query && (
             <button
               type="button"

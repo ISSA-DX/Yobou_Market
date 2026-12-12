@@ -430,7 +430,7 @@ function ProductsSection({ category, activeSub, related, scope }) {
               aria-label={translate('Search in {name}', { name: categoryLabel(scopeName) })}
               type="search"
             />
-            <CameraSearchButton className={`absolute ${input ? 'right-12' : 'right-1'} top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] !min-h-[44px] rounded-full text-[#091F52] hover:bg-[#091F52]/10 flex items-center justify-center`} />
+            <CameraSearchButton className={`absolute ${input ? 'right-12' : 'right-1'} top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] !min-h-[44px] rounded-full flex items-center justify-center`} />
             {input && (
               <button type="button" onClick={() => setInput('')} className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant" aria-label={translate("Clear search")}>
                 <Icon name="close" className="text-[18px]" />
