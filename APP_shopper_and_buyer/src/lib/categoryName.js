@@ -303,7 +303,7 @@ const CONTENT_FR = {
  "What if my device stops working?": "Que faire si mon appareil cesse de fonctionner ?",
  "Start with the warranty details on the product page, then contact the seller from your order. If you can’t reach a resolution, Yobou support can mediate.": "Commencez par consulter les informations de garantie sur la page du produit, puis contactez le vendeur depuis votre commande. Si vous ne parvenez pas à une solution, l’assistance Yobou peut servir de médiateur.",
  "Can I pay with mobile money?": "Puis-je payer par mobile money ?",
- "Yes. Mobile money, card and other supported methods are shown at checkout for your region.": "Oui. Le mobile money, la carte et les autres moyens de paiement pris en charge sont affichés lors du paiement pour votre région.",
+ "Yes. Mobile money, card and other supported methods are shown at checkout for your region.": "Non, pas pour le moment : le paiement en espèces à la livraison est le seul moyen de paiement disponible. Le mobile money, la carte et PayPal sont en pause.",
  "Match the network bands": "Vérifiez les bandes de réseau",
  "Check that the phone supports the 4G/5G bands your mobile operator uses. The specification table on each listing shows supported bands.": "Vérifiez que le téléphone prend en charge les bandes 4G/5G utilisées par votre opérateur mobile. Le tableau des caractéristiques de chaque annonce indique les bandes prises en charge.",
  "New, refurbished or open-box?": "Neuf, reconditionné ou déballé ?",
@@ -630,7 +630,20 @@ const CONTENT_FR = {
  "The “In the box” section lists included cables and power supplies.": "La rubrique « Contenu de la boîte » indique les câbles et alimentations inclus."
 };
 
+// Curated server copy that no longer matches what checkout actually
+// offers. Cash on delivery is the only active payment method (card,
+// PayPal and mobile money are paused), so this FAQ answer is replaced
+// in BOTH languages until the server catalogue copy is updated.
+const CONTENT_OVERRIDES = {
+  'Yes. Mobile money, card and other supported methods are shown at checkout for your region.': {
+    en: 'Not right now: cash on delivery is the only payment method available. Mobile money, card and PayPal are paused.',
+    fr: 'Non, pas pour le moment : le paiement en espèces à la livraison est le seul moyen de paiement disponible. Le mobile money, la carte et PayPal sont en pause.',
+  },
+};
+
 export function contentLabel(text) {
   if (!text) return text;
+  const override = CONTENT_OVERRIDES[text];
+  if (override) return getLanguage() === 'fr' ? override.fr : override.en;
   return getLanguage() === 'fr' ? (CONTENT_FR[text] || text) : text;
 }

@@ -45,7 +45,8 @@
 @layer components {
   /* Buttons — one shape, four intents, three sizes. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md font-semibold text-sm
+    /* 44px minimum touch target on every button variant/size. */
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-md font-semibold text-sm
            transition duration-150 ease-out select-none whitespace-nowrap
            disabled:cursor-not-allowed disabled:shadow-none;
   }
@@ -65,11 +66,11 @@
   }
   .btn-sm { @apply px-3 py-1.5 text-label-md rounded-sm; }
   .btn-lg { @apply px-6 py-3.5 text-body-lg rounded-lg; }
-  .btn-icon { @apply btn p-2 rounded-full; }
+  .btn-icon { @apply btn p-2 rounded-full min-w-[44px] min-h-[44px]; }
 
   /* Form controls */
   .input {
-    @apply w-full px-3.5 py-3 rounded-md bg-white border border-outline-variant text-on-surface
+    @apply w-full px-3.5 py-3 min-h-[44px] rounded-md bg-white border border-outline-variant text-on-surface
            placeholder:text-on-surface-variant/60 shadow-[0_1px_2px_rgba(16,24,40,0.04)]
            hover:border-outline/70 focus:border-primary focus:ring-4 focus:ring-primary/10 focus:outline-none
            transition disabled:bg-surface-low disabled:text-on-surface-variant;
@@ -78,7 +79,7 @@
 
   /* Surfaces */
   .input-pill {
-    @apply w-full pl-10 pr-4 h-10 rounded-full bg-surface-low border border-outline-variant/40
+    @apply w-full pl-10 pr-4 h-11 min-h-[44px] rounded-full bg-surface-low border border-outline-variant/40
            focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none transition
            text-sm;
   }
@@ -100,6 +101,9 @@
     @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-high text-on-surface
            text-label-md font-semibold;
   }
+  /* Interactive chips (filter/removable) get a full touch target;
+     display-only chips/badges keep their compact size. */
+  button.chip, a.chip { @apply min-h-[44px] px-3.5; }
   .badge { @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-label-sm font-bold uppercase tracking-wide; }
   .badge-success { @apply badge bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15; }
   .badge-warning { @apply badge bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20; }

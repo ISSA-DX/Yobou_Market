@@ -43,11 +43,11 @@ export default function Categories() {
   const productsApi = useApi('/api/products?pageSize=100');
   useProductLiveSync(refetch, { alsoCategories: true });
   useProductLiveSync(productsApi.refetch);
-  const categories = useMemo(() => data?.categories || [], [data]);
+  const categories = useMemo(() => (Array.isArray(data?.categories) ? data.categories : []).filter((c) => c?.name), [data]);
   const selectedSlug = params.get('c');
 
   const stats = useMemo(
-    () => categoryStats(categories, productsApi.data?.products || []),
+    () => categoryStats(categories, Array.isArray(productsApi.data?.products) ? productsApi.data.products : []),
     [categories, productsApi.data],
   );
   const tiles = useMemo(
@@ -213,7 +213,7 @@ function CategoryTile({ category, stat, chip, highlighted }) {
     if (highlighted) ref.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }, [highlighted]);
 
-  const subNames = (category.subcategories || []).slice(0, 3).map((s) => categoryLabel(s.name));
+  const subNames = (Array.isArray(category.subcategories) ? category.subcategories : []).slice(0, 3).map((s) => categoryLabel(s?.name)).filter(Boolean);
   const detail = subNames.length > 0
     ? subNames.join(' · ')
     : contentLabel(category.tagline) || translate('Browse the department');

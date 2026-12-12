@@ -137,7 +137,7 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
                   <li key={pin.name}>
                     <span className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full text-xs font-semibold text-white" style={{ backgroundColor: NAVY }}>
                       {pinLabel(pin)}
-                      <button type="button" onClick={() => removePin(pin.name)} aria-label={translate('Remove {name}', { name: pinLabel(pin) })} className="w-8 h-8 min-w-[32px] min-h-[32px] rounded-full flex items-center justify-center hover:bg-white/20">
+                      <button type="button" onClick={() => removePin(pin.name)} aria-label={translate('Remove {name}', { name: pinLabel(pin) })} className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center hover:bg-white/20">
                         <Icon name="close" className="text-[14px]" />
                       </button>
                     </span>

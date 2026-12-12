@@ -52,7 +52,7 @@ export default function CollectionsSection({ category }) {
           <Icon name="collections_bookmark" className="text-[22px] text-primary mt-0.5" />
           <div>
             <h3 id="cat-coll-h" className="text-title-md font-semibold">{translate("Collections")}</h3>
-            <p className="text-label-sm text-on-surface-variant">{translate("Curated rails on the")} {category.name} {translate("page, e.g. “Gifts under $25”. Each also gets its own page.")}</p>
+            <p className="text-label-sm text-on-surface-variant">{translate("Curated rails on the")} {category.name} {translate("page, e.g. “Gifts for the family”. Each also gets its own page.")}</p>
           </div>
         </div>
         <button type="button" className="btn-secondary" onClick={() => setEditing({})}><Icon name="add" /> {translate("New collection")}</button>
@@ -99,7 +99,7 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
     subcategory: collection.subcategory || '',
     mode: collection.mode || 'MANUAL',
     productIds: collection.productIds || [],
-    maxPrice: collection.rule?.maxPriceCents ? String(collection.rule.maxPriceCents / 100) : '',
+    maxPrice: collection.rule?.maxPriceCents ? String(collection.rule.maxPriceCents) : '', // whole FCFA
     minDiscountPct: collection.rule?.minDiscountPct ? String(collection.rule.minDiscountPct) : '',
     inStockOnly: collection.rule?.inStockOnly ?? true,
     sort: collection.rule?.sort || 'newest',
@@ -118,7 +118,7 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
 
   const rulePreview = useMemo(() => {
     let list = products.filter((p) => !form.subcategory || p.subcategory === form.subcategory);
-    if (form.maxPrice) list = list.filter((p) => p.priceCents <= Math.round(Number(form.maxPrice) * 100));
+    if (form.maxPrice) list = list.filter((p) => p.priceCents <= Math.round(Number(form.maxPrice))); // whole FCFA
     if (form.inStockOnly) list = list.filter((p) => p.stock > 0);
     if (form.minDiscountPct) list = list.filter((p) => p.compareAtPriceCents > p.priceCents && ((p.compareAtPriceCents - p.priceCents) / p.compareAtPriceCents) * 100 >= Number(form.minDiscountPct));
     return list;
@@ -147,7 +147,7 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
       ...(form.mode === 'MANUAL'
         ? { productIds: form.productIds }
         : { rule: {
-          maxPriceCents: form.maxPrice ? Math.round(Number(form.maxPrice) * 100) : null,
+          maxPriceCents: form.maxPrice ? Math.round(Number(form.maxPrice)) : null, // whole FCFA
           minDiscountPct: form.minDiscountPct ? Number(form.minDiscountPct) : null,
           inStockOnly: form.inStockOnly,
           sort: form.sort,
@@ -182,7 +182,7 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
       <div className="space-y-4 text-sm">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <label className="block"><span className="label">{translate("Name")}</span>
-            <input className="input mt-1" value={form.name} maxLength={80} onChange={(e) => set('name', e.target.value)} placeholder={translate("e.g. Gifts under $25")} />
+            <input className="input mt-1" value={form.name} maxLength={80} onChange={(e) => set('name', e.target.value)} placeholder={translate("e.g. Gifts for the family")} />
           </label>
           <label className="block"><span className="label">{translate("Show on")}</span>
             <select className="input mt-1" value={form.subcategory} onChange={(e) => set('subcategory', e.target.value)}>
@@ -242,8 +242,8 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
         ) : (
           <div className="space-y-3">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <label className="block"><span className="label">{translate("Max price ($)")}</span>
-                <input type="number" min="0" step="0.5" className="input mt-1" value={form.maxPrice} onChange={(e) => set('maxPrice', e.target.value)} placeholder={translate("Any")} />
+              <label className="block"><span className="label">{translate("Max price (FCFA)")}</span>
+                <input type="number" min="0" step="1" inputMode="numeric" className="input mt-1" value={form.maxPrice} onChange={(e) => set('maxPrice', e.target.value)} placeholder={translate("Any")} />
               </label>
               <label className="block"><span className="label">{translate("Min discount %")}</span>
                 <input type="number" min="1" max="95" className="input mt-1" value={form.minDiscountPct} onChange={(e) => set('minDiscountPct', e.target.value)} placeholder={translate("Any")} />
@@ -255,7 +255,7 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
                   <option value="discount">{translate("Biggest discount first")}</option>
                 </select>
               </label>
-              <label className="flex items-center gap-2 mt-6"><input type="checkbox" checked={form.inStockOnly} onChange={(e) => set('inStockOnly', e.target.checked)} /> {translate("In stock only")}</label>
+              <label className="flex items-center gap-2 mt-6 min-h-[44px] cursor-pointer"><input type="checkbox" className="w-6 h-6" checked={form.inStockOnly} onChange={(e) => set('inStockOnly', e.target.checked)} /> {translate("In stock only")}</label>
             </div>
             <div>
               <div className="label mb-1">{translate('Matches right now ({count}) — updates automatically as products change', { count: rulePreview.length })}</div>

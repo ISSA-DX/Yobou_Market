@@ -38,7 +38,7 @@ describe('Stripe scaffold', { concurrency: 1 }, () => {
     );
   });
 
-  it('/api/payments/intent responds 503 STRIPE_NOT_CONFIGURED when no key', async () => {
+  it('/api/payments/intent is PAYMENT_PAUSED while card payments are paused (COD only)', async () => {
     delete process.env.STRIPE_SECRET_KEY;
     app = getApp(); // re-pick up env
     // Need a logged-in user + an order to formulate the request body.
@@ -100,8 +100,8 @@ describe('Stripe scaffold', { concurrency: 1 }, () => {
       .post('/api/payments/intent')
       .set('Authorization', `Bearer ${token}`)
       .send({ orderId: orderRes.body.order.id })
-      .expect(503);
-    assert.equal(intent.body.error, 'STRIPE_NOT_CONFIGURED');
+      .expect(400);
+    assert.equal(intent.body.error, 'PAYMENT_PAUSED');
   });
 
   it('/api/payments/intent 404s when order does not exist', async () => {

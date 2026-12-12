@@ -66,7 +66,9 @@ const productUpsertBase = z.object({
   // server computes Product.stock = sum(variants.stock). When empty,
   // the legacy single stock value is used. Capped at 200 rows per
   // product to guard against oversize bodies.
-  variants: z.array(variantInput).max(200).default([]),
+  variants: z.array(variantInput).max(200).default([])
+    .refine((rows) => new Set(rows.map((v) => `${v.color.toLowerCase()}|${v.size.toLowerCase()}`)).size === rows.length,
+      { message: 'Duplicate variant color/size combination' }),
   // Placement flags — which shopper surfaces this product should
   // appear on. Defaults: home/deals/search ON, flash OFF. The route
   // handlers (admin POST/PATCH, change approve) write these to the
@@ -218,7 +220,9 @@ const productChangeCreate = z.object({
   status: z.enum(['LIVE', 'DRAFT', 'HIDDEN']).optional(),
   // Vendor's proposed variant snapshot. When present, admin approval
   // applies it; when absent, existing variants (if any) are left alone.
-  variants: z.array(variantInput).max(200).optional(),
+  variants: z.array(variantInput).max(200).optional()
+    .refine((rows) => !rows || new Set(rows.map((v) => `${v.color.toLowerCase()}|${v.size.toLowerCase()}`)).size === rows.length,
+      { message: 'Duplicate variant color/size combination' }),
   // Placement flags. Same null-vs-explicit convention as the other
   // proposed* fields on UPDATE (null = "leave the existing Product
   // value alone"). On CREATE the approve path falls through to the
@@ -263,7 +267,7 @@ const adminReview = z.object({
 const refundCreate = z.object({
   orderId: z.string(),
   reason: z.string().min(3).max(1000),
-  amountCents: z.number().int().nonnegative().optional(),
+  amountCents: z.number().int().positive().optional(),
 });
 
 // Admin creates an already-approved vendor directly with an initial password.

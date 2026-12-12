@@ -21,7 +21,7 @@ async function addToCart(p) {
     await useStore.getState().refreshCartCount();
     toast.addedToCart(p);
   } catch (e) {
-    toast.error(e?.data?.error || 'Could not add to cart');
+    toast.error(translate('Could not add to cart. Please try again.'));
   }
 }
 
@@ -45,11 +45,11 @@ export default function PhotoSearch() {
   return (
     <div className="px-4 pt-4 pb-8 space-y-4 max-w-5xl mx-auto">
       <header className="flex items-center gap-2">
-        <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/home'))} className="p-2 -ml-2" aria-label={translate("Back")}>
+        <button type="button" onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/home'))} className="w-11 h-11 -ml-2 flex items-center justify-center shrink-0" aria-label={translate("Back")}>
           <Icon name="arrow_back" className="text-[24px]" />
         </button>
         <h1 className="text-title-lg font-bold flex-1">{translate("Search by photo")}</h1>
-        <Link to="/search" className="p-2 -mr-2 text-on-surface-variant" aria-label={translate("Search by text")}>
+        <Link to="/search" className="w-11 h-11 -mr-2 flex items-center justify-center shrink-0 text-on-surface-variant" aria-label={translate("Search by text")}>
           <Icon name="search" className="text-[24px]" />
         </Link>
       </header>
@@ -85,12 +85,12 @@ export default function PhotoSearch() {
                   )}
                   <p className="text-label-md text-on-surface-variant">{plural(products.length, 'result')}</p>
                   {result.detected && (
-                    <Link to={`/search?q=${encodeURIComponent(result.detected.label)}`} className="self-start text-label-md font-semibold text-primary flex items-center gap-0.5"> {translate("Search “")}{result.detected.label}” <Icon name="chevron_right" className="text-[16px]" />
+                    <Link to={`/search?q=${encodeURIComponent(result.detected.label)}`} className="self-start text-label-md font-semibold text-primary flex items-center gap-0.5 min-h-[44px] px-2"> {translate("Search “")}{result.detected.label}” <Icon name="chevron_right" className="text-[16px]" />
                     </Link>
                   )}
                 </>
               )}
-              <button type="button" onClick={() => setSheet(true)} className="self-start mt-1 h-9 px-3 rounded-full border border-outline/40 text-sm font-semibold flex items-center gap-1.5">
+              <button type="button" onClick={() => setSheet(true)} className="self-start mt-1 min-h-[44px] px-3 rounded-full border border-outline/40 text-sm font-semibold flex items-center gap-1.5">
                 <Icon name="photo_camera" className="text-[18px]" /> {translate("New photo")} </button>
             </div>
           </section>

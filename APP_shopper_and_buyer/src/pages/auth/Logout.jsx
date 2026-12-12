@@ -23,8 +23,8 @@ export default function Logout() {
       <p className="mt-2 text-on-surface-variant">{translate("Your session has ended. Stay safe out there.")}</p>
 
       <div className="mt-8 space-y-3">
-        <Link to="/login" className="btn-primary w-full py-3">{translate("Sign in again")}</Link>
-        <Link to="/onboarding" className="btn-secondary w-full py-3">{translate("Continue as guest")}</Link>
+        <Link to="/login" className="btn-primary w-full min-h-[44px] py-3">{translate("Sign in again")}</Link>
+        <Link to="/onboarding" className="btn-secondary w-full min-h-[44px] py-3">{translate("Continue as guest")}</Link>
       </div>
 
       <div className="mt-10 p-4 rounded-lg bg-surface-low text-label-md text-on-surface-variant flex items-start gap-2">
@@ -35,7 +35,7 @@ export default function Logout() {
       </div>
 
       <div className="mt-10 flex items-center justify-center gap-4 opacity-60 text-label-md text-on-surface-variant">
-        <span>{translate("Visa")}</span> · <span>{translate("MC")}</span> · <span>{translate("PayPal")}</span> · <span>{translate("Apple Pay")}</span>
+        <span>{translate("Cash on delivery")}</span>
       </div>
     </div>
   );

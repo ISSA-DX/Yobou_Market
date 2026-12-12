@@ -40,6 +40,11 @@ async function evaluateCoupon(db, { code, userId, subtotalCents }) {
 // Inside the order transaction: claim one use atomically (guards the
 // last-use race) and record the redemption.
 async function redeemCoupon(tx, { coupon, userId, orderId, discountCents }) {
+  // Per-user limit re-checked inside the transaction (evaluateCoupon ran
+  // before it): two concurrent checkouts by the same shopper must not
+  // both spend a once-per-customer code.
+  const mine = await tx.couponRedemption.count({ where: { couponId: coupon.id, userId } });
+  if (mine >= coupon.perUserLimit) throw new CouponError('COUPON_ALREADY_USED');
   const where = { id: coupon.id, ...(coupon.maxUses != null ? { usedCount: { lt: coupon.maxUses } } : {}) };
   const claimed = await tx.coupon.updateMany({ where, data: { usedCount: { increment: 1 } } });
   if (claimed.count === 0) throw new CouponError('COUPON_USED_UP');
@@ -51,7 +56,10 @@ async function releaseCoupon(tx, orderId) {
   const r = await tx.couponRedemption.findUnique({ where: { orderId } });
   if (!r) return;
   await tx.couponRedemption.delete({ where: { id: r.id } });
-  await tx.coupon.update({ where: { id: r.couponId }, data: { usedCount: { decrement: 1 } } });
+  await tx.coupon.updateMany({
+    where: { id: r.couponId, usedCount: { gt: 0 } },
+    data: { usedCount: { decrement: 1 } },
+  });
 }
 
 module.exports = { evaluateCoupon, redeemCoupon, releaseCoupon, discountFor, normalizeCode, CouponError };

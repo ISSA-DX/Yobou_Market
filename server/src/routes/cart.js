@@ -48,6 +48,10 @@ router.post('/', async (req, res, next) => {
     // has. Falls back to Product.stock for legacy products.
     let stockAvailable = product.stock;
     let variant = null;
+    if (!data.variantId) {
+      const variantCount = await prisma.productVariant.count({ where: { productId: product.id } });
+      if (variantCount > 0) return res.status(400).json({ error: 'VARIANT_REQUIRED', productId: product.id });
+    }
     if (data.variantId) {
       variant = await prisma.productVariant.findUnique({ where: { id: data.variantId } });
       if (!variant || variant.productId !== product.id) {
@@ -69,6 +73,9 @@ router.post('/', async (req, res, next) => {
       },
     });
     const currentQty = existing?.quantity || 0;
+    if (currentQty + data.quantity > 99) {
+      return res.status(400).json({ error: 'INVALID_QUANTITY', maxQuantity: 99, currentQuantity: currentQty });
+    }
     if (stockAvailable < currentQty + data.quantity) {
       return res.status(400).json({
         error: 'INSUFFICIENT_STOCK',
@@ -209,6 +216,7 @@ router.patch('/:productId', async (req, res, next) => {
 
     const product = await prisma.product.findUnique({ where: { id: req.params.productId } });
     if (!product) return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
+    if (product.status !== 'LIVE') return res.status(400).json({ error: 'PRODUCT_NOT_AVAILABLE' });
 
     // Stock check against the variant when one is selected, else Product.stock.
     let stockAvailable = product.stock;

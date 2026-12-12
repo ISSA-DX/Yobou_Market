@@ -11,6 +11,7 @@ export default function Refunds() {
   const [filter, setFilter] = useState('PENDING');
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
+  const [busyId, setBusyId] = useState(null);
   // Fetch all once: counts computed from a status-filtered response
   // showed 0 on every other tab.
   const { data, error, loading, refetch } = useApi('/api/refunds');
@@ -23,6 +24,8 @@ export default function Refunds() {
   }, [data]);
 
   async function approve(r) {
+    if (busyId) return;
+    setBusyId(r.id);
     setErr(''); setInfo('');
     try {
       await api(`/api/refunds/${r.id}/approve`, { method: 'POST', body: {} });
@@ -30,12 +33,16 @@ export default function Refunds() {
       refetch();
     } catch (e) {
       setErr(translate('Could not approve refund.'));
+    } finally {
+      setBusyId(null);
     }
   }
 
   async function reject(r) {
+    if (busyId) return;
     const note = window.prompt(translate('Rejection note for the customer (required):'));
     if (!note || !note.trim()) return;
+    setBusyId(r.id);
     setErr(''); setInfo('');
     try {
       await api(`/api/refunds/${r.id}/reject`, { method: 'POST', body: { adminNote: note.trim() } });
@@ -43,6 +50,8 @@ export default function Refunds() {
       refetch();
     } catch (e) {
       setErr(translate('Could not reject refund.'));
+    } finally {
+      setBusyId(null);
     }
   }
 
@@ -135,9 +144,9 @@ export default function Refunds() {
 
             {r.status === 'PENDING' && (
               <div className="flex gap-2 pt-2 border-t border-outline-variant/20">
-                <button onClick={() => approve(r)} className="btn-primary flex-1 py-2">
+                <button onClick={() => approve(r)} disabled={busyId === r.id} className="btn-primary flex-1 py-2 disabled:opacity-60">
                   <Icon name="check" /> {translate("Approve & process refund")} </button>
-                <button onClick={() => reject(r)} className="btn-secondary py-2 text-error">
+                <button onClick={() => reject(r)} disabled={busyId === r.id} className="btn-secondary py-2 text-error disabled:opacity-60">
                   <Icon name="close" /> {translate("Reject")} </button>
               </div>
             )}

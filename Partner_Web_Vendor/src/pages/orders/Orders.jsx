@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
-import { useStore } from '../../store';
 import { formatPrice } from '../../lib/format';
 import { t as translate, getLocale } from '../../i18n/core';
 
@@ -18,12 +17,14 @@ const STATUS_STYLES = {
 };
 
 // Display labels only — stored paymentMethod values are unchanged.
-// Online payment is paused: new orders are cash on delivery.
+// Online payment is paused: cash on delivery is the only active
+// method; card / PayPal / mobile money on historical orders are
+// labelled paused, never presented as live options.
 const PAYMENT_LABELS = {
   COD: 'Cash on delivery',
-  CARD: 'Card',
-  PAYPAL: 'PayPal',
-  MOBILE_MONEY: 'Mobile money',
+  CARD: 'Card (paused)',
+  PAYPAL: 'PayPal (paused)',
+  MOBILE_MONEY: 'Mobile money (paused)',
 };
 
 const STATUS_CHIPS = [
@@ -36,8 +37,7 @@ const STATUS_CHIPS = [
 ];
 
 export default function Orders() {
-  const user = useStore((s) => s.user);
-  const currency = user?.currency || 'XOF';
+  const currency = 'XOF'; // whole FCFA; ignore stale profile currency
   const [statusFilter, setStatusFilter] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');

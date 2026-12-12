@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { api, setAccessToken, onAuthChange } from './api';
-import { setLanguage, normalizeLanguage } from './i18n/core';
+import { getLanguage, hasExplicitLanguageChoice, setLanguage, normalizeLanguage } from './i18n/core';
 
 const THEME_KEY = 'yobou-admin:theme';
 const DARK_KEY = 'yobou-admin:dark';
@@ -51,6 +51,21 @@ function applyDark(dark) {
   }
 }
 
+
+// The login/settings chooser is the source of truth once the user has
+// picked a language explicitly: keep it and sync the profile TO it.
+// With no explicit choice, adopt the saved profile language.
+function applyProfileLanguage(user) {
+  const profile = normalizeLanguage(user?.language);
+  if (hasExplicitLanguageChoice()) {
+    if (profile && profile !== getLanguage()) {
+      api('/api/auth/me', { method: 'PATCH', body: { language: getLanguage() } }).catch(() => {});
+    }
+  } else if (profile) {
+    setLanguage(profile);
+  }
+}
+
 export const useStore = create((set, get) => ({
   user: null,
   bootDone: false,
@@ -92,7 +107,7 @@ export const useStore = create((set, get) => ({
     if (data.user.theme && ['light', 'dark', 'system'].includes(data.user.theme)) {
       get()._applyTheme(data.user.theme, false);
     }
-    if (data.user.language) setLanguage(normalizeLanguage(data.user.language));
+    applyProfileLanguage(data.user);
     set({ user: data.user });
     return data.user;
   },
@@ -115,6 +130,8 @@ export const useStore = create((set, get) => ({
 
   // Called once on boot to restore the session from the refresh cookie.
   async boot() {
+    if (get().bootDone || get()._booting) return;
+    set({ _booting: true });
     try {
       const r = await fetch(
         (import.meta.env.VITE_API_BASE || '') + '/api/auth/refresh',
@@ -127,7 +144,7 @@ export const useStore = create((set, get) => ({
           if (data.user.theme && ['light', 'dark', 'system'].includes(data.user.theme)) {
             get()._applyTheme(data.user.theme, false);
           }
-          if (data.user.language) setLanguage(normalizeLanguage(data.user.language));
+          applyProfileLanguage(data.user);
           set({ user: data.user });
         }
       }

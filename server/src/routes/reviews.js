@@ -44,7 +44,15 @@ router.get('/products/:id/reviews', async (req, res, next) => {
 
     const { id } = req.params;
 
-    const q = reviewListQuery.parse(req.query);
+    let q;
+    try {
+      q = reviewListQuery.parse(req.query);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+      }
+      throw err;
+    }
 
     const product = await prisma.product.findUnique({ where: { id }, select: { id: true } });
 
@@ -139,9 +147,9 @@ router.post('/products/:id/reviews', requireAuth, requireRole('CUSTOMER'), async
 
     const data = reviewCreate.parse(req.body);
 
-    const product = await prisma.product.findUnique({ where: { id }, select: { id: true } });
+    const product = await prisma.product.findUnique({ where: { id }, select: { id: true, status: true } });
 
-    if (!product) return res.status(404).json({ error: 'NOT_FOUND' });
+    if (!product || product.status !== 'LIVE') return res.status(404).json({ error: 'NOT_FOUND' });
 
     const existing = await prisma.review.findUnique({
       where: { userId_productId: { userId: req.user.id, productId: id } },
@@ -188,7 +196,13 @@ router.post('/products/:id/reviews', requireAuth, requireRole('CUSTOMER'), async
         body: created.body,
         createdAt: created.createdAt,
         user: created.user,
-        verifiedPurchase: false,
+        verifiedPurchase: Boolean(await prisma.orderItem.findFirst({
+          where: {
+            productId: id,
+            order: { userId: req.user.id, status: { in: VERIFIED_STATUSES } },
+          },
+          select: { id: true },
+        })),
       },
     });
 

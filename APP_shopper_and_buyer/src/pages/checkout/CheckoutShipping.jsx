@@ -14,7 +14,7 @@ export default function CheckoutShipping() {
   const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
   const { data, error, refetch } = useApi('/api/addresses');
   const { data: cartData } = useApi('/api/cart');
-  const addresses = data?.addresses || [];
+  const addresses = (Array.isArray(data?.addresses) ? data.addresses : []).filter((a) => a?.id);
   const [form, setForm] = useState({
     recipientName: '', street: '', city: '', state: '', postal: '', isDefault: true,
   });
@@ -43,10 +43,10 @@ export default function CheckoutShipping() {
     const def = addresses.find((a) => a.isDefault) || addresses[0];
     setForm((f) => ({
       recipientName: f.recipientName || def.recipientName || '',
-      street: f.street || def.line1,
-      city: f.city || def.city,
-      state: f.state || def.state,
-      postal: f.postal || def.postal,
+      street: f.street || def.line1 || '',
+      city: f.city || def.city || '',
+      state: f.state || def.state || '',
+      postal: f.postal || def.postal || '',
       isDefault: f.isDefault,
     }));
   }, [addresses.length]);
@@ -68,6 +68,7 @@ export default function CheckoutShipping() {
         isDefault: form.isDefault,
       };
       const { address } = await api('/api/addresses', { method: 'POST', body });
+      if (!address?.id) throw new Error('ADDRESS_MISSING');
       sessionStorage.setItem('yobou:checkoutAddressId', address.id);
       navigate('/checkout/payment');
     } catch (e) {
@@ -81,7 +82,7 @@ export default function CheckoutShipping() {
   // the Cart page — these are what will be ordered. Unselected rows
   // stay in the cart for later. Helps set expectations: the user sees
   // before they pay exactly what's heading into the order.
-  const selectedItems = (cartData?.items || []).filter((i) => i?.product && i.selectedForCheckout);
+  const selectedItems = (Array.isArray(cartData?.items) ? cartData.items : []).filter((i) => i?.product && i.selectedForCheckout);
 
   if (error && !data) {
     return <RetryError message={translate("Couldn't load your addresses.")} onRetry={refetch} />;
@@ -90,7 +91,7 @@ export default function CheckoutShipping() {
   return (
     <div className="pt-4 space-y-5">
       <header className="flex items-center justify-between">
-        <button type="button" onClick={() => navigate('/cart')} className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></button>
+        <button type="button" onClick={() => navigate('/cart')} className="w-11 h-11 -ml-2 flex items-center justify-center shrink-0" aria-label={translate("Back")}><Icon name="arrow_back" className="text-[24px]" /></button>
         <h1 className="font-bold text-lg">{translate("Checkout")}</h1>
         <span className="w-10" />
       </header>
@@ -114,7 +115,7 @@ export default function CheckoutShipping() {
           cart page is the right next step, not this page. */}
       {selectedItems.length > 0 && (
         <details className="reveal reveal-fade-up card p-3 group" open>
-          <summary className="flex items-center gap-2 cursor-pointer list-none">
+          <summary className="flex items-center gap-2 cursor-pointer list-none min-h-[44px]">
             <Icon name="shopping_bag" className="text-primary text-[20px]" />
             <span className="font-semibold text-sm">
               {selectedItems.length} {translate(selectedItems.length === 1 ? 'item' : 'items')} {translate("heading your way")} </span>
@@ -157,10 +158,10 @@ export default function CheckoutShipping() {
               key={a.id}
               onClick={() => setForm({
                 recipientName: a.recipientName || '',
-                street: a.line1,
-                city: a.city,
-                state: a.state,
-                postal: a.postal,
+                street: a.line1 || '',
+                city: a.city || '',
+                state: a.state || '',
+                postal: a.postal || '',
                 isDefault: a.isDefault,
               })}
               className="w-full card p-4 text-left flex items-start gap-3 hover:border-primary/40"
@@ -179,35 +180,35 @@ export default function CheckoutShipping() {
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label className="text-label-md text-on-surface-variant">{translate("Full name")}</label>
-          <input className="input mt-1" required value={form.recipientName} onChange={(e) => update('recipientName', e.target.value)} placeholder={translate("Recipient full name")} />
+          <input className="input mt-1" required value={form.recipientName} onChange={(e) => update('recipientName', e.target.value)} placeholder={translate("Recipient full name")} aria-label={translate("Full name")} autoComplete="name" />
         </div>
         <div>
           <label className="text-label-md text-on-surface-variant">{translate("Street address")}</label>
-          <input className="input mt-1" required value={form.street} onChange={(e) => update('street', e.target.value)} placeholder={translate("123 Main St, Apt 4B")} />
+          <input className="input mt-1" required value={form.street} onChange={(e) => update('street', e.target.value)} placeholder={translate("123 Main St, Apt 4B")} aria-label={translate("Street address")} autoComplete="street-address" />
         </div>
         <div className="reveal-stagger stagger-up grid grid-cols-2 gap-3">
           <div>
             <label className="text-label-md text-on-surface-variant">{translate("City")}</label>
-            <input className="input mt-1" required value={form.city} onChange={(e) => update('city', e.target.value)} />
+            <input className="input mt-1" required value={form.city} onChange={(e) => update('city', e.target.value)} aria-label={translate("City")} autoComplete="address-level2" />
           </div>
           <div>
             <label className="text-label-md text-on-surface-variant">{translate("State / Region")}</label>
-            <input className="input mt-1" required value={form.state} onChange={(e) => update('state', e.target.value)} />
+            <input className="input mt-1" required value={form.state} onChange={(e) => update('state', e.target.value)} aria-label={translate("State / Region")} autoComplete="address-level1" />
           </div>
         </div>
         <div>
           <label className="text-label-md text-on-surface-variant">{translate("Postal code")}</label>
-          <input className="input mt-1" required value={form.postal} onChange={(e) => update('postal', e.target.value)} />
+          <input className="input mt-1" required value={form.postal} onChange={(e) => update('postal', e.target.value)} aria-label={translate("Postal code")} autoComplete="postal-code" />
         </div>
 
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={form.isDefault} onChange={(e) => update('isDefault', e.target.checked)} className="w-4 h-4 rounded border-outline-variant text-primary" /> {translate("Set as my default address")} </label>
+        <label className="flex items-center gap-2 text-sm min-h-[44px] cursor-pointer">
+          <input type="checkbox" checked={form.isDefault} onChange={(e) => update('isDefault', e.target.checked)} className="w-5 h-5 rounded border-outline-variant text-primary shrink-0" /> {translate("Set as my default address")} </label>
 
         {err && <div className="text-error text-sm">{err}</div>}
 
         <div className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-outline-variant/30" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <div className="max-w-screen-md mx-auto p-4">
-            <button type="submit" disabled={busy} className="btn-primary w-full py-3 whitespace-normal text-center leading-tight disabled:opacity-60">
+            <button type="submit" disabled={busy} className="btn-primary w-full min-h-[44px] py-3 whitespace-normal text-center leading-tight disabled:opacity-60">
               {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Continue to Payment")} <Icon name="arrow_forward" />
             </button>
           </div>

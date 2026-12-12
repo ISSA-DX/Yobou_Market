@@ -10,8 +10,10 @@ import { colorToHex } from '../../lib/colorSwatch';
 import { toast } from '../../lib/toast';
 import { t as translate } from '../../i18n/core';
 
-const SHIPPING_CENTS = 499;
-const FREE_SHIPPING_THRESHOLD_CENTS = 5000;
+// Delivery fee undecided (lib/currency.js STANDARD_SHIPPING_FCFA is
+// null): 0 in the total, shown as "to be confirmed", no free-delivery
+// threshold or progress bar.
+const SHIPPING_FCFA = 0;
 
 export default function Cart() {
   const navigate = useNavigate();
@@ -77,9 +79,7 @@ export default function Cart() {
     return s;
   }, 0);
   const itemCount = selectedItems.reduce((s, i) => s + i.quantity, 0);
-  const shipping = subtotal >= FREE_SHIPPING_THRESHOLD_CENTS
-    ? 0
-    : (selectedItems.length > 0 ? SHIPPING_CENTS : 0);
+  const shipping = SHIPPING_FCFA;
   const tax = 0;
   const total = subtotal + shipping + tax;
   const totalUnits = validItems.reduce((s, i) => s + i.quantity, 0);
@@ -238,7 +238,7 @@ export default function Cart() {
     return (
       <div className="px-4 pt-6 pb-6 text-center max-w-screen-xl mx-auto">
         <header className="flex items-center justify-between mb-8 lg:hidden">
-          <Link to="/home" className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></Link>
+          <Link to="/home" className="w-11 h-11 -ml-2 flex items-center justify-center shrink-0" aria-label={translate("Back")}><Icon name="arrow_back" className="text-[24px]" /></Link>
           <h1 className="font-bold text-lg">{translate("Shopping Cart")}</h1>
           <span className="w-10" />
         </header>
@@ -257,7 +257,7 @@ export default function Cart() {
   return (
     <div className="px-4 pt-4 lg:pt-8 pb-6 max-w-screen-xl mx-auto">
       <header className="flex items-center justify-between mb-4 md:hidden">
-        <Link to="/home" className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></Link>
+        <Link to="/home" className="w-11 h-11 -ml-2 flex items-center justify-center shrink-0" aria-label={translate("Back")}><Icon name="arrow_back" className="text-[24px]" /></Link>
         <h1 className="font-bold text-lg">{translate("Shopping Cart")}</h1>
         <span className="w-10" />
       </header>
@@ -265,9 +265,9 @@ export default function Cart() {
       <div className="hidden md:flex items-end justify-between mb-6">
         <div>
           <h1 className="text-headline-lg font-bold">{translate("Shopping Cart")}</h1>
-          <p className="text-on-surface-variant mt-1">{totalUnits} {totalUnits === 1 ? 'item' : 'items'}</p>
+          <p className="text-on-surface-variant mt-1">{totalUnits} {translate(totalUnits === 1 ? 'item' : 'items')}</p>
         </div>
-        <Link to="/home" className="text-primary font-semibold flex items-center gap-1">
+        <Link to="/home" className="text-primary font-semibold flex items-center gap-1 min-h-[44px] px-2">
           <Icon name="arrow_back" className="text-[18px]" /> {translate("Continue shopping")} </Link>
       </div>
 
@@ -314,26 +314,11 @@ export default function Cart() {
                 type="button"
                 onClick={() => setSelectionAll(false)}
                 disabled={selectionBusy}
-                className="text-label-md text-on-surface-variant hover:text-error font-semibold disabled:opacity-50"
+                className="text-label-md text-on-surface-variant hover:text-error font-semibold disabled:opacity-50 min-h-[44px] px-2 -my-2 inline-flex items-center"
               > {translate("Clear")} </button>
             )}
           </div>
 
-          {/* Free-shipping progress — computed against the SELECTED
-              subset so the bar only counts what the shopper is
-              actually about to pay for. */}
-          {selectedItems.length > 0 && subtotal < FREE_SHIPPING_THRESHOLD_CENTS && (
-            <div className="card p-4 bg-gradient-to-r from-primary to-primary-container text-white">
-              <div className="flex items-center justify-between text-label-md">
-                <span>{translate("Free shipping on orders over")} {formatPrice(FREE_SHIPPING_THRESHOLD_CENTS, currency)}</span>
-                <span>{formatPrice(subtotal, currency)} / {formatPrice(FREE_SHIPPING_THRESHOLD_CENTS, currency)}</span>
-              </div>
-              <div className="mt-2 h-2 bg-white/20 rounded-full overflow-hidden">
-                <div className="h-full bg-secondary transition-all" style={{ width: `${Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD_CENTS) * 100)}%` }} />
-              </div>
-              <div className="mt-2 text-label-md"> {translate("Add")} {formatPrice(FREE_SHIPPING_THRESHOLD_CENTS - subtotal, currency)} {translate("more for free shipping.")} </div>
-            </div>
-          )}
           {selectedItems.length === 0 && validItems.length > 0 && (
             <div className="card p-3 flex items-center gap-3 bg-surface-low border border-outline-variant/20">
               <Icon name="info" className="text-primary text-[20px]" />
@@ -408,12 +393,8 @@ export default function Cart() {
                 )}
                 <SummaryRow
                   label={translate("Shipping")}
-                  value={shipping === 0 ? 'FREE' : formatPrice(shipping, currency)}
-                  valueClass={shipping === 0 ? 'text-tertiary font-semibold' : ''}
+                  value={translate("Delivery fee to be confirmed")}
                 />
-                {shipping === 0 && selectedItems.length > 0 && (
-                  <div className="text-label-md font-semibold text-tertiary flex items-center gap-1"><Icon name="celebration" className="text-[16px]" /> {translate("You unlocked free delivery")}</div>
-                )}
                 <div className="border-t border-outline-variant/30 pt-3 mt-1">
                   <SummaryRow label={translate("Estimated total")} value={formatPrice(total, currency)} bold />
                 </div>
@@ -426,7 +407,7 @@ export default function Cart() {
             {unselectedItems.length > 0 && selectedItems.length > 0 && (
               <div className="text-label-md text-on-surface-variant flex items-start gap-1.5 pt-2 border-t border-outline-variant/20">
                 <Icon name="bookmark" className="text-[14px] mt-0.5 shrink-0" />
-                <span>{unselectedItems.length} {unselectedItems.length === 1 ? 'item' : 'items'} {translate("saved for later")}</span>
+                <span>{unselectedItems.length} {translate(unselectedItems.length === 1 ? 'item' : 'items')} {translate("saved for later")}</span>
               </div>
             )}
 
@@ -464,7 +445,7 @@ export default function Cart() {
                 <>{translate("Selecting items…")}</>
               ) : (
                 <>
-                  <span className="min-w-0">{translate("Proceed with all")} {validItems.length} {validItems.length === 1 ? 'item' : 'items'}</span>
+                  <span className="min-w-0">{translate("Proceed with all")} {validItems.length} {translate(validItems.length === 1 ? 'item' : 'items')}</span>
                   <Icon name="arrow_forward" className="shrink-0" />
                 </>
               )}
@@ -525,13 +506,13 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
           thumbnail so the eye lands on checked → image → name. The
           label wraps the box and a small Icon because hit-target
           accuracy on mobile matters more than pixel-perfect alignment. */}
-      <label className="flex items-center justify-center shrink-0 cursor-pointer">
+      <label className="flex items-center justify-center shrink-0 cursor-pointer w-11 min-h-[44px] -ml-2">
         <input
           type="checkbox"
           checked={optimisticSelected}
           onChange={handleToggle}
           className="sr-only" // visually replaced by the styled box below; sr-only keeps it keyboard-accessible
-          aria-label={optimisticSelected ? `Deselect ${p.name}` : `Select ${p.name} for checkout`}
+          aria-label={optimisticSelected ? translate('Deselect {name}', { name: p.name }) : translate('Select {name} for checkout', { name: p.name })}
         />
         <span
           className={`w-6 h-6 rounded-md border-2 flex items-center justify-center transition ${
@@ -560,7 +541,7 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
             type="button"
             onClick={onRemove}
             disabled={busy}
-            className="text-on-surface-variant hover:text-error p-1 disabled:opacity-50 shrink-0"
+            className="text-on-surface-variant hover:text-error w-11 h-11 -my-2 -mr-2 flex items-center justify-center disabled:opacity-50 shrink-0"
             aria-label={translate("Remove item")}
           >
             <Icon name="delete" className="text-[20px]" />
@@ -602,7 +583,7 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
                 type="button"
                 onClick={() => onQtyChange(item.quantity - 1)}
                 disabled={busy}
-                className="w-7 h-7 rounded-full bg-white shadow-sm flex items-center justify-center disabled:opacity-50"
+                className="w-11 h-11 rounded-full bg-white shadow-sm flex items-center justify-center disabled:opacity-50"
               >
                 <Icon name="remove" className="text-[16px]" />
               </button>
@@ -611,7 +592,7 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
                 type="button"
                 onClick={() => onQtyChange(item.quantity + 1)}
                 disabled={busy || item.quantity >= stockCap}
-                className="w-7 h-7 rounded-full bg-white shadow-sm flex items-center justify-center disabled:opacity-50"
+                className="w-11 h-11 rounded-full bg-white shadow-sm flex items-center justify-center disabled:opacity-50"
               >
                 <Icon name="add" className="text-[16px]" />
               </button>
@@ -622,7 +603,7 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
               <button
                 type="button"
                 onClick={() => setShowQty((v) => !v)}
-                className="flex items-center gap-2 bg-surface-low hover:bg-surface-high border border-outline-variant/30 rounded-md px-3 py-1.5 text-sm font-medium transition"
+                className="flex items-center gap-2 bg-surface-low hover:bg-surface-high border border-outline-variant/30 rounded-md px-3 min-h-[44px] py-1.5 text-sm font-medium transition"
               > {translate("Qty:")} {item.quantity}
                 <Icon name="expand_more" className="text-[16px]" />
               </button>
@@ -633,7 +614,7 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
                       type="button"
                       key={i + 1}
                       onClick={() => { onQtyChange(i + 1); setShowQty(false); }}
-                      className={`w-full text-left px-3 py-2 text-sm hover:bg-surface-low ${item.quantity === i + 1 ? 'bg-surface-low font-semibold' : ''}`}
+                      className={`w-full text-left px-3 min-h-[44px] py-2 text-sm hover:bg-surface-low ${item.quantity === i + 1 ? 'bg-surface-low font-semibold' : ''}`}
                     >
                       {i + 1}
                     </button>

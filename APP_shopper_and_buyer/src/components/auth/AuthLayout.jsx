@@ -21,7 +21,7 @@ export default function AuthLayout({ title, subtitle, children, fullHeight = fal
       <div className="flex items-center justify-end px-4 mb-6">
         <Link
           to="/help"
-          className="p-2 rounded-full hover:bg-surface-low transition-colors"
+          className="w-11 h-11 -mr-2 flex items-center justify-center rounded-full hover:bg-surface-low transition-colors"
           aria-label={translate("Help")}
         >
           <Icon name="help" className="text-[22px] text-on-surface-variant" />

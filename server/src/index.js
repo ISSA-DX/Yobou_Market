@@ -138,7 +138,7 @@ app.use((req, res, next) => {
     // Capacitor WebViews can add cache directives to cross-origin requests
     // when fetch() is called with cache: 'no-store'. Allow them on preflight
     // so Android devices do not surface a misleading generic network error.
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Cache-Control, Pragma');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Cache-Control, Pragma, Idempotency-Key');
     res.setHeader('Access-Control-Max-Age', '86400');
     return res.status(204).end();
   }
@@ -299,6 +299,13 @@ app.use('/api/*', (_req, res) => {
 // generic 500 body so we never leak Prisma error messages,
 // internal paths, or schema details to the public.
 app.use((err, _req, res, _next) => {
+  // Client-side body errors are 4xx, not 500s.
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'INVALID_JSON' });
+  }
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'PAYLOAD_TOO_LARGE' });
+  }
   console.error('[server error]', err);
   const isDev = process.env.NODE_ENV !== 'production';
   res.status(500).json({

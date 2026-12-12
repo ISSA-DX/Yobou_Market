@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
-import { useStore } from '../../store';
 import { formatPrice } from '../../lib/format';
 import { productImage } from '../../lib/productImage';
 import { t as translate } from '../../i18n/core';
@@ -14,8 +13,7 @@ const RANGES = [
 ];
 
 export default function Analytics() {
-  const user = useStore((s) => s.user);
-  const currency = user?.currency || 'XOF';
+  const currency = 'XOF'; // whole FCFA; ignore stale profile currency
   const [days, setDays] = useState(30);
   const apiPath = useMemo(
     () => `/api/vendor/analytics?days=${days}`,

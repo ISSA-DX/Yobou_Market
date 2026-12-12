@@ -172,7 +172,7 @@ export default function ProductPublishedSuccess({ product, action }) {
               <div className="text-on-surface-variant mt-1"> {translate("Each recipient sees the message in their inbox bell and can open it from the partner portal.")} </div>
               <div className="mt-3 flex items-center gap-2">
                 <button type="button" onClick={() => setResult(null)} className="btn-secondary py-1 px-3 text-sm"> {translate("Send another")} </button>
-                <Link to="/products" className="text-primary text-sm hover:underline"> {translate("Back to products")} </Link>
+                <Link to="/products" className="text-primary text-sm hover:underline inline-flex items-center min-h-[44px] px-2"> {translate("Back to products")} </Link>
               </div>
             </div>
           </div>

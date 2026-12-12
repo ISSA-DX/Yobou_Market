@@ -44,11 +44,16 @@ function RequireAuth({ children }) {
   if (!bootDone) return <Spinner />;
   if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
   if (user.role !== 'ADMIN') {
-    // Wrong role for this portal — sign out and bounce to login.
-    logout();
-    return <Navigate to="/login" replace />;
+    // Wrong role for this portal — sign out (in an effect, not during
+    // render) and bounce to login.
+    return <WrongRole logout={logout} />;
   }
   return children;
+}
+
+function WrongRole({ logout }) {
+  useEffect(() => { logout(); }, [logout]);
+  return <Navigate to="/login" replace />;
 }
 
 export default function App() {

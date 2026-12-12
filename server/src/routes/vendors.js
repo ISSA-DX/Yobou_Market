@@ -97,6 +97,7 @@ router.get('/me', requireAuth, requireApprovedVendor, async (req, res, next) => 
 router.patch('/me', requireAuth, requireApprovedVendor, async (req, res, next) => {
   try {
     const data = vendorSelfUpdate.parse(req.body);
+    if (Object.keys(data).length === 0) return res.status(400).json({ error: 'NO_OP' });
     const before = await prisma.vendor.findUnique({ where: { id: req.user.vendor.id } });
     if (!before) return res.status(404).json({ error: 'NOT_FOUND' });
 
@@ -197,7 +198,11 @@ router.patch('/:id/status', requireAuth, requireRole('ADMIN'), async (req, res, 
       where: { id: req.params.id },
       data: {
         status,
-        approvedAt: status === 'APPROVED' ? new Date() : null,
+        // Keep the original approval date through a suspension; only a
+        // fresh approval stamps it, rejection/pending clears it.
+        approvedAt: status === 'APPROVED'
+          ? (before.status === 'APPROVED' ? before.approvedAt : new Date())
+          : status === 'SUSPENDED' ? before.approvedAt : null,
       },
     });
 

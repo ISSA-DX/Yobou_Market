@@ -31,7 +31,7 @@ export default function Wishlist() {
     async function load() {
       try {
         const { products } = await api('/api/products?limit=100');
-        if (alive) setAllProducts(products || []);
+        if (alive) setAllProducts(Array.isArray(products) ? products.filter((p) => p?.id) : []);
       } catch {
         if (alive) {
           setError(translate("Couldn't load your wishlist."));
@@ -75,21 +75,21 @@ export default function Wishlist() {
       // reviewing their saved items.
       toast.addedToCart(p);
     } catch (e) {
-      toast.error(e?.data?.error || 'Could not add to cart');
+      toast.error(translate('Could not add to cart. Please try again.'));
     }
   }
 
   return (
     <div className="px-4 pt-4 pb-6 space-y-4">
       <header className="flex items-center gap-2">
-        <Link to="/profile" className="p-2 -ml-2" aria-label={translate("Back to profile")}>
+        <Link to="/profile" className="w-11 h-11 -ml-2 flex items-center justify-center shrink-0" aria-label={translate("Back to profile")}>
           <Icon name="arrow_back" className="text-[24px]" />
         </Link>
         <div>
           <h1 className="text-headline-md font-bold">{translate("My Wishlist")}</h1>
           {allProducts && (
             <p className="text-label-md text-on-surface-variant">
-              {saved.length} {translate("item")}{saved.length === 1 ? '' : 's'} {translate("saved")} </p>
+              {saved.length} {translate(saved.length === 1 ? 'item' : 'items')} {translate("saved")} </p>
           )}
         </div>
       </header>
@@ -108,10 +108,10 @@ export default function Wishlist() {
             <Icon name="favorite" className="text-[40px] text-on-surface-variant/60" />
           </div>
           <p className="text-title-md font-medium">{translate("Nothing saved yet")}</p>
-          <p className="text-sm mt-1 max-w-xs mx-auto"> {translate("Tap the heart on any product to save it for later. Your wishlist is available on every device you sign in to.")} </p>
+          <p className="text-sm mt-1 max-w-xs mx-auto"> {translate("Tap the heart on any product to save it for later.")} </p>
           <Link
             to="/home"
-            className="mt-4 inline-flex items-center gap-1 bg-primary text-white px-5 py-2.5 rounded-full text-sm font-semibold"
+            className="mt-4 inline-flex items-center gap-1 bg-primary text-white px-5 py-2.5 min-h-[44px] rounded-full text-sm font-semibold"
           >
             <Icon name="explore" className="text-[18px]" /> {translate("Discover products")} </Link>
         </div>
@@ -125,8 +125,8 @@ export default function Wishlist() {
                   <button
                     type="button"
                     onClick={() => toggleWishlist(p.id)}
-                    className="absolute top-2 right-2 z-10 w-8 h-8 rounded-full bg-white text-error shadow-card flex items-center justify-center"
-                    aria-label={`Remove ${p.name} from wishlist`}
+                    className="absolute top-1 right-1 z-10 w-11 h-11 rounded-full bg-white text-error shadow-card flex items-center justify-center"
+                    aria-label={translate('Remove {name} from wishlist', { name: p.name })}
                     title={translate("Remove from wishlist")}
                   >
                     <Icon name="close" className="text-[18px]" />
@@ -150,7 +150,7 @@ export default function Wishlist() {
                     <button
                       type="button"
                       onClick={() => toggleWishlist(id)}
-                      className="text-sm text-primary font-semibold"
+                      className="text-sm text-primary font-semibold min-h-[44px] px-2 inline-flex items-center"
                     > {translate("Remove")} </button>
                   </li>
                 ))}

@@ -73,7 +73,7 @@ export default function OrderDetail() {
     return (
       <div className="card p-6 bg-error/10 text-error">
         {error}
-        <button onClick={() => navigate('/orders')} className="ml-3 text-primary font-semibold">{translate("Back to orders")}</button>
+        <button onClick={() => navigate('/orders')} className="ml-3 text-primary font-semibold inline-flex items-center min-h-[44px] px-2">{translate("Back to orders")}</button>
       </div>
     );
   }
@@ -405,7 +405,7 @@ function TrackingSection({ order, onUpdated }) {
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-bold text-lg">{translate("Tracking")}</h2>
         {!editing && (
-          <button onClick={() => setEditing(true)} className="text-primary font-semibold text-sm">{translate("Edit")}</button>
+          <button onClick={() => setEditing(true)} className="text-primary font-semibold text-sm inline-flex items-center min-h-[44px] px-2">{translate("Edit")}</button>
         )}
       </div>
 

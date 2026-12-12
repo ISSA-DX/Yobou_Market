@@ -14,7 +14,7 @@ export default function ProfileAddresses() {
   const [saving, setSaving] = useState(false);
   const [formErr, setFormErr] = useState('');
 
-  const addresses = data?.addresses || [];
+  const addresses = (Array.isArray(data?.addresses) ? data.addresses : []).filter((a) => a?.id);
 
   function update(k, v) {
     setForm((f) => ({ ...f, [k]: v }));
@@ -29,27 +29,31 @@ export default function ProfileAddresses() {
       setShowForm(false);
       setForm({ recipientName: '', line1: '', city: '', state: '', postal: '', isDefault: true });
     } catch (e) {
-      setFormErr('Could not save address. Check all fields.');
+      setFormErr(translate('Could not save address. Check all fields.'));
     } finally {
       setSaving(false);
     }
   }
 
   async function setDefault(id) {
-    setBusyId(id);
+    setBusyId(id); setFormErr('');
     try {
       await api(`/api/addresses/${id}/default`, { method: 'PATCH' });
       await refetch();
+    } catch {
+      setFormErr(translate('Could not update this address. Please try again.'));
     } finally {
       setBusyId(null);
     }
   }
 
   async function remove(id) {
-    setBusyId(id);
+    setBusyId(id); setFormErr('');
     try {
       await api(`/api/addresses/${id}`, { method: 'DELETE' });
       await refetch();
+    } catch {
+      setFormErr(translate('Could not delete this address. Please try again.'));
     } finally {
       setBusyId(null);
     }
@@ -61,14 +65,15 @@ export default function ProfileAddresses() {
   return (
     <div className="px-4 pt-4 pb-6 max-w-screen-md mx-auto">
       <header className="flex items-center justify-between mb-5">
-        <button type="button" onClick={() => navigate('/profile')} className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></button>
+        <button type="button" onClick={() => navigate('/profile')} className="w-11 h-11 -ml-2 flex items-center justify-center shrink-0" aria-label={translate("Back")}><Icon name="arrow_back" className="text-[24px]" /></button>
         <h1 className="font-bold text-lg">{translate("Addresses")}</h1>
         <span className="w-10" />
       </header>
 
       <button
+        type="button"
         onClick={() => setShowForm((v) => !v)}
-        className="w-full card p-4 flex items-center justify-center gap-2 text-primary font-semibold mb-4 hover:bg-surface-low transition"
+        className="w-full card p-4 min-h-[44px] flex items-center justify-center gap-2 text-primary font-semibold mb-4 hover:bg-surface-low transition"
       >
         <Icon name="add" />
         {showForm ? translate("Close form") : translate("Add new address")}
@@ -79,28 +84,28 @@ export default function ProfileAddresses() {
           <h2 className="font-bold">{translate("New address")}</h2>
           <div>
             <label className="text-label-md text-on-surface-variant">{translate("Recipient name")}</label>
-            <input className="input mt-1" value={form.recipientName} onChange={(e) => update('recipientName', e.target.value)} required placeholder={translate("Full name")} />
+            <input className="input mt-1" value={form.recipientName} onChange={(e) => update('recipientName', e.target.value)} required placeholder={translate("Full name")} aria-label={translate("Recipient name")} autoComplete="name" />
           </div>
           <div>
             <label className="text-label-md text-on-surface-variant">{translate("Street address")}</label>
-            <input className="input mt-1" value={form.line1} onChange={(e) => update('line1', e.target.value)} required placeholder={translate("123 Main St, Apt 4B")} />
+            <input className="input mt-1" value={form.line1} onChange={(e) => update('line1', e.target.value)} required placeholder={translate("123 Main St, Apt 4B")} aria-label={translate("Street address")} autoComplete="street-address" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-label-md text-on-surface-variant">{translate("City")}</label>
-              <input className="input mt-1" value={form.city} onChange={(e) => update('city', e.target.value)} required />
+              <input className="input mt-1" value={form.city} onChange={(e) => update('city', e.target.value)} aria-label={translate("City")} autoComplete="address-level2" required />
             </div>
             <div>
               <label className="text-label-md text-on-surface-variant">{translate("State")}</label>
-              <input className="input mt-1" value={form.state} onChange={(e) => update('state', e.target.value)} required />
+              <input className="input mt-1" value={form.state} onChange={(e) => update('state', e.target.value)} aria-label={translate("State")} autoComplete="address-level1" required />
             </div>
           </div>
           <div>
             <label className="text-label-md text-on-surface-variant">{translate("Postal code")}</label>
-            <input className="input mt-1" value={form.postal} onChange={(e) => update('postal', e.target.value)} required />
+            <input className="input mt-1" value={form.postal} onChange={(e) => update('postal', e.target.value)} aria-label={translate("Postal code")} autoComplete="postal-code" required />
           </div>
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={form.isDefault} onChange={(e) => update('isDefault', e.target.checked)} className="w-4 h-4 rounded border-outline-variant text-primary" /> {translate("Set as default")} </label>
+          <label className="flex items-center gap-2 text-sm min-h-[44px] cursor-pointer">
+            <input type="checkbox" checked={form.isDefault} onChange={(e) => update('isDefault', e.target.checked)} className="w-5 h-5 rounded border-outline-variant text-primary shrink-0" /> {translate("Set as default")} </label>
           {formErr && <div className="text-error text-sm">{formErr}</div>}
           <div className="flex gap-3">
             <button type="button" onClick={() => setShowForm(false)} className="btn-secondary flex-1 py-2.5" disabled={saving}>{translate("Cancel")}</button>
@@ -110,6 +115,8 @@ export default function ProfileAddresses() {
           </div>
         </form>
       )}
+
+      {formErr && !showForm && <div className="card p-3 mb-3 bg-error/10 text-error text-sm" role="alert">{formErr}</div>}
 
       <div className="reveal-stagger stagger-left space-y-3">
         {addresses.map((a) => (
@@ -123,15 +130,17 @@ export default function ProfileAddresses() {
             <div className="mt-3 flex items-center gap-2">
               {!a.isDefault && (
                 <button
+                  type="button"
                   onClick={() => setDefault(a.id)}
                   disabled={busyId === a.id}
-                  className="text-sm text-primary font-semibold px-3 py-1.5 rounded-full bg-primary/10 disabled:opacity-50"
+                  className="text-sm text-primary font-semibold px-3 py-1.5 min-h-[44px] rounded-full bg-primary/10 disabled:opacity-50"
                 > {translate("Set default")} </button>
               )}
               <button
+                type="button"
                 onClick={() => remove(a.id)}
                 disabled={busyId === a.id}
-                className="text-sm text-error font-semibold px-3 py-1.5 rounded-full bg-error/10 disabled:opacity-50"
+                className="text-sm text-error font-semibold px-3 py-1.5 min-h-[44px] rounded-full bg-error/10 disabled:opacity-50"
               > {translate("Delete")} </button>
             </div>
           </div>

@@ -52,7 +52,7 @@ export function ForgotPassword() {
           <Icon name="mark_email_read" className="text-primary text-[28px] shrink-0" />
           <p> {translate("If an account exists for")} <strong>{email}</strong>{translate(", we sent a link to choose a new password. It expires in 30 minutes. Check your spam folder if you don't see it.")} </p>
         </div>
-        <Link to="/login" className="btn-primary w-full py-3 mt-6">{translate("Back to sign in")}</Link>
+        <Link to="/login" className="btn-primary w-full min-h-[44px] py-3 mt-6">{translate("Back to sign in")}</Link>
       </Shell>
     );
   }
@@ -62,13 +62,13 @@ export function ForgotPassword() {
       <form onSubmit={submit} className="space-y-4">
         <label className="block">
           <span className="text-label-md text-on-surface-variant">{translate("Email")}</span>
-          <input className="input mt-1" type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder={translate("you@example.com")} />
+          <input className="input mt-1 min-h-[44px]" type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder={translate("you@example.com")} />
         </label>
         {err && <div className="text-error text-sm">{err}</div>}
-        <button type="submit" disabled={busy} className="btn-primary w-full py-3 disabled:opacity-60">
+        <button type="submit" disabled={busy} className="btn-primary w-full min-h-[44px] py-3 disabled:opacity-60">
           {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Send reset link")} </button>
         <div className="text-center">
-          <Link to="/login" className="text-sm text-primary font-medium">{translate("Back to sign in")}</Link>
+          <Link to="/login" className="text-sm text-primary font-medium inline-flex items-center min-h-[44px] px-3">{translate("Back to sign in")}</Link>
         </div>
       </form>
     </Shell>
@@ -109,7 +109,7 @@ export function ResetPassword() {
   if (!token) {
     return (
       <Shell title={translate("Invalid link")} subtitle={translate("This reset link is incomplete.")}>
-        <Link to="/forgot-password" className="btn-primary w-full py-3">{translate("Request a new link")}</Link>
+        <Link to="/forgot-password" className="btn-primary w-full min-h-[44px] py-3">{translate("Request a new link")}</Link>
       </Shell>
     );
   }
@@ -121,7 +121,7 @@ export function ResetPassword() {
           <Icon name="check_circle" className="text-tertiary text-[28px] shrink-0" />
           <p>{translate("Your password was changed and you were signed out of your other devices. Sign in with your new password.")}</p>
         </div>
-        <button onClick={() => navigate('/login', { replace: true })} className="btn-primary w-full py-3 mt-6">{translate("Sign in")}</button>
+        <button type="button" onClick={() => navigate('/login', { replace: true })} className="btn-primary w-full min-h-[44px] py-3 mt-6">{translate("Sign in")}</button>
       </Shell>
     );
   }
@@ -133,7 +133,7 @@ export function ResetPassword() {
           <span className="text-label-md text-on-surface-variant">{translate("New password")}</span>
           <div className="relative mt-1">
             <input
-              className="input pr-10"
+              className="input pr-12 min-h-[44px]"
               type={show ? 'text' : 'password'}
               required
               minLength={8}
@@ -142,7 +142,7 @@ export function ResetPassword() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant" aria-label={translate("Show password")}>
+            <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-on-surface-variant" aria-label={translate("Show password")}>
               <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
             </button>
           </div>
@@ -150,7 +150,7 @@ export function ResetPassword() {
         <label className="block">
           <span className="text-label-md text-on-surface-variant">{translate("Confirm new password")}</span>
           <input
-            className="input mt-1"
+            className="input mt-1 min-h-[44px]"
             type={show ? 'text' : 'password'}
             required
             autoComplete="new-password"
@@ -162,10 +162,10 @@ export function ResetPassword() {
         {err && (
           <div className="text-error text-sm">
             {err}{' '}
-            {err.includes('expired') && <Link to="/forgot-password" className="text-primary font-semibold">{translate("New link")}</Link>}
+            {err.includes('expired') && <Link to="/forgot-password" className="text-primary font-semibold inline-flex items-center min-h-[44px] px-2">{translate("New link")}</Link>}
           </div>
         )}
-        <button type="submit" disabled={busy || mismatch || password.length < 8} className="btn-primary w-full py-3 disabled:opacity-60">
+        <button type="submit" disabled={busy || mismatch || password.length < 8} className="btn-primary w-full min-h-[44px] py-3 disabled:opacity-60">
           {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Update password")} </button>
       </form>
     </Shell>

@@ -221,7 +221,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
               // Empty string → "no deal" (null). Storing null rather than
               // 0 means the storefront's deal-filter check (`compareAt >
               // price`) correctly excludes the product and we don't
-              // render a misleading "$0.00 was $X.XX" badge.
+              // render a misleading "0 FCFA was X FCFA" badge.
               value={form.compareAtPriceCents == null ? '' : form.compareAtPriceCents}
               onChange={(e) => {
                 const raw = e.target.value;

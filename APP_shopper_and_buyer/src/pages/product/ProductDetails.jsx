@@ -396,17 +396,17 @@ export default function ProductDetails() {
               CTA was already fixed in the v0.3.9 patch; these close
               the same `type="submit"` WebView quirk for the rest of
               the page so no PDP button can reload the WebView. */}
-          <button type="button" onClick={() => navigate(-1)} className="w-10 h-10 rounded-full bg-white/90 backdrop-blur flex items-center justify-center lg:invisible" aria-label={translate("Back")}>
+          <button type="button" onClick={() => navigate(-1)} className="w-11 h-11 rounded-full bg-white/90 backdrop-blur flex items-center justify-center lg:invisible" aria-label={translate("Back")}>
             <Icon name="arrow_back" />
           </button>
           <div className="flex gap-2">
-            <button type="button" onClick={share} className="w-10 h-10 rounded-full bg-white/90 backdrop-blur flex items-center justify-center" aria-label={translate("Share")}>
+            <button type="button" onClick={share} className="w-11 h-11 rounded-full bg-white/90 backdrop-blur flex items-center justify-center" aria-label={translate("Share")}>
               <Icon name="share" />
             </button>
             <button
               type="button"
               onClick={() => toggleWishlist(p.id)}
-              className="w-10 h-10 rounded-full bg-white/90 backdrop-blur flex items-center justify-center"
+              className="w-11 h-11 rounded-full bg-white/90 backdrop-blur flex items-center justify-center"
               aria-label={saved ? translate("Remove from saved") : translate("Save")}
             >
               <Icon name="favorite" fill={saved} className={saved ? 'text-error' : 'text-on-surface'} />
@@ -437,7 +437,7 @@ export default function ProductDetails() {
               key={i}
               type="button"
               onClick={() => showImage(i)}
-              aria-label={`Photo ${i + 1}`}
+              aria-label={translate('Photo {n}', { n: i + 1 })}
               aria-current={i === activeImage}
               className={`shrink-0 w-20 h-20 rounded-xl overflow-hidden bg-surface-low ring-2 transition ${i === activeImage ? 'ring-primary' : 'ring-transparent hover:ring-outline-variant'}`}
             >
@@ -511,7 +511,7 @@ export default function ProductDetails() {
               <span className="text-error">{translate("Out of stock")}</span>
             )}
             <span className="text-on-surface-variant font-medium">
-              · {p.priceCents >= 5000 ? translate("Free delivery") : translate("Free delivery over $50")}
+              · {translate("Delivery fee to be confirmed")}
             </span>
           </div>
         </div>
@@ -525,9 +525,9 @@ export default function ProductDetails() {
                   key={c}
                   type="button"
                   onClick={() => setPickedColor(c)}
-                  className={`flex items-center gap-2 px-3 h-10 rounded-full border transition ${pickedColor === c ? 'border-primary bg-primary-container/30' : 'border-outline-variant/40 bg-white'}`}
+                  className={`flex items-center gap-2 px-3 min-h-[44px] rounded-full border transition ${pickedColor === c ? 'border-primary bg-primary-container/30' : 'border-outline-variant/40 bg-white'}`}
                   aria-pressed={pickedColor === c}
-                  aria-label={`Color ${c}`}
+                  aria-label={translate('Color {name}', { name: c })}
                 >
                   <span
                     className="w-5 h-5 rounded-full border border-outline-variant/40 shrink-0"
@@ -608,7 +608,7 @@ export default function ProductDetails() {
                     title={isOosForPicked
                       ? translate('{color} × {size} — out of stock', { color: pickedColor, size: s })
                       : undefined}
-                    className={`min-w-[3rem] h-10 px-3 rounded-full border text-sm font-medium transition ${
+                    className={`min-w-[44px] min-h-[44px] px-3 rounded-full border text-sm font-medium transition ${
                       isPicked
                         ? 'border-primary bg-primary text-white'
                         : disabled
@@ -641,7 +641,7 @@ export default function ProductDetails() {
               type="button"
               onClick={() => setQty((q) => Math.max(1, q - 1))}
               disabled={qty <= 1}
-              className="w-7 h-7 rounded-full bg-white shadow-card flex items-center justify-center disabled:opacity-50"
+              className="w-11 h-11 rounded-full bg-white shadow-card flex items-center justify-center disabled:opacity-50"
             >
               <Icon name="remove" className="text-[16px]" />
             </button>
@@ -655,7 +655,7 @@ export default function ProductDetails() {
                 return Math.min(cap || 99, Math.max(1, q + 1));
               })}
               disabled={qty >= (hasVariants ? (variantStock || 0) : (p.stock || 99)) || outOfStock}
-              className="w-7 h-7 rounded-full bg-white shadow-card flex items-center justify-center disabled:opacity-50"
+              className="w-11 h-11 rounded-full bg-white shadow-card flex items-center justify-center disabled:opacity-50"
             >
               <Icon name="add" className="text-[16px]" />
             </button>
@@ -677,9 +677,9 @@ export default function ProductDetails() {
           </div>
           <div className="flex-1">
             <div className="font-semibold text-sm">
-              {p.priceCents * qty >= 5000 ? translate("Free delivery") : `Delivery ${formatPrice(499, currency)}`}
+              {translate("Delivery fee to be confirmed")}
             </div>
-            <div className="text-label-md text-on-surface-variant">{translate("Arrives in 2–4 business days")}</div>
+            <div className="text-label-md text-on-surface-variant">{translate("Pay in cash when your order arrives.")}</div>
             {/* Stock urgency — appears only when stock is low (
                 either the variant's, or the product's if no
                 variants). Keeps the value-prop honest without
@@ -712,8 +712,8 @@ export default function ProductDetails() {
           </div>
           <div className="card p-3 flex flex-col items-center gap-1">
             <Icon name="assignment_return" className="text-primary text-[20px]" />
-            <span className="text-label-md font-semibold">{translate("Free returns")}</span>
-            <span className="text-label-md text-on-surface-variant">{translate("Within 30 days")}</span>
+            <span className="text-label-md font-semibold">{translate("Easy returns")}</span>
+            <span className="text-label-md text-on-surface-variant">{translate("15-day policy")}</span>
           </div>
           <div className="card p-3 flex flex-col items-center gap-1">
             <Icon name="verified" className="text-primary text-[20px]" />
@@ -745,7 +745,7 @@ export default function ProductDetails() {
             </div>
             <Link
               to={`/categories`}
-              className="text-label-md text-primary font-semibold whitespace-nowrap"
+              className="text-label-md text-primary font-semibold whitespace-nowrap inline-flex items-center min-h-[44px] px-2 -my-2"
               aria-label={translate("Browse product categories")}
             > {translate("Browse categories →")} </Link>
           </div>
@@ -762,42 +762,38 @@ export default function ProductDetails() {
             state machinery needed. */}
         <div className="reveal reveal-wipe card divide-y divide-outline-variant/30">
           <details className="group p-4">
-            <summary className="flex items-center justify-between cursor-pointer list-none">
+            <summary className="flex items-center justify-between cursor-pointer list-none min-h-[44px]">
               <span className="flex items-center gap-2 font-semibold text-sm">
                 <Icon name="local_shipping" className="text-primary text-[18px]" /> {translate("Shipping")} </span>
               <Icon name="expand_more" className="text-on-surface-variant group-open:rotate-180 transition-transform" />
             </summary>
             <div className="mt-2 text-sm text-on-surface-variant space-y-1.5 pl-7">
-              <div>{translate("• Standard delivery 2–4 business days")}</div>
-              <div>{translate("• Free delivery on orders over")} {formatPrice(5000, currency)}</div>
-              <div>• {p.priceCents * qty >= 5000 ? translate("Your order qualifies for FREE delivery") : `Add ${formatPrice(5000 - p.priceCents * qty, currency)} more to qualify for FREE delivery`}</div>
+                            <div>{translate("• Delivery fee to be confirmed")}</div>
               <div>{translate("• Tracking updated by SMS and in-app notifications")}</div>
             </div>
           </details>
           <details className="group p-4">
-            <summary className="flex items-center justify-between cursor-pointer list-none">
+            <summary className="flex items-center justify-between cursor-pointer list-none min-h-[44px]">
               <span className="flex items-center gap-2 font-semibold text-sm">
                 <Icon name="assignment_return" className="text-primary text-[18px]" /> {translate("Returns")} </span>
               <Icon name="expand_more" className="text-on-surface-variant group-open:rotate-180 transition-transform" />
             </summary>
             <div className="mt-2 text-sm text-on-surface-variant space-y-1.5 pl-7">
-              <div>{translate("• Free returns within 30 days of delivery")}</div>
+              <div>{translate("• Returns within 15 days of delivery")}</div>
               <div>{translate("• Items must be unworn/unused with original packaging")}</div>
               <div>{translate("• Refund processed within 5 business days of receipt")}</div>
               <div>{translate("• Start a return from Profile → Orders → Request return")}</div>
             </div>
           </details>
           <details className="group p-4">
-            <summary className="flex items-center justify-between cursor-pointer list-none">
+            <summary className="flex items-center justify-between cursor-pointer list-none min-h-[44px]">
               <span className="flex items-center gap-2 font-semibold text-sm">
                 <Icon name="credit_card" className="text-primary text-[18px]" /> {translate("Payment options")} </span>
               <Icon name="expand_more" className="text-on-surface-variant group-open:rotate-180 transition-transform" />
             </summary>
             <div className="mt-2 text-sm text-on-surface-variant space-y-1.5 pl-7">
-              <div>{translate("• Credit & debit cards (Visa, Mastercard, Amex)")}</div>
-              <div>{translate("• Cash on delivery (no extra fee)")}</div>
-              <div>{translate("• Secure checkout via 256-bit SSL + 3-D Secure")}</div>
-              <div>{translate("• Saved cards available from step 2 of checkout")}</div>
+              <div>{translate("• Cash on delivery — the only payment method available right now")}</div>
+              <div>{translate("• Card, PayPal and mobile money are paused")}</div>
             </div>
           </details>
         </div>

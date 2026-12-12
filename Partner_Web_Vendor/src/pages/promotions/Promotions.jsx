@@ -117,7 +117,7 @@ export default function Promotions() {
           </div>
 
           <Field label={translate("Headline")}>
-            <input className="input" maxLength={80} value={form.title} onChange={(e) => set('title', e.target.value)} placeholder={translate("e.g. New season serums — free delivery in Bamako")} />
+            <input className="input" maxLength={80} value={form.title} onChange={(e) => set('title', e.target.value)} placeholder={translate("e.g. New season serums — new arrivals in Bamako")} />
           </Field>
           <Field label={translate("Subtitle (optional)")}>
             <input className="input" maxLength={160} value={form.subtitle} onChange={(e) => set('subtitle', e.target.value)} />

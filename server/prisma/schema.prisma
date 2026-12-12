@@ -35,7 +35,7 @@ model User {
   reviews                Review[]
 
   // Preferences
-  language           String  @default("en")
+  language           String  @default("fr")
   currency           String  @default("XOF")
   theme              String  @default("system") // light | dark | system
   notifyOrderUpdates Boolean @default(true)

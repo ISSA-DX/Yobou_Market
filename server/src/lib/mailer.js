@@ -56,14 +56,27 @@ function layout(title, bodyHtml) {
     <tr><td style="background:#1d4ed8;color:#fff;padding:16px 24px;font-size:20px;font-weight:bold">Yobou</td></tr>
     <tr><td style="padding:24px"><h1 style="font-size:20px;margin:0 0 12px">${title}</h1>${bodyHtml}</td></tr>
     <tr><td style="padding:16px 24px;font-size:12px;color:#6b7280;border-top:1px solid #eef0f4">
-      You receive this email because you have a Yobou account.</td></tr>
+      Vous recevez cet e-mail car vous avez un compte Yobou. / You receive this email because you have a Yobou account.</td></tr>
   </table></td></tr></table></body></html>`;
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const money = (c) => `$${(c / 100).toFixed(2)}`;
+// Stored amounts are whole FCFA (historical *Cents field names).
+const { formatFCFA: money } = require('./currency');
+// French is the default language; English only when the user chose it.
+const isEn = (language) => typeof language === 'string' && language.toLowerCase().startsWith('en');
 
-function resetPasswordEmail({ name, url, minutes }) {
+function resetPasswordEmail({ name, url, minutes, language }) {
+  if (!isEn(language)) {
+    return {
+      subject: 'Réinitialisez votre mot de passe Yobou',
+      text: `Bonjour ${name},\n\nUtilisez ce lien pour choisir un nouveau mot de passe (valable ${minutes} minutes) :\n${url}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail — votre mot de passe reste inchangé.`,
+      html: layout('Réinitialisez votre mot de passe', `<p>Bonjour ${esc(name)},</p>
+      <p>Cliquez sur le bouton pour choisir un nouveau mot de passe. Le lien est valable ${minutes} minutes et ne fonctionne qu'une fois.</p>
+      <p style="margin:24px 0"><a href="${esc(url)}" style="background:#1d4ed8;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Choisir un nouveau mot de passe</a></p>
+      <p style="font-size:13px;color:#6b7280">Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail — votre mot de passe reste inchangé.</p>`),
+    };
+  }
   return {
     subject: 'Reset your Yobou password',
     text: `Hi ${name},\n\nUse this link to choose a new password (valid ${minutes} minutes):\n${url}\n\nIf you didn't ask for this, ignore this email — your password stays the same.`,
@@ -74,25 +87,42 @@ function resetPasswordEmail({ name, url, minutes }) {
   };
 }
 
-function orderConfirmationEmail({ name, order, url }) {
+function orderConfirmationEmail({ name, order, url, language }) {
+  const en = isEn(language);
+  const t = en
+    ? { item: 'Item', subtotal: 'Subtotal', delivery: 'Delivery', toConfirm: 'To be confirmed', total: 'Total',
+        subject: (short) => `Order ${short} confirmed`,
+        thanks: (short) => `Thanks for your order ${short}`,
+        received: "we've received your order.",
+        cod: 'You will pay the courier on delivery.', paid: 'Payment received.',
+        track: 'Track your order',
+        text: (short, total, cod) => `Hi ${name},\n\nThanks for your order ${short} — total ${total} (${cod ? 'pay on delivery' : 'paid'}). Delivery fee to be confirmed.\nTrack it here: ${url}` }
+    : { item: 'Article', subtotal: 'Sous-total', delivery: 'Livraison', toConfirm: 'À confirmer', total: 'Total',
+        subject: (short) => `Commande ${short} confirmée`,
+        thanks: (short) => `Merci pour votre commande ${short}`,
+        received: 'nous avons bien reçu votre commande.',
+        cod: 'Vous paierez le livreur à la livraison.', paid: 'Paiement reçu.',
+        track: 'Suivre votre commande',
+        text: (short, total, cod) => `Bonjour ${name},\n\nMerci pour votre commande ${short} — total ${total} (${cod ? 'paiement à la livraison' : 'payée'}). Frais de livraison à confirmer.\nSuivez-la ici : ${url}` };
   const short = `#${order.id.slice(-6).toUpperCase()}`;
-  const rows = order.items.map((i) => `<tr><td style="padding:6px 0">${esc(i.product?.name || 'Item')} × ${i.quantity}</td>
+  const rows = order.items.map((i) => `<tr><td style="padding:6px 0">${esc(i.product?.name || t.item)} × ${i.quantity}</td>
     <td align="right">${money(i.priceCents * i.quantity)}</td></tr>`).join('');
   const lines = [
-    ['Subtotal', money(order.subtotalCents)],
+    [t.subtotal, money(order.subtotalCents)],
     ...(order.discountCents ? [[`Promo ${order.couponCode}`, `−${money(order.discountCents)}`]] : []),
-    ['Delivery', order.shippingCents ? money(order.shippingCents) : 'Free'],
+    // shippingCents 0 = fee still to be confirmed, never "free".
+    [t.delivery, order.shippingCents ? money(order.shippingCents) : t.toConfirm],
   ];
   return {
-    subject: `Order ${short} confirmed`,
-    text: `Hi ${name},\n\nThanks for your order ${short} — total ${money(order.totalCents)} (${order.paymentMethod === 'COD' ? 'pay on delivery' : 'paid'}).\nTrack it here: ${url}`,
-    html: layout(`Thanks for your order ${short}`, `<p>Hi ${esc(name)}, we've received your order.</p>
+    subject: t.subject(short),
+    text: t.text(short, money(order.totalCents), order.paymentMethod === 'COD'),
+    html: layout(t.thanks(short), `<p>${en ? 'Hi' : 'Bonjour'} ${esc(name)}, ${t.received}</p>
       <table width="100%" style="font-size:14px;border-collapse:collapse">${rows}
       ${lines.map(([k, v]) => `<tr><td style="padding:4px 0;color:#6b7280">${esc(k)}</td><td align="right" style="color:#6b7280">${v}</td></tr>`).join('')}
-      <tr><td style="padding:8px 0;font-weight:bold;border-top:1px solid #eef0f4">Total</td>
+      <tr><td style="padding:8px 0;font-weight:bold;border-top:1px solid #eef0f4">${t.total}</td>
       <td align="right" style="font-weight:bold;border-top:1px solid #eef0f4">${money(order.totalCents)}</td></tr></table>
-      <p>${order.paymentMethod === 'COD' ? 'You will pay the courier on delivery.' : 'Payment received.'}</p>
-      <p style="margin:24px 0"><a href="${esc(url)}" style="background:#1d4ed8;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Track your order</a></p>`),
+      <p>${order.paymentMethod === 'COD' ? t.cod : t.paid}</p>
+      <p style="margin:24px 0"><a href="${esc(url)}" style="background:#1d4ed8;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">${t.track}</a></p>`),
   };
 }
 

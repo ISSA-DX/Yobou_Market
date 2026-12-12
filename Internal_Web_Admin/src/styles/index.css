@@ -480,3 +480,11 @@ html.dark,
   .border-outline-variant\/30,
   .border-outline-variant\/40 { border-color: rgba(0, 0, 0, 0.55) !important; }
 }
+
+
+/* Admin touch-target floor (2026-12-13 bug audit): obvious <36px
+   controls (btn-sm, py-1/py-1.5 button overrides, compact selects)
+   get a 44px minimum height. Admin-only override; the shared design
+   block above stays identical across apps. */
+.btn, .btn-sm, .btn-icon { min-height: 44px; }
+.input { min-height: 44px; }

@@ -29,7 +29,7 @@ export default function PromoBanner({ code = 'YOBAPP20', discount = '20% off' })
       <button
         type="button"
         onClick={dismiss}
-        className="absolute top-2 right-2 p-1 rounded-full bg-white/15 hover:bg-white/25 transition"
+        className="absolute top-1 right-1 w-11 h-11 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 transition"
         aria-label={translate("Dismiss promotion")}
       >
         <Icon name="close" className="text-[16px]" />

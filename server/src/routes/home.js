@@ -44,7 +44,7 @@ const adminRouter = express.Router();
 const adminOnly = [requireAuth, requireRole('ADMIN')];
 
 const bad = (res, err) => res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
-const refresh = () => pushPublic('home_updated', JSON.stringify({ at: new Date().toISOString() }));
+const refresh = () => pushPublic('home_updated', { at: new Date().toISOString() });
 const toDate = (v) => (v ? new Date(v) : null);
 
 publicRouter.get('/home', async (_req, res, next) => {

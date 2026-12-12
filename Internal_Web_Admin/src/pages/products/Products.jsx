@@ -276,7 +276,7 @@ export default function Products() {
               <Icon name={a.icon} className="text-[18px]" /> {translate(a.label)}
             </button>
           ))}
-          <button onClick={() => setSelected(new Set())} className="ml-auto text-sm text-on-surface-variant hover:underline">{translate("Clear selection")}</button>
+          <button onClick={() => setSelected(new Set())} className="ml-auto text-sm text-on-surface-variant hover:underline inline-flex items-center min-h-[44px] px-2">{translate("Clear selection")}</button>
         </div>
       )}
 

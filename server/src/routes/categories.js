@@ -367,14 +367,14 @@ router.post('/', requireAuth, requireRole('ADMIN'), async (req, res, next) => {
       });
       // Push a catalog event so any connected client (admin picker,
       // shopper category browser) can refresh without a round-trip.
-      pushPublic('category_created', JSON.stringify({
+      pushPublic('category_created', {
         id: created.id,
         name: created.name,
         slug: created.slug,
         isActive: created.isActive,
         productCount: 0,
         source: 'curated',
-      }));
+      });
       res.status(201).json({ category: serializeCategory({ ...created, subcategories: [] }) });
     } catch (e) {
       if (e && e.code === 'P2002') {
@@ -430,7 +430,7 @@ router.patch('/:id', requireAuth, requireRole('ADMIN'), async (req, res, next) =
       });
       const [counts, subCounts] = await Promise.all([getCategoryCounts(), getSubcategoryCounts()]);
       const payload = serializeCategory(updated, counts, subCounts, { includeInactiveSubs: true });
-      pushPublic('category_updated', JSON.stringify({ id: payload.id, name: payload.name, slug: payload.slug, isActive: payload.isActive }));
+      pushPublic('category_updated', { id: payload.id, name: payload.name, slug: payload.slug, isActive: payload.isActive });
       res.json({ category: payload });
     } catch (e) {
       if (e && e.code === 'P2002') {
@@ -477,9 +477,9 @@ router.delete('/:id', requireAuth, requireRole('ADMIN'), async (req, res, next) 
       entityId: existing.id,
       meta: { name: existing.name, hardDelete: action === 'category.delete' },
     });
-    pushPublic(action === 'category.archive' ? 'category_archived' : 'category_deleted', JSON.stringify({
+    pushPublic(action === 'category.archive' ? 'category_archived' : 'category_deleted', {
       id: existing.id, name: existing.name, hardDelete: action === 'category.delete',
-    }));
+    });
     res.json({ category: { id: result.id, name: result.name, slug: result.slug, isActive: result.isActive, productCount, source: 'curated' } });
   } catch (err) { next(err); }
 });
@@ -529,7 +529,7 @@ router.post('/:id/subcategories', requireAuth, requireRole('ADMIN'), async (req,
       }
       throw e;
     }
-    pushPublic('category_updated', JSON.stringify({ id: cat.id, name: cat.name, slug: cat.slug, isActive: cat.isActive }));
+    pushPublic('category_updated', { id: cat.id, name: cat.name, slug: cat.slug, isActive: cat.isActive });
     res.status(201).json({ category: await loadCategoryPayload(cat.id) });
   } catch (err) {
     if (err?.name === 'ZodError') return zodError(res, err);
@@ -575,7 +575,7 @@ router.patch('/:id/subcategories/:subId', requireAuth, requireRole('ADMIN'), asy
       meta: { category: sub.category.name, name: sub.name, changes: Object.keys(patch) },
     });
     const c = sub.category;
-    pushPublic('category_updated', JSON.stringify({ id: c.id, name: c.name, slug: c.slug, isActive: c.isActive }));
+    pushPublic('category_updated', { id: c.id, name: c.name, slug: c.slug, isActive: c.isActive });
     res.json({ category: await loadCategoryPayload(c.id) });
   } catch (err) {
     if (err?.name === 'ZodError') return zodError(res, err);
@@ -600,7 +600,7 @@ router.delete('/:id/subcategories/:subId', requireAuth, requireRole('ADMIN'), as
       meta: { category: sub.category.name, name: sub.name, productCount: inUse },
     });
     const c = sub.category;
-    pushPublic('category_updated', JSON.stringify({ id: c.id, name: c.name, slug: c.slug, isActive: c.isActive }));
+    pushPublic('category_updated', { id: c.id, name: c.name, slug: c.slug, isActive: c.isActive });
     res.json({ archived: inUse > 0, productCount: inUse, category: await loadCategoryPayload(c.id) });
   } catch (err) { next(err); }
 });

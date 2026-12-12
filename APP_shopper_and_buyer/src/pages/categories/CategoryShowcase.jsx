@@ -14,6 +14,7 @@ import ProductRow from '../home/ProductRow';
 import Rail, { RAIL_ITEM } from '../../components/Rail';
 import { productImage } from '../../lib/productImage';
 import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
+import { formatFCFA } from '../../lib/currency';
 import { useStore } from '../../store';
 import { categoryPath } from '../../lib/categoryTheme';
 import { categoryLabel, contentLabel } from '../../lib/categoryName';
@@ -157,7 +158,7 @@ export function DepartmentShelf({ category, sub, products, theme, onAdd }) {
           <h2 id={`shelf-${sub.slug}`} className="text-title-md font-bold truncate">{categoryLabel(sub.name)}</h2>
           {sub.description && <p className="text-label-sm text-on-surface-variant truncate">{contentLabel(sub.description)}</p>}
         </div>
-        <Link to={categoryPath(category, sub)} className="shrink-0 inline-flex items-center gap-0.5 text-sm text-primary font-semibold"> {translate("See all")} <Icon name="chevron_right" className="text-[18px]" />
+        <Link to={categoryPath(category, sub)} className="shrink-0 inline-flex items-center gap-0.5 text-sm text-primary font-semibold min-h-[44px] px-2 -my-2"> {translate("See all")} <Icon name="chevron_right" className="text-[18px]" />
         </Link>
       </div>
       <ProductRow products={products} onAdd={onAdd} cardWidth={RAIL_CARD} />
@@ -167,23 +168,32 @@ export function DepartmentShelf({ category, sub, products, theme, onAdd }) {
 
 // ---------------------------------------------------------------------------
 
+// Whole-FCFA filter bands (stored amounts are FCFA integers — see
+// lib/currency.js). These are filter ranges, not prices, so they use
+// round FCFA boundaries and FCFA formatting, never a $ prefix.
 const BANDS = [
-  { key: 'u25', max: 2500 },
-  { key: '25-50', min: 2500, max: 5000 },
-  { key: '50-100', min: 5000, max: 10000 },
-  { key: '100-250', min: 10000, max: 25000 },
-  { key: '250-500', min: 25000, max: 50000 },
-  { key: '500+', min: 50000 },
+  { key: 'u5000', max: 5000 },
+  { key: '5000-10000', min: 5000, max: 10000 },
+  { key: '10000-25000', min: 10000, max: 25000 },
+  { key: '25000-50000', min: 25000, max: 50000 },
+  { key: '50000+', min: 50000 },
 ];
 
 /** Price bands that actually contain products in this scope. */
-export function priceBands(products, currency) {
-  const fmt = (c) => formatPrice(c, currency).replace(/[.,]00(?=\D*$)/, '');
+export function priceBands(products) {
+  const list = Array.isArray(products) ? products : [];
+  const fmt = (amount) => formatFCFA(amount);
   return BANDS
     .map((b) => ({
       ...b,
-      count: products.filter((p) => (b.min == null || p.priceCents >= b.min) && (b.max == null || p.priceCents < b.max)).length,
-      label: b.min == null ? `Under ${fmt(b.max)}` : b.max == null ? `${fmt(b.min)}+` : `${fmt(b.min)} – ${fmt(b.max)}`,
+      count: list.filter((p) => typeof p?.priceCents === 'number'
+        && (b.min == null || p.priceCents >= b.min)
+        && (b.max == null || p.priceCents < b.max)).length,
+      label: b.min == null
+        ? translate('Under {amount}', { amount: fmt(b.max) })
+        : b.max == null
+          ? translate('{amount} and over', { amount: fmt(b.min) })
+          : `${fmt(b.min)} – ${fmt(b.max)}`,
     }))
     .filter((b) => b.count > 0);
 }
@@ -316,7 +326,7 @@ export function CollectionShelf({ collection, onAdd }) {
           <h2 id={`coll-${collection.slug}`} className="text-title-lg font-bold truncate">{collection.name}</h2>
           {collection.description && <p className="text-label-md text-on-surface-variant line-clamp-1">{collection.description}</p>}
         </div>
-        <Link to={`/collections/${collection.slug}`} className="shrink-0 inline-flex items-center gap-0.5 text-sm text-primary font-semibold"> {translate("See all")} <Icon name="chevron_right" className="text-[18px]" />
+        <Link to={`/collections/${collection.slug}`} className="shrink-0 inline-flex items-center gap-0.5 text-sm text-primary font-semibold min-h-[44px] px-2 -my-2"> {translate("See all")} <Icon name="chevron_right" className="text-[18px]" />
         </Link>
       </div>
       <div className="px-3">

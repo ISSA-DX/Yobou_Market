@@ -54,7 +54,7 @@ export default function Finance() {
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h2 className="font-bold text-lg">{translate("Payout requests")}</h2>
-          <select className="input w-auto py-1.5" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <select aria-label={translate("Status")} className="input w-auto py-1.5 min-h-[44px]" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="REQUESTED">{translate("Waiting")}</option>
             <option value="PAID">{translate("Paid")}</option>
             <option value="REJECTED">{translate("Rejected")}</option>
@@ -135,7 +135,7 @@ export default function Finance() {
                   <td className="px-4 py-3 text-right">{money(s.grossSalesCents)}</td>
                   <td className="px-4 py-3 text-right text-tertiary">{money(s.commissionCents)}</td>
                   <td className="px-4 py-3 text-right">
-                    <button onClick={() => setCommission(s)} className="font-semibold text-primary hover:underline" title={translate("Change commission rate")}>
+                    <button onClick={() => setCommission(s)} className="font-semibold text-primary hover:underline inline-flex items-center min-h-[44px] px-1" title={translate("Change commission rate")}>
                       {((s.commissionBps || 0) / 100).toFixed(1)}%
                     </button>
                   </td>

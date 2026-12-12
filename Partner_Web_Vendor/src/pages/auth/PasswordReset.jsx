@@ -68,7 +68,7 @@ export function ForgotPassword() {
         <button type="submit" disabled={busy} className="btn-primary w-full py-3 disabled:opacity-60">
           {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Send reset link")} </button>
         <div className="text-center">
-          <Link to="/login" className="text-sm text-primary font-medium inline-flex items-center min-h-[40px] px-2">{translate("Back to sign in")}</Link>
+          <Link to="/login" className="text-sm text-primary font-medium inline-flex items-center min-h-[44px] px-2">{translate("Back to sign in")}</Link>
         </div>
       </form>
     </Shell>

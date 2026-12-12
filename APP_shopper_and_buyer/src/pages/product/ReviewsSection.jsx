@@ -49,10 +49,10 @@ export default function ReviewsSection({ productId, onChanged }) {
 
   const { data, error, loading, refetch } = useApi(path, { auth: !!user });
 
-  const reviews = data?.reviews || [];
+  const reviews = (Array.isArray(data?.reviews) ? data.reviews : []).filter((r) => r?.id);
   const total = data?.total || 0;
   const averageRating = data?.averageRating || 0;
-  const breakdown = data?.breakdown || { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+  const breakdown = data?.breakdown && typeof data.breakdown === 'object' ? data.breakdown : { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   // The list endpoint returns the first 20 rows. If the user has
   // reviewed and it's on this page, surface it for the "edit your
   // review" affordance in the write modal.
@@ -73,7 +73,7 @@ export default function ReviewsSection({ productId, onChanged }) {
         toast.error(translate("You already reviewed this product."));
         return;
       }
-      toast.error(e.data?.message || e.message || 'Could not post your review.');
+      toast.error(translate('Could not post your review. Please try again.'));
     }
   }
 
@@ -98,7 +98,7 @@ export default function ReviewsSection({ productId, onChanged }) {
                 ))}
               </div>
               <span className="text-label-md text-on-surface-variant">
-                {total} {translate("review")}{total === 1 ? '' : 's'}
+                {total} {translate(total === 1 ? 'review' : 'reviews')}
               </span>
             </div>
           ) : (
@@ -176,14 +176,14 @@ export default function ReviewsSection({ productId, onChanged }) {
         <ul id="review-list" className="reveal-stagger stagger-flip space-y-3">
           {reviews.map((r) => (
             <ReviewCard key={r.id} review={r} onDelete={async () => {
-              if (!window.confirm('Delete this review?')) return;
+              if (!window.confirm(translate('Delete this review?'))) return;
               try {
                 await api(`/api/reviews/${r.id}`, { method: 'DELETE' });
                 toast.success(translate("Review removed."));
                 refetch();
                 onChanged?.();
               } catch (e) {
-                toast.error(e.data?.message || translate("Could not delete your review."));
+                toast.error(translate("Could not delete your review."));
               }
             }} canDelete={user && (r.user?.id === user.id || user.role === 'ADMIN')} />
           ))}
@@ -208,7 +208,7 @@ export default function ReviewsSection({ productId, onChanged }) {
 
       {!user && (
         <p className="mt-3 text-label-md text-on-surface-variant">
-          <Link to="/login" className="text-primary font-semibold">{translate("Sign in")}</Link> {translate("to write a review.")} </p>
+          <Link to="/login" className="text-primary font-semibold inline-flex items-center min-h-[44px] px-2">{translate("Sign in")}</Link> {translate("to write a review.")} </p>
       )}
     </section>
   );
@@ -226,7 +226,7 @@ function Histogram({ breakdown, total, active, onPick }) {
             key={n}
             type="button"
             onClick={() => onPick(n)}
-            className={`w-full flex items-center gap-2 text-left rounded-md px-1 py-0.5 transition ${isActive ? 'bg-primary-container/30' : 'hover:bg-surface-low'}`}
+            className={`w-full min-h-[44px] flex items-center gap-2 text-left rounded-md px-1 py-0.5 transition ${isActive ? 'bg-primary-container/30' : 'hover:bg-surface-low'}`}
             aria-pressed={isActive}
             aria-label={translate('{stars} stars — {count} reviews', { stars: n, count })}
           >
@@ -274,7 +274,7 @@ function ReviewCard({ review, onDelete, canDelete }) {
           <button
             type="button"
             onClick={onDelete}
-            className="text-label-md text-on-surface-variant hover:text-error"
+            className="text-label-md text-on-surface-variant hover:text-error w-11 h-11 -my-2 -mr-2 flex items-center justify-center shrink-0"
             aria-label={translate("Delete this review")}
             title={translate("Delete")}
           >

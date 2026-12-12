@@ -6,7 +6,7 @@ import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
 import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
-import { t as translate, getLocale } from '../../i18n/core';
+import { t as translate } from '../../i18n/core';
 
 export default function CheckoutSuccess() {
   const { orderId } = useParams();
@@ -16,7 +16,7 @@ export default function CheckoutSuccess() {
   const { data, error, loading, refetch } = useApi(`/api/orders/${orderId}`);
   const { data: recData } = useApi('/api/products?limit=6');
   const order = data?.order;
-  const recommended = (recData?.products || []).slice(0, 6);
+  const recommended = (Array.isArray(recData?.products) ? recData.products : []).filter((p) => p?.id).slice(0, 6);
   const pendingMobileMoney = order?.paymentMethod === 'MOBILE_MONEY' && order?.status === 'PLACED';
   const isPaid = order?.status === 'PAID' || pendingMobileMoney;
 
@@ -35,7 +35,7 @@ export default function CheckoutSuccess() {
   return (
     <div className="pt-6 text-center">
       <header className="flex items-center justify-between mb-8">
-        <button type="button" onClick={() => navigate('/home')} className="p-2 -ml-2"><Icon name="close" className="text-[24px]" /></button>
+        <button type="button" onClick={() => navigate('/home')} className="w-11 h-11 -ml-2 flex items-center justify-center shrink-0" aria-label={translate("Close")}><Icon name="close" className="text-[24px]" /></button>
         <img src="/yobou-logo-express-horizontal-800.png" alt="Yobou Express" className="h-10 w-auto max-w-[140px] object-contain rounded-lg bg-white px-1.5 py-1 shadow-pop" />
         <span className="w-10" />
       </header>
@@ -63,15 +63,15 @@ export default function CheckoutSuccess() {
           <div className="font-bold mt-1">#{(order.id || '').slice(-8).toUpperCase()}</div>
         </div>
         <div className="card p-4">
-          <div className="text-label-md text-on-surface-variant">{translate("Estimated delivery")}</div>
-          <div className="font-bold mt-1">{new Date(Date.now() + 3 * 86400000).toLocaleDateString(getLocale(), { weekday: 'short', month: 'short', day: 'numeric' })}</div>
+          <div className="text-label-md text-on-surface-variant">{translate("Payment")}</div>
+          <div className="font-bold mt-1">{order.paymentMethod === 'COD' ? translate("Cash on delivery") : translate("Delivery fee to be confirmed")}</div>
         </div>
       </div>
 
       <div className="mt-4 card p-4 text-left">
         <div className="flex items-center justify-between">
           <div>
-            <div className="text-label-md text-on-surface-variant">{pendingMobileMoney ? translate("Total to pay") : translate("Total paid")}</div>
+            <div className="text-label-md text-on-surface-variant">{order.status === 'PAID' ? translate("Total paid") : translate("Total to pay")}</div>
             <div className="text-headline-md font-bold">{formatPrice(order.totalCents, currency)}</div>
           </div>
           <div className={statusChipClass}>
@@ -181,7 +181,7 @@ function RecommendedCard({ product, currency, refreshCart }) {
       <button
         onClick={addToCart}
         disabled={adding || outOfStock}
-        className={`mt-auto w-full py-2 px-3 rounded-full text-xs font-semibold border-2 transition flex items-center justify-center ${
+        className={`mt-auto w-full py-2 px-3 min-h-[44px] rounded-full text-xs font-semibold border-2 transition flex items-center justify-center ${
           added
             ? 'bg-green-50 border-green-500 text-green-700 hover:bg-green-100'
             : outOfStock

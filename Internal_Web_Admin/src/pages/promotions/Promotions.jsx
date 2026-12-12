@@ -120,7 +120,8 @@ export default function Promotions() {
 }
 
 const toDateInput = (iso) => (iso ? new Date(iso).toISOString().slice(0, 10) : '');
-const centsToInput = (c) => (c == null ? '' : String(c / 100));
+// Stored amounts are whole FCFA (historical *Cents names): no /100.
+const centsToInput = (c) => (c == null ? '' : String(c));
 
 function CouponModal({ coupon, onClose, onSaved }) {
   const isNew = !coupon.id;
@@ -147,7 +148,7 @@ function CouponModal({ coupon, onClose, onSaved }) {
       return;
     }
     setBusy(true); setErr('');
-    const cents = (v) => (v === '' ? null : Math.round(Number(String(v).replace(',', '.')) * 100));
+    const cents = (v) => (v === '' ? null : Math.round(Number(String(v).replace(/\s/g, '').replace(',', '.')))); // whole FCFA
     const body = {
       code: f.code.trim(),
       description: f.description.trim() || null,
@@ -205,18 +206,18 @@ function CouponModal({ coupon, onClose, onSaved }) {
           </select>
         </label>
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">{f.kind === 'PERCENT' ? translate("Percent (1–100)") : translate("Amount off ($)")}</span>
-          <input className="input mt-1" type="number" required min={f.kind === 'PERCENT' ? 1 : 0.01} max={f.kind === 'PERCENT' ? 100 : undefined} step={f.kind === 'PERCENT' ? 1 : 0.01} value={f.value} onChange={set('value')} />
+          <span className="text-label-md text-on-surface-variant">{f.kind === 'PERCENT' ? translate("Percent (1–100)") : translate("Amount off (FCFA)")}</span>
+          <input className="input mt-1" type="number" required min={1} max={f.kind === 'PERCENT' ? 100 : undefined} step={1} inputMode="numeric" value={f.value} onChange={set('value')} />
         </label>
         {f.kind === 'PERCENT' && (
           <label className="block">
-            <span className="text-label-md text-on-surface-variant">{translate("Max discount ($, optional)")}</span>
-            <input className="input mt-1" type="number" min={0.01} step={0.01} value={f.maxDiscount} onChange={set('maxDiscount')} />
+            <span className="text-label-md text-on-surface-variant">{translate("Max discount (FCFA, optional)")}</span>
+            <input className="input mt-1" type="number" min={1} step={1} inputMode="numeric" value={f.maxDiscount} onChange={set('maxDiscount')} />
           </label>
         )}
         <label className="block">
-          <span className="text-label-md text-on-surface-variant">{translate("Minimum basket ($, optional)")}</span>
-          <input className="input mt-1" type="number" min={0} step={0.01} value={f.minSubtotal} onChange={set('minSubtotal')} />
+          <span className="text-label-md text-on-surface-variant">{translate("Minimum basket (FCFA, optional)")}</span>
+          <input className="input mt-1" type="number" min={0} step={1} inputMode="numeric" value={f.minSubtotal} onChange={set('minSubtotal')} />
         </label>
         <label className="block">
           <span className="text-label-md text-on-surface-variant">{translate("Total uses (empty = unlimited)")}</span>

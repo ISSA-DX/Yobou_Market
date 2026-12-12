@@ -296,7 +296,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
             onKeyDown={onDraftKey}
           />
           <datalist id="ve-color-list">
-            {COLOR_PRESETS.map((c) => <option key={c} value={translate(c)} label={c} />)}
+            {COLOR_PRESETS.map((c) => <option key={c} value={c} label={translate(c)} />)}
           </datalist>
         </div>
         <div>
@@ -311,7 +311,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
             onKeyDown={onDraftKey}
           />
           <datalist id="ve-size-list">
-            {SIZE_PRESETS.map((s) => <option key={s} value={translate(s)} label={s} />)}
+            {SIZE_PRESETS.map((s) => <option key={s} value={s} label={translate(s)} />)}
           </datalist>
         </div>
         <div>
@@ -459,7 +459,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
                           <button
                             type="button"
                             onClick={() => removeVariantImage(i, j)}
-                            className="absolute top-0 right-0 w-5 h-5 rounded-full bg-white/90 text-error shadow-card flex items-center justify-center"
+                            className="absolute top-0 right-0 w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/90 text-error shadow-card flex items-center justify-center"
                             aria-label={translate('Remove image {number} from {color} / {size}', { number: j + 1, color: v.color, size: v.size })}
                             title={translate("Remove")}
                           >
@@ -492,7 +492,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
             <button
               type="button"
               onClick={() => setConfirmClear(true)}
-              className="text-label-md text-error hover:underline"
+              className="text-label-md text-error hover:underline inline-flex items-center min-h-[44px] px-2"
             > {translate("Clear all variants")} </button>
           )}
         </div>

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { api, setAccessToken, onAuthChange } from './api';
+import { getLanguage, hasExplicitLanguageChoice, normalizeLanguage, setLanguage } from './i18n/core';
 
 const THEME_KEY = 'yobou-partner:theme';
 const DARK_KEY = 'yobou-partner:dark';
@@ -54,6 +55,21 @@ function applyDark(dark) {
   }
 }
 
+
+// The login/settings chooser is the source of truth once the user has
+// picked a language explicitly: keep it and sync the profile TO it.
+// With no explicit choice, adopt the saved profile language.
+function applyProfileLanguage(user) {
+  const profile = normalizeLanguage(user?.language);
+  if (hasExplicitLanguageChoice()) {
+    if (profile && profile !== getLanguage()) {
+      api('/api/auth/me', { method: 'PATCH', body: { language: getLanguage() } }).catch(() => {});
+    }
+  } else if (profile) {
+    setLanguage(profile);
+  }
+}
+
 export const useStore = create((set, get) => ({
   user: null,
   bootDone: false,
@@ -79,8 +95,9 @@ export const useStore = create((set, get) => ({
   },
 
   toggleDark() {
-    const nextTheme = get().theme === 'dark' ? 'light' : get().theme === 'light' ? 'system' : 'dark';
-    return get()._applyTheme(nextTheme, true);
+    // Flip the current look; cycling light->system->dark can appear
+    // dead when the system look matches the current one.
+    return get()._applyTheme(get().dark ? 'light' : 'dark', true);
   },
 
   async login(email, password) {
@@ -94,6 +111,7 @@ export const useStore = create((set, get) => ({
     if (data.user.theme && ['light', 'dark', 'system'].includes(data.user.theme)) {
       get()._applyTheme(data.user.theme, false);
     }
+    applyProfileLanguage(data.user);
     set({ user: data.user });
     return data.user;
   },
@@ -112,6 +130,8 @@ export const useStore = create((set, get) => ({
   },
 
   async boot() {
+    if (get().bootDone || get()._booting) return;
+    set({ _booting: true });
     try {
       const r = await fetch(
         (import.meta.env.VITE_API_BASE || '') + '/api/auth/refresh',
@@ -124,6 +144,7 @@ export const useStore = create((set, get) => ({
           if (data.user.theme && ['light', 'dark', 'system'].includes(data.user.theme)) {
             get()._applyTheme(data.user.theme, false);
           }
+          applyProfileLanguage(data.user);
           set({ user: data.user });
         }
       }

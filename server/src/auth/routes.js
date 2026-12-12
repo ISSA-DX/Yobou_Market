@@ -285,15 +285,16 @@ router.post('/login', authLimiter, async (req, res, next) => {
     }
     loginGuard.succeed(data.email);
 
-    // Carry the guest's cart and addresses into this account (guest
-    // sessions only — see mergeGuestInto).
-    await mergeGuestInto(req, user);
-
     const disabledError = checkAccountDisabled(user, res);
     if (disabledError) return disabledError;
 
     const vendorError = checkVendorStatus(user, res);
     if (vendorError) return vendorError;
+
+    // Carry the guest's cart and addresses into this account (guest
+    // sessions only — see mergeGuestInto). After the account checks:
+    // a refused login must not mutate the account.
+    await mergeGuestInto(req, user);
 
     setRefreshCookie(res, signRefresh(user));
     res.json({ accessToken: signAccess(user), user: publicUser(user) });
@@ -325,7 +326,7 @@ router.post('/guest', guestLimiter, async (req, res, next) => {
     // instead of a fresh guest that would overwrite the cookie and strand
     // their cart.
     const current = await sessionUserFromCookie(req);
-    if (current && !isBlockedVendor(current)) {
+    if (current && !current.disabledAt && !isBlockedVendor(current)) {
       setRefreshCookie(res, signRefresh(current));
       return res.json({
         accessToken: signAccess(current),
@@ -389,7 +390,7 @@ router.post('/logout', (_req, res) => {
 });
 
 const updateProfile = z.object({
-  name: z.string().min(1).max(120).optional(),
+  name: z.string().trim().min(1).max(120).optional(),
   email: z.string().email().optional(),
   language: z.enum(['en', 'fr', 'es', 'de', 'zh']).optional(),
   currency: z.enum(['USD', 'EUR', 'GBP', 'CAD', 'XOF', 'CNY']).optional(),

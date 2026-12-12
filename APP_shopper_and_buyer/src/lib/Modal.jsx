@@ -22,7 +22,7 @@ export default function Modal({ open, onClose, title, children, footer }) {
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-outline-variant/30">
           <h2 className="font-bold text-lg">{title}</h2>
-          <button type="button" onClick={onClose} className="p-1 rounded-md hover:bg-surface-low" aria-label={translate("Close")}>
+          <button type="button" onClick={onClose} className="w-11 h-11 -my-2 -mr-2 flex items-center justify-center rounded-md hover:bg-surface-low" aria-label={translate("Close")}>
             <Icon name="close" />
           </button>
         </div>

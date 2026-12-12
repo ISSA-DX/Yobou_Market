@@ -34,7 +34,7 @@ export default function ProductRow({
             {title}
           </h2>
           {actionTo ? (
-            <Link to={actionTo} className="text-sm text-primary font-semibold flex items-center gap-0.5">
+            <Link to={actionTo} className="text-sm text-primary font-semibold flex items-center gap-0.5 min-h-[44px] px-2 -my-2">
               {action} <Icon name="chevron_right" className="text-[18px]" />
             </Link>
           ) : null}
