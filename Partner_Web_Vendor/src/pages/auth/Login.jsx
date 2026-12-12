@@ -64,7 +64,7 @@ export default function Login() {
         <div className="rounded-3xl overflow-hidden shadow-pop" style={{ background: 'linear-gradient(135deg,#091F52 0%,#0a2a8f 62%,#123a9e 100%)' }}>
           <div className="px-5 sm:px-6 pt-7 pb-5 text-center">
             <img
-              src={`${import.meta.env.BASE_URL}yobou-logo-express-horizontal-800.png`}
+              src={`${import.meta.env.BASE_URL}yobou-logo-express-horizontal.svg`}
               alt="Yobou Express"
               className="mx-auto w-full max-w-[280px] h-auto rounded-2xl bg-white p-2"
             />
