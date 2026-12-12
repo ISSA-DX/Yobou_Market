@@ -44,6 +44,12 @@ const EMPTY_FORM = {
   showOnRecentDeals: false,
   showOnNewArrivals: true,
   showOnCategorySpotlight: false,
+  showOnBestSellers: false,
+  // Deal window + home pinning (Accueil & sections). Null = no limit /
+  // automatic order. Sent with every save so all shopper sections update.
+  dealStartsAt: null,
+  dealEndsAt: null,
+  homePinOrder: null,
   // Additional category pin targets. Empty by default; the primary
   // `category` is the product's main page. Server-side normalize
   // (trim / dedupe / cap 10 / cap 80 chars) happens on save.
@@ -84,6 +90,14 @@ function validate(form) {
       errors.variants = 'Each variant needs a color, size, and non-negative stock.';
       errors.rows = rowErrors;
     }
+  }
+  if (form.dealStartsAt && form.dealEndsAt
+      && new Date(form.dealEndsAt).getTime() <= new Date(form.dealStartsAt).getTime()) {
+    errors.dealEndsAt = translate("Deal end must be after the deal start.");
+  }
+  if (form.homePinOrder != null && form.homePinOrder !== ''
+      && (!Number.isInteger(Number(form.homePinOrder)) || Number(form.homePinOrder) < 0)) {
+    errors.homePinOrder = translate("Home pin order must be a whole number, zero or more.");
   }
   const stockVal = Number(form.stock);
   if (!Number.isInteger(stockVal) || stockVal < 0) {
@@ -147,6 +161,10 @@ export default function ProductNew() {
         showOnRecentDeals: p.showOnRecentDeals !== undefined ? p.showOnRecentDeals : false,
         showOnNewArrivals: p.showOnNewArrivals !== undefined ? p.showOnNewArrivals : true,
         showOnCategorySpotlight: Boolean(p.showOnCategorySpotlight),
+        showOnBestSellers: Boolean(p.showOnBestSellers),
+        dealStartsAt: p.dealStartsAt || null,
+        dealEndsAt: p.dealEndsAt || null,
+        homePinOrder: p.homePinOrder ?? null,
         // extraCategories arrives as [{id, name, subcategory}] category pins.
         // for the form / submit payload.
         extraCategories: Array.isArray(p.extraCategories)
@@ -181,6 +199,14 @@ export default function ProductNew() {
       showOnDeals: Boolean(next.showOnDeals),
       showOnFlashDeals: Boolean(next.showOnFlashDeals),
       showOnSearch: Boolean(next.showOnSearch),
+      showOnRecentDeals: Boolean(next.showOnRecentDeals),
+      showOnNewArrivals: Boolean(next.showOnNewArrivals),
+      showOnCategorySpotlight: Boolean(next.showOnCategorySpotlight),
+      showOnBestSellers: Boolean(next.showOnBestSellers),
+      dealStartsAt: next.dealStartsAt || null,
+      dealEndsAt: next.dealEndsAt || null,
+      homePinOrder: next.homePinOrder === '' || next.homePinOrder == null
+        ? null : Math.max(0, Math.trunc(Number(next.homePinOrder) || 0)),
     };
     const fieldErrors = validate(normalized);
     if (Object.keys(fieldErrors).length) {
@@ -210,18 +236,16 @@ export default function ProductNew() {
     setBusy(true);
     setErr('');
     try {
-      let saved;
-      if (isEdit) {
-        await api(`/api/products/${id}`, { method: 'PATCH', body: normalized });
-      } else {
-        await api('/api/products/admin', { method: 'POST', body: normalized });
-      }
+      const result = isEdit
+        ? await api(`/api/products/${id}`, { method: 'PATCH', body: normalized })
+        : await api('/api/products/admin', { method: 'POST', body: normalized });
+      const saved = result?.product || result || normalized;
       clearDraft();
       setSavedAt(new Date());
       setPublishedProduct(saved);
       setPublishedAction(isEdit ? 'update' : 'create');
     } catch (e) {
-      setErr(e.data?.error || e.message || 'Could not save product.');
+      setErr(e.data?.message || e.data?.error || e.message || translate("Could not save product."));
     } finally {
       setBusy(false);
     }

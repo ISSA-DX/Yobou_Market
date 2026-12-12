@@ -66,6 +66,8 @@ async function resetTestDb() {
     prisma.vendor.deleteMany(),
     prisma.campaign.deleteMany(),
     prisma.collection.deleteMany(),
+    prisma.homeSection.deleteMany(),
+    prisma.deal.deleteMany(),
     prisma.subcategory.deleteMany(),
     prisma.category.deleteMany(),
     prisma.user.deleteMany(),

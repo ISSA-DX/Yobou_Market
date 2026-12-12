@@ -237,6 +237,11 @@ const merchRoutes = require('./routes/merch');
 app.use('/api', merchRoutes.publicRouter);
 app.use('/api/admin', merchRoutes.adminRouter);
 app.use('/api/vendor', merchRoutes.vendorRouter);
+// Home page sections + deals (routes/home.js): public GET /api/home,
+// admin CRUD under /api/admin/home-sections, /deals, /categories.
+const homeRoutes = require('./routes/home');
+app.use('/api', homeRoutes.publicRouter);
+app.use('/api/admin', homeRoutes.adminRouter);
 // Search by photo (routes/visualSearch.js).
 const visualSearchRoutes = require('./routes/visualSearch');
 app.use('/api', visualSearchRoutes.publicRouter);

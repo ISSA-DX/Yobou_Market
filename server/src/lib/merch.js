@@ -71,6 +71,7 @@ function formatProduct(p) {
   const withVariants = productsRouter.parseVariants(withImages);
   return {
     ...withVariants,
+    discountPercent: discountPct(p),
     extraCategories: (p.extraCategories || []).map((e) => ({ id: e.id, name: e.name, subcategory: e.subcategory || null })),
   };
 }

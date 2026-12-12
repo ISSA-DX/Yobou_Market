@@ -46,7 +46,7 @@ const categoryPin = z.union([
   z.object({ name: z.string().max(80), subcategory: z.string().max(80).nullable().optional() }),
 ]);
 
-const productUpsert = z.object({
+const productUpsertBase = z.object({
   name: z.string().min(1).max(200),
   description: z.string().max(2000).default(''),
   priceCents: z.number().int().nonnegative(),
@@ -79,17 +79,27 @@ const productUpsert = z.object({
   showOnRecentDeals: z.boolean().default(false),
   showOnNewArrivals: z.boolean().default(true),
   showOnCategorySpotlight: z.boolean().default(false),
+  showOnBestSellers: z.boolean().default(true),
+  // Home deals window + pin (lib/home.js). Null clears the bound/pin;
+  // omitted on PATCH leaves the stored value alone (partial schema).
+  dealStartsAt: z.string().datetime({ offset: true }).nullable().optional(),
+  dealEndsAt: z.string().datetime({ offset: true }).nullable().optional(),
+  homePinOrder: z.number().int().min(0).max(10000).nullable().optional(),
   // Extra category / department pages this product also appears on, in
   // addition to its primary category. Normalized server-side
   // (lib/placement.js normalizeExtraCategories).
   extraCategories: z.array(categoryPin).max(10).default([]),
-}).refine(
+});
+const productUpsert = productUpsertBase.refine(
   // A deal is only valid if it's strictly more expensive than the
   // current price. A non-null compareAtPriceCents <= priceCents would
   // either be a no-op (visual bug) or a price hike mislabelled as a
   // discount — reject so the form can correct the input.
   (d) => d.compareAtPriceCents == null || d.compareAtPriceCents > d.priceCents,
   { message: 'compareAtPriceCents must be greater than priceCents', path: ['compareAtPriceCents'] }
+).refine(
+  (d) => !d.dealStartsAt || !d.dealEndsAt || new Date(d.dealEndsAt) >= new Date(d.dealStartsAt),
+  { message: 'dealEndsAt must not be before dealStartsAt', path: ['dealEndsAt'] }
 );
 
 // Partial form for PATCH /api/products/:id. The cross-field rule
@@ -97,11 +107,14 @@ const productUpsert = z.object({
 // body — otherwise we'd reject a partial update that just sets the
 // compareAt without touching the price. The route handler re-validates
 // against the live product on vendor-update approval.
-const productUpsertPartial = productUpsert.innerType().partial().refine(
+const productUpsertPartial = productUpsertBase.partial().refine(
   (d) => d.compareAtPriceCents == null
     || d.priceCents == null
     || d.compareAtPriceCents > d.priceCents,
   { message: 'compareAtPriceCents must be greater than priceCents', path: ['compareAtPriceCents'] }
+).refine(
+  (d) => !d.dealStartsAt || !d.dealEndsAt || new Date(d.dealEndsAt) >= new Date(d.dealStartsAt),
+  { message: 'dealEndsAt must not be before dealStartsAt', path: ['dealEndsAt'] }
 );
 
 const cartAdd = z.object({
@@ -218,6 +231,10 @@ const productChangeCreate = z.object({
   showOnRecentDeals: z.boolean().optional(),
   showOnNewArrivals: z.boolean().optional(),
   showOnCategorySpotlight: z.boolean().optional(),
+  showOnBestSellers: z.boolean().optional(),
+  dealStartsAt: z.string().datetime({ offset: true }).nullable().optional(),
+  dealEndsAt: z.string().datetime({ offset: true }).nullable().optional(),
+  homePinOrder: z.number().int().min(0).max(10000).nullable().optional(),
   // Additional category pin targets. Server-side normalized on apply.
   extraCategories: z.array(categoryPin).max(10).optional(),
 }).refine(
@@ -275,6 +292,10 @@ const vendorSelfUpdate = z.object({
 const categoryCreate = z.object({
   name: z.string().min(1).max(80),
   slug: z.string().min(1).max(80).optional(),
+  imageUrl: z.string().max(500).nullable().optional(),
+  icon: z.string().max(60).nullable().optional(),
+  featured: z.boolean().optional(),
+  sortOrder: z.number().int().min(0).max(10000).optional(),
 });
 
 const categoryUpdate = z.object({
@@ -283,6 +304,7 @@ const categoryUpdate = z.object({
   isActive: z.boolean().optional(),
   // Editorial content for the shopper category page.
   icon: z.string().max(60).nullable().optional(),
+  imageUrl: z.string().max(500).nullable().optional(),
   tagline: z.string().max(160).nullable().optional(),
   description: z.string().max(1200).nullable().optional(),
   featured: z.boolean().optional(),
@@ -458,10 +480,69 @@ const productListQuery = z.object({
   showOnRecentDeals: queryBool.optional(),
   showOnNewArrivals: queryBool.optional(),
   showOnCategorySpotlight: queryBool.optional(),
+  showOnBestSellers: queryBool.optional(),
 }).refine(
   (d) => d.minPrice == null || d.maxPrice == null || d.minPrice <= d.maxPrice,
   { message: 'minPrice must be <= maxPrice', path: ['minPrice'] }
 );
+
+// Home page sections + scheduled deals (lib/home.js, routes/home.js).
+const HOME_SECTION_TYPES = ['hero', 'category_rail', 'deals', 'best_sellers', 'new_arrivals', 'trusted_stores', 'trust'];
+const DEAL_SOURCES = ['pinned', 'best_sellers', 'biggest_discount', 'new_arrivals'];
+const homeSectionConfig = z.object({
+  maxItems: z.number().int().min(1).max(60).optional(),
+}).passthrough();
+const homeSectionCreate = z.object({
+  type: z.enum(HOME_SECTION_TYPES),
+  titleFr: z.string().trim().min(1).max(120),
+  titleEn: z.string().trim().min(1).max(120),
+  enabled: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).max(10000).optional(),
+  config: homeSectionConfig.optional(),
+});
+const homeSectionUpdate = z.object({
+  type: z.enum(HOME_SECTION_TYPES).optional(),
+  titleFr: z.string().trim().min(1).max(120).optional(),
+  titleEn: z.string().trim().min(1).max(120).optional(),
+  enabled: z.boolean().optional(),
+  sortOrder: z.number().int().min(0).max(10000).optional(),
+  config: homeSectionConfig.optional(),
+}).refine((d) => Object.keys(d).length > 0, { message: 'no fields to update' });
+
+const dealFields = {
+  titleFr: z.string().trim().min(1).max(120),
+  titleEn: z.string().trim().min(1).max(120),
+  startsAt: optionalDate,
+  endsAt: optionalDate,
+  source: z.enum(DEAL_SOURCES).default('pinned'),
+  maxItems: z.number().int().min(1).max(60).default(12),
+  productIds: z.array(z.string().min(1).max(80)).max(60).default([]),
+  enabled: z.boolean().default(true),
+};
+const dealCreate = z.object(dealFields).refine(
+  (d) => !d.startsAt || !d.endsAt || new Date(d.endsAt) >= new Date(d.startsAt),
+  { message: 'endsAt must not be before startsAt', path: ['endsAt'] }
+);
+const dealUpdate = z.object(
+  Object.fromEntries(Object.entries(dealFields).map(([k, v]) => [k, v.optional()]))
+).refine((d) => Object.keys(d).length > 0, { message: 'no fields to update' })
+  .refine(
+    (d) => !d.startsAt || !d.endsAt || new Date(d.endsAt) >= new Date(d.startsAt),
+    { message: 'endsAt must not be before startsAt', path: ['endsAt'] }
+  );
+
+const reorderIds = z.object({
+  ids: z.array(z.string().min(1).max(80)).min(1).max(200),
+}).refine((d) => new Set(d.ids).size === d.ids.length, { message: 'ids must be unique', path: ['ids'] });
+
+// Admin category patch via /api/admin/categories/:id (home rail fields).
+const adminCategoryUpdate = z.object({
+  imageUrl: imageRef.nullable().optional(),
+  sortOrder: z.number().int().min(0).max(10000).optional(),
+  icon: z.string().max(60).nullable().optional(),
+  featured: z.boolean().optional(),
+  isActive: z.boolean().optional(),
+}).refine((d) => Object.keys(d).length > 0, { message: 'no fields to update' });
 
 module.exports = {
   registerCustomer,
@@ -494,6 +575,14 @@ module.exports = {
   reviewCreate,
   reviewListQuery,
   productListQuery,
+  HOME_SECTION_TYPES,
+  DEAL_SOURCES,
+  homeSectionCreate,
+  homeSectionUpdate,
+  dealCreate,
+  dealUpdate,
+  reorderIds,
+  adminCategoryUpdate,
   MOBILE_MONEY_PROVIDERS,
   mobileMoney,
   mobileMoneyMethodCreate,

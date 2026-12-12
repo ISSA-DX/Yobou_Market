@@ -285,7 +285,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
 
       {/* ───── Placements (where shoppers see it) ───── */}
       <section className="pt-3 border-t border-outline-variant/30">
-        <PlacementSection form={form} update={update} errors={errors.placement || {}} />
+        <PlacementSection form={form} update={update} errors={errors} />
       </section>
 
       {/* ───── Media ───── */}

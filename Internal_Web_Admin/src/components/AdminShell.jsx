@@ -61,7 +61,7 @@ function NavItem({ to, label, icon, badge }) {
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `relative flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition ${
+        `relative flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-md text-sm transition ${
           isActive
             ? 'bg-primary/[0.07] text-primary font-semibold before:absolute before:-left-3 before:top-2 before:bottom-2 before:w-1 before:rounded-r-full before:bg-primary'
             : 'text-on-surface-variant font-medium hover:bg-surface-low hover:text-on-surface'
@@ -71,7 +71,7 @@ function NavItem({ to, label, icon, badge }) {
       {({ isActive }) => (
         <>
           <Icon name={icon} fill={isActive} className="text-[20px]" />
-          <span className="flex-1">{label}</span>
+          <span className="flex-1 min-w-0 break-words">{label}</span>
           {badge > 0 && (
             <span className="min-w-[22px] px-1.5 py-0.5 rounded-full bg-primary text-white text-label-sm font-bold text-center tabular-nums">
               {badge}
@@ -87,6 +87,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: 'space_dashboard' },
   { to: '/products', label: 'Products', icon: 'inventory_2' },
   { to: '/categories', label: 'Categories', icon: 'category' },
+  { to: '/home-sections', label: 'Home & sections', icon: 'dashboard_customize' },
   { to: '/campaigns', label: 'Campaigns', icon: 'view_carousel', badgeKey: 'campaigns' },
   { to: '/changes', label: 'Changes', icon: 'pending_actions', badgeKey: 'changes' },
   { to: '/refunds', label: 'Refunds', icon: 'assignment_return', badgeKey: 'refunds' },
