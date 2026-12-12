@@ -183,3 +183,45 @@ test('promo toggle + sort for the category grid', () => {
     ['promo', 'hidden-promo', 'cheap', 'out'],
   );
 });
+
+test('normalize: API slides attach to hero, or insert one after the rail', () => {
+  const slides = [{ id: 'slide-1', type: 'lifestyle', titleFr: 'Bonjour', titleEn: 'Hello' }];
+  const withHero = normalizeHomeSections({
+    sections: [
+      { id: 'h', type: 'hero', enabled: true, sortOrder: 1, products: [] },
+      { id: 'd', type: 'deals', enabled: true, sortOrder: 2, products: [] },
+    ],
+    slides,
+  }, { products: [], categories: [] });
+  assert.deepEqual(withHero.slides, slides);
+  assert.deepEqual(
+    withHero.sections.find((s) => s.type === 'hero').slides,
+    slides,
+  );
+
+  const withoutHero = normalizeHomeSections({
+    sections: [
+      { id: 'd', type: 'deals', enabled: true, sortOrder: 2, products: [] },
+      { id: 'r', type: 'category_rail', enabled: true, sortOrder: 1, categories: [] },
+    ],
+    slides,
+  }, { products: [], categories: [] });
+  assert.deepEqual(
+    withoutHero.sections.map((s) => s.type),
+    ['category_rail', 'hero', 'deals'],
+  );
+  assert.deepEqual(withoutHero.sections[1].slides, slides);
+
+  // Slides with no usable sections: fallback layout, slides on its hero.
+  const fallback = normalizeHomeSections({ slides }, { products: [], categories: [] });
+  assert.equal(fallback.source, 'fallback');
+  assert.deepEqual(
+    fallback.sections.find((s) => s.type === 'hero').slides,
+    slides,
+  );
+
+  // No slides in payload: unchanged behaviour, empty list reported.
+  const none = normalizeHomeSections(null, { products: [], categories: [] });
+  assert.deepEqual(none.slides, []);
+  assert.equal(none.sections.find((s) => s.type === 'hero').slides, undefined);
+});

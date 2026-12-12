@@ -10,6 +10,10 @@
  *   PATCH/DELETE      /api/admin/home-sections/:id
  *   GET/POST          /api/admin/deals
  *   PATCH/DELETE      /api/admin/deals/:id
+ *   GET/POST          /api/admin/home-slides
+ *   POST              /api/admin/home-slides/reorder   { ids }
+ *   POST              /api/admin/home-slides/upload    (multipart image)
+ *   PATCH/DELETE      /api/admin/home-slides/:id
  *   PATCH             /api/admin/categories/:id          (imageUrl/sortOrder/icon/featured/isActive)
  *   POST              /api/admin/categories/reorder      { ids }
  *
@@ -18,15 +22,22 @@
  * Every admin write is audit-logged and pushes `home_updated` so open
  * shopper/admin clients can refresh.
  */
+const path = require('path');
 const express = require('express');
 const { z } = require('zod');
 const { prisma } = require('../prisma');
 const { requireAuth, requireRole } = require('../auth/middleware');
 const {
   homeSectionCreate, homeSectionUpdate, dealCreate, dealUpdate, reorderIds, adminCategoryUpdate,
+  homeSlideCreate, homeSlideUpdate,
 } = require('../lib/validators');
 const { audit, pushPublic } = require('../lib/notifications');
-const { buildHome, serializeHomeSection, serializeDeal, serializeHomeCategory, DEFAULT_SECTIONS } = require('../lib/home');
+const {
+  buildHome, serializeHomeSection, serializeDeal, serializeHomeCategory, serializeHomeSlides, DEFAULT_SECTIONS,
+} = require('../lib/home');
+const { uploadImageMemory, processProductImage, InvalidImageError } = require('../lib/imageUpload');
+
+const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
 
 const publicRouter = express.Router();
 const adminRouter = express.Router();
@@ -209,6 +220,121 @@ adminRouter.delete('/deals/:id', adminOnly, async (req, res, next) => {
     if (!existing) return res.status(404).json({ error: 'DEAL_NOT_FOUND' });
     await prisma.deal.delete({ where: { id: existing.id } });
     await audit(req.user.id, { action: 'deal.delete', entityType: 'Deal', entityId: existing.id, meta: { titleFr: existing.titleFr } });
+    refresh();
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// ---------------------------------------------------------------------------
+// Admin — home slides (marketing carousel; resolution in lib/home.js)
+
+const slideOrder = [{ sortOrder: 'asc' }, { createdAt: 'asc' }];
+
+function slideData(d) {
+  const data = { ...d };
+  if (d.startsAt !== undefined) data.startsAt = toDate(d.startsAt);
+  if (d.endsAt !== undefined) data.endsAt = toDate(d.endsAt);
+  // '' from a cleared admin field means "none", like category imageUrl.
+  for (const k of ['imageUrl', 'bodyFr', 'bodyEn', 'ctaFr', 'ctaEn', 'linkType', 'linkId']) {
+    if (data[k] !== undefined) data[k] = data[k] || null;
+  }
+  return data;
+}
+
+adminRouter.get('/home-slides', adminOnly, async (_req, res, next) => {
+  try {
+    const rows = await prisma.homeSlide.findMany({ orderBy: slideOrder });
+    res.json({ slides: await serializeHomeSlides(rows) });
+  } catch (err) { next(err); }
+});
+
+adminRouter.post('/home-slides', adminOnly, async (req, res, next) => {
+  try {
+    const d = homeSlideCreate.parse(req.body);
+    const sortOrder = d.sortOrder ?? (await prisma.homeSlide.count());
+    const row = await prisma.homeSlide.create({
+      data: { ...slideData(d), sortOrder, createdBy: req.user.id },
+    });
+    await audit(req.user.id, { action: 'home_slide.create', entityType: 'HomeSlide', entityId: row.id, meta: { type: row.type } });
+    refresh();
+    const [slide] = await serializeHomeSlides([row]);
+    res.status(201).json({ slide });
+  } catch (err) {
+    if (err instanceof z.ZodError) return bad(res, err);
+    next(err);
+  }
+});
+
+// Must precede /home-slides/:id so "reorder"/"upload" aren't read as ids.
+adminRouter.post('/home-slides/reorder', adminOnly, async (req, res, next) => {
+  try {
+    const { ids } = reorderIds.parse(req.body);
+    const rows = await prisma.homeSlide.findMany({ where: { id: { in: ids } }, select: { id: true } });
+    if (rows.length !== ids.length) return res.status(400).json({ error: 'UNKNOWN_SLIDE' });
+    await prisma.$transaction(ids.map((id, i) => prisma.homeSlide.update({ where: { id }, data: { sortOrder: i } })));
+    await audit(req.user.id, { action: 'home_slide.reorder', entityType: 'HomeSlide', entityId: null, meta: { ids } });
+    refresh();
+    const slides = await prisma.homeSlide.findMany({ orderBy: slideOrder });
+    res.json({ slides: await serializeHomeSlides(slides) });
+  } catch (err) {
+    if (err instanceof z.ZodError) return bad(res, err);
+    next(err);
+  }
+});
+
+// Slide image upload — same hardened pipeline as product media
+// (magic-byte sniffing, WebP re-encode, random filename; see
+// lib/imageUpload.js). Returns the absolute URL to pass back as
+// imageUrl on create/patch; nothing is published by uploading alone.
+adminRouter.post('/home-slides/upload', adminOnly, (req, res, next) => {
+  uploadImageMemory(req, res, async (err) => {
+    try {
+      if (err) {
+        if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'FILE_TOO_LARGE' });
+        return res.status(400).json({ error: 'INVALID_IMAGE' });
+      }
+      if (!req.file) return res.status(400).json({ error: 'NO_FILE' });
+      const { filename, thumbFilename } = await processProductImage(req.file.buffer, UPLOAD_DIR);
+      const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0];
+      const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0];
+      const url = host ? `${proto}://${host}/uploads/${filename}` : `/uploads/${filename}`;
+      const thumbUrl = host ? `${proto}://${host}/uploads/${thumbFilename}` : `/uploads/${thumbFilename}`;
+      await audit(req.user.id, { action: 'home_slide.upload', entityType: 'HomeSlide', entityId: null, meta: { filename } });
+      res.json({ url, imageUrl: url, thumbUrl });
+    } catch (e) {
+      if (e instanceof InvalidImageError) return res.status(400).json({ error: 'INVALID_IMAGE' });
+      next(e);
+    }
+  });
+});
+
+adminRouter.patch('/home-slides/:id', adminOnly, async (req, res, next) => {
+  try {
+    const d = homeSlideUpdate.parse(req.body);
+    const existing = await prisma.homeSlide.findUnique({ where: { id: req.params.id } });
+    if (!existing) return res.status(404).json({ error: 'HOME_SLIDE_NOT_FOUND' });
+    const startsAt = d.startsAt !== undefined ? d.startsAt : existing.startsAt;
+    const endsAt = d.endsAt !== undefined ? d.endsAt : existing.endsAt;
+    if (startsAt && endsAt && new Date(endsAt) < new Date(startsAt)) {
+      return res.status(400).json({ error: 'INVALID_DATES', message: 'End date is before the start date.' });
+    }
+    const row = await prisma.homeSlide.update({ where: { id: existing.id }, data: slideData(d) });
+    await audit(req.user.id, { action: 'home_slide.update', entityType: 'HomeSlide', entityId: row.id, meta: { changes: Object.keys(d) } });
+    refresh();
+    const [slide] = await serializeHomeSlides([row]);
+    res.json({ slide });
+  } catch (err) {
+    if (err instanceof z.ZodError) return bad(res, err);
+    next(err);
+  }
+});
+
+adminRouter.delete('/home-slides/:id', adminOnly, async (req, res, next) => {
+  try {
+    const existing = await prisma.homeSlide.findUnique({ where: { id: req.params.id } });
+    if (!existing) return res.status(404).json({ error: 'HOME_SLIDE_NOT_FOUND' });
+    await prisma.homeSlide.delete({ where: { id: existing.id } });
+    await audit(req.user.id, { action: 'home_slide.delete', entityType: 'HomeSlide', entityId: existing.id, meta: { type: existing.type } });
     refresh();
     res.json({ ok: true });
   } catch (err) { next(err); }

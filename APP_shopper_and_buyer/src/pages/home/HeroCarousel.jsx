@@ -1,29 +1,87 @@
-// Hero carousel (approved home design): navy Yobou Express banner,
-// auto-advance with an orange progress bar, swipe, pause on
-// touch/hover/focus then resume, progress dots, and no auto-play
-// under prefers-reduced-motion or data-saver.
+// Hero carousel — marketing home slides (approved design, enriched
+// 2026-12-13): 7 slide types (+ seasonal), each with its own tag, icon
+// and gradient; scene images (lifestyle / category spotlight /
+// seasonal) full-bleed under a readability gradient, product images
+// framed; per-slide auto-advance (durationSec, default 3.6s) with a
+// progress bar synced to that duration; swipe/drag, pause on
+// touch/hover/focus then resume; 44px dot targets; no auto-play under
+// prefers-reduced-motion or data-saver. A countdown chip appears only
+// on a `deal` slide with an admin-programmed future `endsAt`.
 //
-// Slides: { tag, tagIcon, title, subtitle, cta, to, icon, imageUrl,
-//           gradient } — generic copy is passed as i18n source strings
-// and translated here; admin/product copy passes through unchanged.
+// Slides come normalized from lib/homeSlides (API slides already
+// localized, `*Raw` flags set) or as i18n source strings (defaults /
+// real deal products) translated here.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icon';
 import { useStore } from '../../store';
-import { t as translate } from '../../i18n/core';
+import { countdownParts } from '../../lib/homeSections';
+import { slideDurationMs } from '../../lib/homeSlides';
+import { getLanguage, t as translate } from '../../i18n/core';
 
-const AUTO_MS = 4500;
 const RESUME_MS = 4000;
-const NAVY_GRADIENT = 'from-[#091F52] via-[#0a2a8f] to-[#123a9e]';
+const SWIPE_THRESHOLD_PX = 40;
+
+// Per-type identity. Gradients stay dark on the text (left/bottom)
+// side so white copy keeps contrast at 360px; orange is the accent.
+const TYPE_META = {
+  lifestyle: {
+    tag: 'Product in use', tagIcon: 'photo_camera', icon: 'shopping_bag',
+    gradient: 'from-[#091F52] via-[#1450b4] to-[#7a3a10]',
+  },
+  deal: {
+    tag: "Today's deal", tagIcon: 'bolt', icon: 'local_offer',
+    gradient: 'from-[#6d1a00] via-[#a83e00] to-[#F58220]',
+  },
+  new_arrivals: {
+    tag: 'New arrivals', tagIcon: 'auto_awesome', icon: 'inventory_2',
+    gradient: 'from-[#063b2e] via-[#0b7a55] to-[#0e9f6e]',
+  },
+  local_shops: {
+    tag: 'Local shops', tagIcon: 'storefront', icon: 'storefront',
+    gradient: 'from-[#2b1055] via-[#5b21b6] to-[#9d2c6e]',
+  },
+  category_spotlight: {
+    tag: 'Category spotlight', tagIcon: 'grid_view', icon: 'grid_view',
+    gradient: 'from-[#082f49] via-[#0369a1] to-[#0284c7]',
+  },
+  trust_cod: {
+    tag: 'Cash on delivery', tagIcon: 'payments', icon: 'local_shipping',
+    gradient: 'from-[#111827] via-[#1f2a44] to-[#7a3a10]',
+  },
+  seller_recruitment: {
+    tag: 'For sellers', tagIcon: 'sell', icon: 'storefront',
+    gradient: 'from-[#4a044e] via-[#86198f] to-[#b45309]',
+  },
+  seasonal: {
+    tag: 'Seasonal picks', tagIcon: 'celebration', icon: 'celebration',
+    gradient: 'from-[#3b2f04] via-[#7c5c00] to-[#b45309]',
+  },
+};
+
+// Scene types show their image full-bleed (product in use); other
+// types (e.g. a deal product shot) keep the framed-card treatment so
+// the product is never cropped away.
+const FULL_BLEED_TYPES = new Set(['lifestyle', 'category_spotlight', 'seasonal']);
+
+const text = (value, raw) => (value ? (raw ? value : translate(value)) : null);
 
 export default function HeroCarousel({ slides = [] }) {
   const dataSaver = useStore((s) => s.dataSaver);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const touchStart = useRef(null);
+  const [dragX, setDragX] = useState(0);
+  const [cycle, setCycle] = useState(0);
+  const [failedImages, setFailedImages] = useState(() => new Set());
+  const dragRef = useRef(null);
+  const suppressClickRef = useRef(false);
+  const hoverRef = useRef(false);
+  const focusRef = useRef(false);
   const resumeTimer = useRef(null);
   const count = slides.length;
+  const safeIndex = count > 0 ? Math.min(index, count - 1) : 0;
+  const durationMs = slideDurationMs(slides[safeIndex]);
   const autoPlaying = !paused && !reducedMotion && !dataSaver && count > 1;
 
   useEffect(() => {
@@ -43,14 +101,20 @@ export default function HeroCarousel({ slides = [] }) {
     if (index >= count) setIndex(0);
   }, [count, index]);
 
+  // Per-slide duration: a timeout (not an interval) so each slide
+  // advances after its own durationSec; the progress bar below uses
+  // the same duration and restarts with it.
   useEffect(() => {
     if (!autoPlaying) return undefined;
-    const id = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
+    const id = setTimeout(() => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        setCycle((c) => c + 1); // reschedule; never advance unseen
+        return;
+      }
       setIndex((i) => (i + 1) % count);
-    }, AUTO_MS);
-    return () => clearInterval(id);
-  }, [autoPlaying, count, index]);
+    }, durationMs);
+    return () => clearTimeout(id);
+  }, [autoPlaying, count, safeIndex, durationMs, cycle]);
 
   useEffect(() => () => {
     if (resumeTimer.current) clearTimeout(resumeTimer.current);
@@ -64,6 +128,22 @@ export default function HeroCarousel({ slides = [] }) {
     if (resumeTimer.current) clearTimeout(resumeTimer.current);
     resumeTimer.current = setTimeout(() => setPaused(false), RESUME_MS);
   }, []);
+  // Resume after touch/drag only once the pointer/focus has also left;
+  // hover and keyboard focus keep the carousel paused.
+  const maybeResume = useCallback(() => {
+    if (!hoverRef.current && !focusRef.current) resumeSoon();
+  }, [resumeSoon]);
+
+  const endDrag = useCallback((commit) => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    setDragX(0);
+    if (!drag) return;
+    if (Math.abs(drag.dx) > 10) suppressClickRef.current = true;
+    if (commit && Math.abs(drag.dx) > SWIPE_THRESHOLD_PX && count > 1) {
+      setIndex((i) => (drag.dx < 0 ? (i + 1) % count : (i - 1 + count) % count));
+    }
+  }, [count]);
 
   if (count === 0) return null;
 
@@ -72,89 +152,143 @@ export default function HeroCarousel({ slides = [] }) {
       aria-roledescription="carousel"
       aria-label={translate('Promotion')}
       className="reveal reveal-zoom"
-      onMouseEnter={pause}
-      onMouseLeave={resumeSoon}
-      onFocus={pause}
-      onBlur={resumeSoon}
-      onTouchStart={(e) => { touchStart.current = e.changedTouches[0].clientX; pause(); }}
-      onTouchEnd={(e) => {
-        if (touchStart.current != null) {
-          const delta = e.changedTouches[0].clientX - touchStart.current;
-          if (Math.abs(delta) > 40) {
-            setIndex((i) => (delta < 0 ? (i + 1) % count : (i - 1 + count) % count));
-          }
+      onMouseEnter={() => { hoverRef.current = true; pause(); }}
+      onMouseLeave={() => { hoverRef.current = false; endDrag(false); maybeResume(); }}
+      onFocus={() => { focusRef.current = true; pause(); }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          focusRef.current = false;
+          maybeResume();
         }
-        touchStart.current = null;
-        resumeSoon();
+      }}
+      onPointerDown={(e) => {
+        if (e.button !== undefined && e.button > 0) return;
+        dragRef.current = { pointerId: e.pointerId, startX: e.clientX, dx: 0 };
+        pause();
+      }}
+      onPointerMove={(e) => {
+        const drag = dragRef.current;
+        if (!drag || drag.pointerId !== e.pointerId) return;
+        drag.dx = e.clientX - drag.startX;
+        setDragX(drag.dx);
+      }}
+      onPointerUp={(e) => {
+        if (dragRef.current?.pointerId !== e.pointerId) return;
+        endDrag(true);
+        maybeResume();
+      }}
+      onPointerCancel={() => { endDrag(false); maybeResume(); }}
+      onClickCapture={(e) => {
+        // A drag that ends on the slide link must not navigate.
+        if (suppressClickRef.current) {
+          suppressClickRef.current = false;
+          e.preventDefault();
+          e.stopPropagation();
+        }
       }}
     >
-      <div className="relative overflow-hidden rounded-3xl shadow-pop">
+      <div className="relative overflow-hidden rounded-3xl shadow-pop [touch-action:pan-y] select-none">
         <div
           className="flex"
           style={{
-            transform: `translateX(-${index * 100}%)`,
-            transition: reducedMotion ? 'none' : 'transform 500ms ease-out',
+            transform: `translateX(calc(-${safeIndex * 100}% + ${dragX}px))`,
+            transition: reducedMotion || dragX !== 0 ? 'none' : 'transform 500ms cubic-bezier(.22,.8,.28,1)',
           }}
         >
-          {slides.map((slide, i) => (
-            <Link
-              key={`${slide.to}-${slide.title}-${i}`}
-              to={slide.to || '/categories'}
-              aria-roledescription="slide"
-              aria-label={`${i + 1} / ${count}`}
-              tabIndex={i === index ? undefined : -1}
-              className={`relative min-w-full overflow-hidden text-white bg-gradient-to-br ${slide.gradient || NAVY_GRADIENT}`}
-            >
-              <span className="pointer-events-none absolute -right-10 -top-12 w-44 h-44 rounded-full bg-white/10" aria-hidden="true" />
-              <span className="pointer-events-none absolute right-16 -bottom-16 w-36 h-36 rounded-full bg-[#F58220]/25 blur-xl" aria-hidden="true" />
-              <div className="relative z-10 flex items-center gap-4 p-5 lg:p-10 min-h-[176px] lg:min-h-[280px]">
-                <div className="flex-1 min-w-0">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 text-label-sm font-bold uppercase tracking-wide">
-                    <Icon name={slide.tagIcon || 'campaign'} className="text-[14px]" fill />
-                    {translate(slide.tag || 'Promotion')}
-                  </span>
-                  {/* text-white: overrides the global h2 colour on navy. */}
-                  <h2 className="mt-2 text-headline-md lg:text-4xl font-extrabold leading-snug text-white line-clamp-2">
-                    {translate(slide.title)}
-                  </h2>
-                  {slide.subtitle && (
-                    <p className="mt-1.5 text-sm lg:text-base text-white/90 line-clamp-2">
-                      {translate(slide.subtitle)}
-                    </p>
-                  )}
-                  {slide.cta && (
+          {slides.map((slide, i) => {
+            const meta = TYPE_META[slide.type] || TYPE_META.lifestyle;
+            const slideKey = slide.id ?? `${slide.to}-${i}`;
+            const hasImage = Boolean(slide.imageUrl) && !failedImages.has(slideKey);
+            const fullBleed = hasImage && FULL_BLEED_TYPES.has(slide.type);
+            const title = text(slide.title, slide.titleRaw);
+            return (
+              <Link
+                key={slideKey}
+                to={slide.to || '/categories'}
+                draggable={false}
+                aria-roledescription="slide"
+                aria-label={`${i + 1} / ${count}${title ? ` — ${title}` : ''}`}
+                aria-hidden={i === safeIndex ? undefined : true}
+                tabIndex={i === safeIndex ? undefined : -1}
+                className={`relative min-w-full overflow-hidden text-white bg-gradient-to-br ${slide.gradient || meta.gradient}`}
+              >
+                {fullBleed ? (
+                  <>
+                    <img
+                      src={slide.imageUrl}
+                      alt=""
+                      loading={i === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      draggable={false}
+                      className="absolute inset-0 h-full w-full object-cover"
+                      onError={() => setFailedImages((prev) => new Set(prev).add(slideKey))}
+                    />
+                    {/* Readability gradient over the lifestyle photo. */}
+                    <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10" aria-hidden="true" />
+                    <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#091F52]/55 via-transparent to-transparent" aria-hidden="true" />
+                  </>
+                ) : (
+                  <>
+                    <span className="pointer-events-none absolute -right-10 -top-12 w-44 h-44 rounded-full bg-white/10" aria-hidden="true" />
+                    <span className="pointer-events-none absolute right-16 -bottom-16 w-36 h-36 rounded-full bg-[#F58220]/25 blur-xl" aria-hidden="true" />
+                    {!hasImage && (
+                      <span className="pointer-events-none absolute -right-4 top-3 lg:right-10 lg:top-8 flex w-32 h-32 lg:w-52 lg:h-52 rounded-full bg-white/10 items-center justify-center" aria-hidden="true">
+                        <Icon name={slide.icon || meta.icon} className="text-[76px] lg:text-[120px] text-white/35" fill />
+                      </span>
+                    )}
+                  </>
+                )}
+                <div className="relative z-10 flex min-h-[232px] lg:min-h-[320px] items-end gap-4 p-5 lg:p-10">
+                  <div className={`min-w-0 ${fullBleed || !hasImage ? 'max-w-[86%] sm:max-w-[72%]' : 'flex-1'}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-sm text-label-sm font-bold uppercase tracking-wide">
+                        <Icon name={slide.tagIcon || meta.tagIcon} className="text-[14px]" fill />
+                        {text(slide.tag, slide.tagRaw) || translate(meta.tag)}
+                      </span>
+                      {slide.type === 'deal' && (
+                        <CountdownChip endsAt={slide.endsAt} active={i === safeIndex} />
+                      )}
+                    </div>
+                    {/* text-white: overrides the global h2 colour on navy. */}
+                    <h2 className={`mt-2 font-extrabold leading-tight text-white line-clamp-2 ${hasImage && !fullBleed ? 'text-[21px] sm:text-headline-md lg:text-4xl' : 'text-[26px] lg:text-4xl'}`}>
+                      {title}
+                    </h2>
+                    {slide.subtitle && (
+                      <p className="mt-1.5 text-sm lg:text-base text-white/90 line-clamp-2">
+                        {text(slide.subtitle, slide.subtitleRaw)}
+                      </p>
+                    )}
                     <span className="mt-4 inline-flex min-h-[44px] items-center gap-1 bg-[#F58220] text-white font-bold px-5 py-2.5 rounded-full text-sm shadow-card">
-                      {translate(slide.cta)} <Icon name="arrow_forward" className="text-[16px]" />
+                      {text(slide.cta, slide.ctaRaw) || translate('Discover')}
+                      <Icon name="arrow_forward" className="text-[16px]" />
                     </span>
+                  </div>
+                  {hasImage && !fullBleed && (
+                    <img
+                      src={slide.imageUrl}
+                      alt=""
+                      loading={i === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      draggable={false}
+                      className="mb-1 w-24 h-24 sm:w-36 sm:h-36 lg:w-52 lg:h-52 shrink-0 rounded-2xl object-cover bg-white/95 p-1.5 shadow-float rotate-3"
+                      onError={() => setFailedImages((prev) => new Set(prev).add(slideKey))}
+                    />
                   )}
                 </div>
-                {slide.imageUrl ? (
-                  <img
-                    src={slide.imageUrl}
-                    alt=""
-                    loading="lazy"
-                    className="w-24 h-24 lg:w-52 lg:h-52 shrink-0 rounded-2xl object-cover bg-white/95 p-1.5 shadow-float rotate-3"
-                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
-                  />
-                ) : (
-                  <span className="hidden sm:flex w-28 h-28 lg:w-44 lg:h-44 shrink-0 rounded-full bg-white/10 items-center justify-center" aria-hidden="true">
-                    <Icon name={slide.icon || 'storefront'} className="text-[64px] lg:text-[96px] text-white/35" fill />
-                  </span>
-                )}
-              </div>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </div>
 
-        {/* Orange progress bar for the current slide. */}
+        {/* Orange progress bar, synced to the current slide duration. */}
         {count > 1 && (
           <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20" aria-hidden="true">
             <div
-              key={`${index}-${autoPlaying ? 'play' : 'pause'}`}
+              key={autoPlaying ? `${safeIndex}-${cycle}-${durationMs}` : 'paused'}
               className="h-full bg-[#F58220]"
               style={autoPlaying
-                ? { animation: `yobou-hero-progress ${AUTO_MS}ms linear forwards` }
-                : { width: `${((index + 1) / count) * 100}%` }}
+                ? { animation: `yobou-hero-progress ${durationMs}ms linear forwards` }
+                : { width: `${((safeIndex + 1) / count) * 100}%` }}
             />
           </div>
         )}
@@ -162,21 +296,50 @@ export default function HeroCarousel({ slides = [] }) {
       </div>
 
       {count > 1 && (
-        <div className="flex items-center justify-center">
-          {slides.map((slide, i) => (
-            <button
-              key={`${slide.title}-dot-${i}`}
-              type="button"
-              aria-label={translate('Go to slide {number}', { number: i + 1 })}
-              aria-current={i === index ? 'true' : undefined}
-              onClick={() => { pause(); setIndex(i); resumeSoon(); }}
-              className="h-11 px-1.5 flex items-center justify-center"
-            >
-              <span className={`h-2 rounded-full transition-all ${i === index ? 'w-6 bg-[#F58220]' : 'w-2 bg-outline-variant'}`} />
-            </button>
-          ))}
+        <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="mx-auto flex w-fit items-center justify-center">
+            {slides.map((slide, i) => (
+              <button
+                key={`${slide.id ?? slide.title}-dot-${i}`}
+                type="button"
+                aria-label={translate('Go to slide {number}', { number: i + 1 })}
+                aria-current={i === safeIndex ? 'true' : undefined}
+                onClick={() => { pause(); setIndex(i); resumeSoon(); }}
+                className="h-11 w-11 shrink-0 flex items-center justify-center"
+              >
+                <span className={`h-2 rounded-full transition-all ${i === safeIndex ? 'w-6 bg-[#F58220]' : 'w-2 bg-outline-variant'}`} />
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </section>
+  );
+}
+
+// Countdown ONLY for a deal slide with an admin-programmed future
+// endsAt — no end-of-day fallback, no invented urgency. Ticks only
+// while its slide is the visible one.
+function CountdownChip({ endsAt, active }) {
+  const [now, setNow] = useState(() => Date.now());
+  const parts = countdownParts(endsAt, now);
+  useEffect(() => {
+    if (!active || !countdownParts(endsAt)) return undefined;
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [endsAt, active]);
+  if (!parts) return null;
+  const pad = (n) => String(n).padStart(2, '0');
+  const dayUnit = getLanguage() === 'fr' ? 'j' : 'd';
+  const time = `${parts.days > 0 ? `${parts.days}${dayUnit} ` : ''}${pad(parts.hours)}:${pad(parts.minutes)}:${pad(parts.seconds)}`;
+  return (
+    <span
+      className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-black/40 backdrop-blur-sm px-2.5 py-1 text-label-md font-black tabular-nums"
+      aria-label={translate('Ends in {time}', { time })}
+    >
+      <Icon name="timer" className="text-[15px]" fill />
+      {time}
+    </span>
   );
 }

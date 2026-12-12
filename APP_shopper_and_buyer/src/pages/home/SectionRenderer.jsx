@@ -14,6 +14,7 @@ import { useStore } from '../../store';
 import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
 import { productImage } from '../../lib/productImage';
 import { countdownParts, discountPercent, sectionTitle } from '../../lib/homeSections';
+import { defaultHomeSlides, normalizeApiSlides } from '../../lib/homeSlides';
 import { getLanguage, t as translate } from '../../i18n/core';
 
 const DEFAULT_TITLES = {
@@ -182,73 +183,58 @@ function DealCountdown({ endsAt }) {
 function heroSlides(section) {
   const currency = useStore.getState().user?.currency || DEFAULT_CURRENCY;
   const language = getLanguage();
+
+  // Admin marketing slides from GET /api/home `slides[]` (attached to
+  // the hero section by normalizeHomeSections): FR/EN picked by the
+  // active language, `to` link, per-slide duration, deal countdown
+  // only from a programmed future endsAt. If every slide is expired /
+  // not yet started / titleless, fall through to the defaults below.
+  const apiSlides = normalizeApiSlides(section.slides, language);
+  if (apiSlides.length > 0) return apiSlides;
+
+  // Legacy admin config slides (section.config.slides), same mapping.
   const configSlides = section.config?.slides;
   if (Array.isArray(configSlides) && configSlides.length > 0) {
-    return configSlides.map((slide) => ({
-      tag: (language === 'en' ? slide.tagEn : slide.tagFr) || slide.tag || 'Promotion',
-      tagIcon: slide.tagIcon || 'campaign',
-      title: (language === 'en' ? slide.titleEn : slide.titleFr) || slide.title || '',
-      subtitle: (language === 'en' ? slide.subtitleEn : slide.subtitleFr) || slide.subtitle || '',
-      cta: (language === 'en' ? slide.ctaEn : slide.ctaFr) || slide.cta || 'Discover',
-      to: slide.to || slide.link || '/categories',
-      imageUrl: slide.imageUrl || null,
-      icon: slide.icon || 'storefront',
-    })).filter((slide) => slide.title);
+    const mapped = normalizeApiSlides(configSlides.map((slide) => ({
+      ...slide,
+      bodyFr: slide.bodyFr || slide.subtitleFr,
+      bodyEn: slide.bodyEn || slide.subtitleEn,
+    })), language);
+    if (mapped.length > 0) return mapped;
   }
 
+  // Real deal products lead (real name/price only, XOF); the creative
+  // default slides follow. A countdown exists only when the admin
+  // programmed a future endsAt on this hero section.
   const dealSlides = (section.products || []).slice(0, 3).map((product) => {
     const percent = discountPercent(product);
     return {
-      tag: "Today's deal",
-      tagIcon: 'bolt',
+      id: `deal-${product.id}`,
+      type: 'deal',
       title: product.name,
+      titleRaw: true,
       subtitle: percent > 0
         ? `${formatPrice(product.priceCents, currency)} · -${percent}%`
         : formatPrice(product.priceCents, currency),
+      subtitleRaw: true,
       cta: 'Shop the deal',
       to: `/product/${product.id}`,
       imageUrl: productImage(product),
       icon: 'local_offer',
+      endsAt: section.endsAt ?? null,
     };
   });
 
   if (dealSlides.length > 0) {
     return [
       ...dealSlides,
-      {
-        tag: 'New stores',
-        tagIcon: 'storefront',
-        title: 'Sellers from your neighbourhood',
-        subtitle: 'Buy local, receive fast, pay on delivery.',
-        cta: 'Discover',
-        to: '/categories',
-        icon: 'storefront',
-      },
+      ...defaultHomeSlides().filter((slide) => slide.type !== 'lifestyle'),
     ];
   }
 
-  // Empty catalogue: welcoming copy only — no offer is promised that
-  // no real product backs.
-  return [
-    {
-      tag: 'Welcome to Yobou',
-      tagIcon: 'storefront',
-      title: 'Everything you love, delivered to your door',
-      subtitle: 'Verified local stores, fast delivery, cash on delivery.',
-      cta: 'See the categories',
-      to: '/categories',
-      icon: 'shopping_bag',
-    },
-    {
-      tag: 'New stores',
-      tagIcon: 'storefront',
-      title: 'Sellers from your neighbourhood',
-      subtitle: 'Buy local, receive fast, pay on delivery.',
-      cta: 'Discover',
-      to: '/categories',
-      icon: 'storefront',
-    },
-  ];
+  // Empty catalogue: welcoming creative defaults only — no offer is
+  // promised that no real product backs.
+  return defaultHomeSlides();
 }
 
 function StoreCard({ store }) {

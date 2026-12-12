@@ -4,6 +4,12 @@
 // saved through the API (no fake success: banners only appear after the
 // server confirms, errors keep the local edit so nothing is lost):
 //
+//   0. Home marketing slides — the admin's own carousel slides
+//      (HomeSlides.jsx): add/edit/delete, drag + arrow reorder,
+//      enable/disable, image upload, FR/EN texts, CTA target,
+//      schedule, duration, live 390px preview.
+//      API: GET/POST/PATCH/DELETE /api/admin/home-slides,
+//           POST /api/admin/home-slides/reorder { ids }
 //   1. Home sections — enable/disable, reorder (drag handle or 44px
 //      up/down buttons), edit titleFr/titleEn/maxItems, add a custom
 //      section, delete a section.
@@ -30,6 +36,7 @@ import { api } from '../../api';
 import Icon from '../../components/Icon';
 import { toLocalInput, fromLocalInput } from '../../components/PlacementSection';
 import { t as translate, getLanguage, getLocale } from '../../i18n/core';
+import HomeSlides from './HomeSlides';
 
 const NAVY = '#091F52';
 const ORANGE = '#F58220';
@@ -438,6 +445,9 @@ export default function HomeSections() {
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-5 items-start">
           <div className="space-y-5 min-w-0">
+
+            {/* ── Marketing slides (admin's own carousel) ── */}
+            <HomeSlides categories={categories} deals={deals} onChanged={refreshPreviewQuiet} />
 
             {/* ── Sections ── */}
             <section aria-labelledby="hs-sections" className="card p-4 sm:p-5 space-y-3">
