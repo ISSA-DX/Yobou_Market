@@ -57,7 +57,7 @@ export default function Onboarding() {
     <div className={`min-h-screen bg-gradient-to-br ${slide.bg} text-white flex flex-col`}>
 
       <div className="flex items-center justify-between p-4">
-        <div className="w-9 h-9 rounded-md bg-white/20 backdrop-blur flex items-center justify-center font-black">Y</div>
+        <img src="/yobou-logo-express-horizontal-800.png" alt="Yobou Express" className="h-10 w-auto max-w-[140px] object-contain rounded-lg bg-white px-1.5 py-1 shadow-pop" />
         <button type="button" onClick={() => navigate(user ? '/home' : '/login', { replace: true })} className="text-sm font-semibold">{translate("Skip")}</button>
       </div>
 

@@ -36,7 +36,7 @@ export default function CheckoutSuccess() {
     <div className="pt-6 text-center">
       <header className="flex items-center justify-between mb-8">
         <button type="button" onClick={() => navigate('/home')} className="p-2 -ml-2"><Icon name="close" className="text-[24px]" /></button>
-        <div className="w-9 h-9 rounded-md bg-gradient-to-br from-primary-container to-primary text-white flex items-center justify-center font-black shadow-pop">Y</div>
+        <img src="/yobou-logo-express-horizontal-800.png" alt="Yobou Express" className="h-10 w-auto max-w-[140px] object-contain rounded-lg bg-white px-1.5 py-1 shadow-pop" />
         <span className="w-10" />
       </header>
 

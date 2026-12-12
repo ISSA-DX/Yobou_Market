@@ -254,14 +254,14 @@ export default function Search() {
           <div className="relative">
             <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
             <input
-              className="input pl-10 pr-12 w-full"
+              className="input pl-10 pr-14 w-full"
               placeholder={translate("Search products…")}
               value={inputQ}
               onChange={(e) => setInputQ(e.target.value)}
               aria-label={translate("Search products")}
               autoFocus
             />
-            <CameraSearchButton className="absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full text-primary hover:bg-primary/10 flex items-center justify-center" />
+            <CameraSearchButton className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] !min-h-[44px] rounded-full flex items-center justify-center" />
           </div>
         </form>
       </header>

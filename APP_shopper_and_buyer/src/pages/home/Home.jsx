@@ -156,7 +156,7 @@ export default function Home() {
             enterKeyHint="search"
             aria-label={translate('Search products, brands and categories')}
           />
-          <CameraSearchButton className="absolute right-12 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full text-[#091F52] hover:bg-[#091F52]/10 flex items-center justify-center" />
+          <CameraSearchButton className="absolute right-[3.25rem] top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] !min-h-[44px] rounded-full flex items-center justify-center" />
           <button
             type="submit"
             className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#F58220] text-white flex items-center justify-center"
