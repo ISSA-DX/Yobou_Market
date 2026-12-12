@@ -38,7 +38,9 @@ export default function ProfilePreferences() {
   useEffect(() => {
     if (user) {
       setPrefs({
-        language: user.language || getLanguage(),
+        // Active UI language is the source of truth (explicit login/
+        // settings choice); the profile value is synced to it.
+        language: getLanguage(),
         currency: user.currency || 'USD',
         notifyOrderUpdates: user.notifyOrderUpdates ?? true,
         notifyPromotions: user.notifyPromotions ?? false,

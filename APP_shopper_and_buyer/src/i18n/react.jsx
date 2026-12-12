@@ -54,7 +54,11 @@ export function LanguageSettings({ onChange, disabled = false, className = '' })
               disabled={disabled}
               aria-pressed={active}
               onClick={() => {
-                setLanguage(option.code);
+                // Explicit user choice (login / onboarding / settings):
+                // applies everywhere immediately, persists across
+                // restart and login/logout, and wins over the server
+                // profile language (store.js syncs the profile to it).
+                setLanguage(option.code, { explicit: true });
                 if (onChange) onChange(option.code);
               }}
               className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition ${
