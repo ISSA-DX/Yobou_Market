@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api';
+import { t as translate } from '../i18n/core';
 
 /**
  * RequestCourierButton (stage-3b) — vendor "order is ready" action.
@@ -26,16 +27,16 @@ export default function RequestCourierButton({ orderId, orderStatus, onRequested
         body: {},
       });
       setState('done');
-      setMessage('Livreur demandé — en attente d\'assignation.');
+      setMessage(translate('Courier requested — waiting for assignment.'));
       onRequested?.(request);
     } catch (e) {
       setState('error');
       setMessage(
         e?.data?.error === 'REQUEST_ALREADY_ACTIVE'
-          ? 'Un livreur a déjà été demandé pour cette commande.'
+          ? translate('A courier has already been requested for this order.')
           : e?.data?.error === 'ALREADY_DISPATCHED'
-            ? 'Un livreur est déjà assigné à cette commande.'
-            : 'Impossible de demander un livreur. Réessayez.',
+            ? translate('A courier is already assigned to this order.')
+            : translate('Could not request a courier. Please try again.'),
       );
     }
   }
@@ -56,7 +57,7 @@ export default function RequestCourierButton({ orderId, orderStatus, onRequested
         disabled={state === 'busy'}
         className="btn-action w-full disabled:opacity-60"
       >
-        {state === 'busy' ? 'Envoi…' : 'Commande prête — demander un livreur'}
+        {state === 'busy' ? translate('Sending…') : translate('Order ready — request a courier')}
       </button>
       {message && <p className="text-error text-sm mt-1">{message}</p>}
     </div>

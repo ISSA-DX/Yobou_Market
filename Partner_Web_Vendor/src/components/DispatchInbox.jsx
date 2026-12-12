@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { t as translate } from '../i18n/core';
 
 /**
  * DispatchInbox (stage-3b) — courier accept/decline for assigned jobs.
@@ -21,7 +22,7 @@ export default function DispatchInbox() {
       setRequests(Array.isArray(data?.requests) ? data.requests : []);
       setError('');
     } catch {
-      setError('Impossible de charger les livraisons assignées.');
+      setError(translate('Could not load assigned deliveries.'));
     }
   }
 
@@ -39,7 +40,7 @@ export default function DispatchInbox() {
       await api(`/api/dispatch/requests/${id}/${action}`, { method: 'POST', body: {} });
       await load();
     } catch {
-      setError('Action impossible. Réessayez.');
+      setError(translate('Action failed. Please try again.'));
     } finally {
       setBusyId(null);
     }
@@ -49,27 +50,27 @@ export default function DispatchInbox() {
   if (pending.length === 0 && !error) return null;
 
   return (
-    <section className="space-y-3" aria-label="Nouvelles livraisons">
-      <h2 className="text-headline-md font-bold">Nouvelles livraisons ({pending.length})</h2>
+    <section className="space-y-3" aria-label={translate('New deliveries ({count})', { count: pending.length })}>
+      <h2 className="text-headline-md font-bold">{translate('New deliveries ({count})', { count: pending.length })}</h2>
       {error && <p className="text-error text-sm">{error}</p>}
       {pending.map((r) => (
         <article key={r.id} className="card p-4 space-y-3 border-2 border-secondary">
           <div>
             <div className="font-bold text-lg">
-              {r.order?.snapshotNeighborhood || r.order?.snapshotCity || 'Livraison'}
+              {r.order?.snapshotNeighborhood || r.order?.snapshotCity || translate('Delivery')}
               {r.order?.snapshotLandmark ? ` — ${r.order.snapshotLandmark}` : ''}
             </div>
             <div className="text-sm text-on-surface-variant">
-              {r.vendorUser?.vendor?.businessName || 'Boutique'} · Commande #{String(r.orderId).slice(-6).toUpperCase()}
+              {r.vendorUser?.vendor?.businessName || translate('Store')} · {translate('Order #{id}', { id: String(r.orderId).slice(-6).toUpperCase() })}
             </div>
             {r.order?.paymentMethod === 'COD' && (
               <div className="mt-1 font-bold text-primary tabular-nums">
-                Montant à encaisser : {(r.order.totalCents / 100).toFixed(2)}
+                {translate('Amount to collect: {amount}', { amount: (r.order.totalCents / 100).toFixed(2) })}
               </div>
             )}
             {r.order?.snapshotPhone && (
               <a className="btn-secondary mt-2" href={`tel:${r.order.snapshotPhone}`}>
-                Appeler le client
+                {translate('Call the customer')}
               </a>
             )}
           </div>
@@ -80,7 +81,7 @@ export default function DispatchInbox() {
               onClick={() => act(r.id, 'accept')}
               className="btn-action py-3 text-base disabled:opacity-60"
             >
-              Accepter
+              {translate('Accept')}
             </button>
             <button
               type="button"
@@ -88,7 +89,7 @@ export default function DispatchInbox() {
               onClick={() => act(r.id, 'decline')}
               className="btn-secondary py-3 text-base disabled:opacity-60"
             >
-              Refuser
+              {translate('Decline')}
             </button>
           </div>
         </article>
