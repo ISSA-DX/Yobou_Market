@@ -9,6 +9,7 @@ const categoriesRouter = require('./categories');
 const { FLAG_KEYS, normalizeExtraCategories, applyExtraCategories, inCategoryWhere, pinsToWire } = require('../lib/placement');
 const { liveCampaignWhere, serializeCampaign, storesInCategory, resolveCollection, serializeCollection } = require('../lib/merch');
 const { uploadImageMemory, processProductImage, InvalidImageError } = require('../lib/imageUpload');
+const { resolveCategoryFks } = require('../lib/categoryFk');
 
 const router = express.Router();
 
@@ -222,7 +223,7 @@ router.get('/', async (req, res, next) => {
     const and = [];
     // A category (and department) page lists its own products plus any
     // pinned there from other categories — see lib/placement.js.
-    if (parsed.category) and.push(inCategoryWhere(parsed.category, parsed.subcategory));
+    if (parsed.category) and.push(inCategoryWhere(parsed.category, parsed.subcategory, await resolveCategoryFks(prisma, parsed.category, parsed.subcategory)));
     if (parsed.vendor) where.vendorId = parsed.vendor;
     if (parsed.q) {
       const term = parsed.q;
@@ -622,9 +623,11 @@ router.post('/admin', requireAuth, requireRole('ADMIN'), async (req, res, next) 
       const stock = Array.isArray(variants) && variants.length > 0
         ? variants.reduce((s, v) => s + (typeof v.stock === 'number' ? v.stock : 0), 0)
         : data.stock;
+      const fks = await resolveCategoryFks(tx, rest.category, normalizeSubcategory(rest.subcategory));
       const created = await tx.product.create({
         data: {
           ...stringifyImageUrls(rest),
+          ...fks,
           subcategory: normalizeSubcategory(rest.subcategory),
           dealStartsAt: rest.dealStartsAt ? new Date(rest.dealStartsAt) : null,
           dealEndsAt: rest.dealEndsAt ? new Date(rest.dealEndsAt) : null,
@@ -709,6 +712,11 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
         const { variants, extraCategories, ...rest } = data;
         const updateData = stringifyImageUrls(rest);
         if (rest.subcategory !== undefined) updateData.subcategory = normalizeSubcategory(rest.subcategory);
+        if (rest.category !== undefined || rest.subcategory !== undefined) {
+          Object.assign(updateData, await resolveCategoryFks(tx,
+            rest.category !== undefined ? rest.category : product.category,
+            rest.subcategory !== undefined ? normalizeSubcategory(rest.subcategory) : product.subcategory));
+        }
         // Home deal window: explicit null clears the bound, a string sets it.
         if (rest.dealStartsAt !== undefined) updateData.dealStartsAt = rest.dealStartsAt ? new Date(rest.dealStartsAt) : null;
         if (rest.dealEndsAt !== undefined) updateData.dealEndsAt = rest.dealEndsAt ? new Date(rest.dealEndsAt) : null;

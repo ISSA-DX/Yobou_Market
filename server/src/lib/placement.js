@@ -70,14 +70,13 @@ function parseProposedPins(json) {
 
 // Prisma `where` fragment: products whose PRIMARY placement is this
 // category (and department), or that are pinned there.
-function inCategoryWhere(category, subcategory) {
+function inCategoryWhere(category, subcategory, fks = {}) {
   const pin = subcategory ? { name: category, subcategory } : { name: category };
-  return {
-    OR: [
-      subcategory ? { category, subcategory } : { category },
-      { extraCategories: { some: pin } },
-    ],
-  };
+  const primary = [subcategory ? { category, subcategory } : { category }];
+  if (fks.categoryId) primary.push(subcategory && fks.subcategoryId
+    ? { categoryId: fks.categoryId, subcategoryId: fks.subcategoryId }
+    : { categoryId: fks.categoryId });
+  return { OR: [...primary, { extraCategories: { some: pin } }] };
 }
 
 // Pins on the product wire shape.

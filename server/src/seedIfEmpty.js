@@ -32,6 +32,7 @@ const categoriesRouter = require('./routes/categories');
 const backfillCategories = categoriesRouter.backfillCategories;
 
 const { backfillLedger } = require('./lib/ledger');
+const { backfillProductCategoryFks } = require('./lib/categoryFk');
 
 (async () => {
 
@@ -74,6 +75,7 @@ const { backfillLedger } = require('./lib/ledger');
 
     // Credit store balances for orders delivered before the ledger existed — idempotent.
 
+    await backfillProductCategoryFks(prisma);
     const credited = await backfillLedger(prisma);
 
     if (credited > 0) console.log(`[seed] ledger backfill credited ${credited} orders`);

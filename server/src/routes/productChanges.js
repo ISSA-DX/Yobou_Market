@@ -7,6 +7,7 @@ const { requireAuth, requireRole, requireApprovedVendor } = require('../auth/mid
 const { notify, audit, notifyProductChange, notifyAdminsProductChangeSubmitted } = require('../lib/notifications');
 const { applyVariants } = require('./products');
 const { normalizeExtraCategories, applyExtraCategories, parseProposedPins } = require('../lib/placement');
+const { resolveCategoryFks } = require('../lib/categoryFk');
 
 const router = express.Router();
 
@@ -222,6 +223,7 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
             compareAtPriceCents: change.proposedCompareAtPriceCents ?? null,
             category: change.proposedCategory || 'Uncategorized',
             subcategory: change.proposedSubcategory || null,
+            ...(await resolveCategoryFks(tx, change.proposedCategory || 'Uncategorized', change.proposedSubcategory || null)),
             imageUrls: change.proposedImageUrls || '[]',
             stock,
             status: change.proposedStatus || 'LIVE',
@@ -258,6 +260,10 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
         if (change.proposedPriceCents !== null) data.priceCents = change.proposedPriceCents;
         if (change.proposedCategory !== null) data.category = change.proposedCategory;
         if (change.proposedSubcategory !== null) data.subcategory = change.proposedSubcategory || null;
+        if (change.proposedCategory !== null || change.proposedSubcategory !== null) {
+          const cur = await tx.product.findUnique({ where: { id: change.productId }, select: { category: true, subcategory: true } });
+          Object.assign(data, await resolveCategoryFks(tx, data.category ?? cur?.category, data.subcategory !== undefined ? data.subcategory : cur?.subcategory));
+        }
         if (change.proposedImageUrls !== null) data.imageUrls = change.proposedImageUrls;
         if (change.proposedStock !== null) data.stock = change.proposedStock;
         if (change.proposedStatus !== null) data.status = change.proposedStatus;
