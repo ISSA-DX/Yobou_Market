@@ -16,6 +16,7 @@ import { productImage } from '../../lib/productImage';
 import { formatPrice } from '../../lib/format';
 import { useStore } from '../../store';
 import { categoryPath } from '../../lib/categoryTheme';
+import { categoryLabel, contentLabel } from '../../lib/categoryName';
 import { t as translate } from '../../i18n/core';
 
 // Fixed card width: a lone card in a rail would otherwise stretch to its
@@ -153,8 +154,8 @@ export function DepartmentShelf({ category, sub, products, theme, onAdd }) {
           <Icon name={sub.icon || theme.icon} className="text-[22px]" />
         </span>
         <div className="flex-1 min-w-0">
-          <h2 id={`shelf-${sub.slug}`} className="text-title-md font-bold truncate">{sub.name}</h2>
-          {sub.description && <p className="text-label-sm text-on-surface-variant truncate">{sub.description}</p>}
+          <h2 id={`shelf-${sub.slug}`} className="text-title-md font-bold truncate">{categoryLabel(sub.name)}</h2>
+          {sub.description && <p className="text-label-sm text-on-surface-variant truncate">{contentLabel(sub.description)}</p>}
         </div>
         <Link to={categoryPath(category, sub)} className="shrink-0 inline-flex items-center gap-0.5 text-sm text-primary font-semibold"> {translate("See all")} <Icon name="chevron_right" className="text-[18px]" />
         </Link>
@@ -275,7 +276,7 @@ export function StoresRow({ stores, category }) {
           <div className="eyebrow">{translate("Approved sellers")}</div>
           <h2 id="stores-h" className="text-title-lg font-bold">{translate("Shop by store")}</h2>
         </div>
-        <span className="text-label-md text-on-surface-variant">{stores.length} {translate("in")} {category.name}</span>
+        <span className="text-label-md text-on-surface-variant">{stores.length} {translate("in")} {categoryLabel(category.name)}</span>
       </div>
       <Rail label={translate("stores")} className="-mx-4 gap-3 snap-x scroll-px-4 px-4 pb-1">
         {stores.map((s) => (
@@ -291,7 +292,7 @@ export function StoresRow({ stores, category }) {
               <div className="text-label-sm text-on-surface-variant">
                 {s.productCount} {translate("product")}{s.productCount === 1 ? '' : 's'}{s.dealCount ? ` · ${s.dealCount} deal${s.dealCount === 1 ? '' : 's'}` : ''}
               </div>
-              {s.description && <p className="text-label-sm text-on-surface-variant line-clamp-2 mt-1">{s.description}</p>}
+              {s.description && <p className="text-label-sm text-on-surface-variant line-clamp-2 mt-1">{contentLabel(s.description)}</p>}
               <span className="mt-2 inline-flex items-center gap-0.5 text-label-md font-semibold text-primary"> {translate("Visit store")} <Icon name="chevron_right" className="text-[16px]" />
               </span>
             </div>

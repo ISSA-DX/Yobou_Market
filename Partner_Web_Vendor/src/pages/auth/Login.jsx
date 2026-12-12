@@ -129,16 +129,16 @@ function humanizeError(e) {
     return msg || "This portal is not allowed to reach the server. The operator must add this origin to CORS_ORIGIN.";
   }
   if (code === 'NETWORK_ERROR') return msg || 'Cannot reach the server. Check your internet connection.';
-  if (code === 'INVALID_CREDENTIALS') return 'Email or password is incorrect.';
-  if (code === 'TOO_MANY_ATTEMPTS') return 'Too many wrong passwords. Wait 15 minutes or reset your password.';
-  if (code === 'RATE_LIMITED') return 'Too many attempts. Please wait a few minutes and try again.';
-  if (code === 'VENDOR_PENDING') return 'Your application is under review. We will email you once approved.';
-  if (code === 'VENDOR_REJECTED') return 'Your vendor application was not accepted. Contact the Yobou team.';
-  if (code === 'VENDOR_SUSPENDED') return 'Your vendor account is suspended. Contact the Yobou team.';
-  if (code === 'ACCOUNT_DISABLED') return 'Your account is disabled. Contact the Yobou team.';
+  if (code === 'INVALID_CREDENTIALS') return translate('Email or password is incorrect.');
+  if (code === 'TOO_MANY_ATTEMPTS') return translate('Too many wrong passwords. Wait 15 minutes or reset your password.');
+  if (code === 'RATE_LIMITED') return translate('Too many attempts. Please wait a few minutes and try again.');
+  if (code === 'VENDOR_PENDING') return translate('Your application is under review. We will email you once approved.');
+  if (code === 'VENDOR_REJECTED') return translate('Your vendor application was not accepted. Contact the Yobou team.');
+  if (code === 'VENDOR_SUSPENDED') return translate('Your vendor account is suspended. Contact the Yobou team.');
+  if (code === 'ACCOUNT_DISABLED') return translate('Your account is disabled. Contact the Yobou team.');
   if (e instanceof TypeError) {
-    return 'Cannot reach the server. Check your internet connection, or contact the operator if this keeps happening.';
+    return translate('Cannot reach the server. Check your internet connection, or contact the operator if this keeps happening.');
   }
   if (msg) return msg;
-  return 'Something went wrong. Try again.';
+  return translate('Something went wrong. Try again.');
 }

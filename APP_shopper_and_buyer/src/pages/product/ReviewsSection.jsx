@@ -153,7 +153,7 @@ export default function ReviewsSection({ productId, onChanged }) {
       )}
 
       {error && !data ? (
-        <RetryError message="Couldn't load reviews." onRetry={refetch} />
+        <RetryError message={translate("Couldn't load reviews.")} onRetry={refetch} />
       ) : loading && !data ? (
         <div className="space-y-3">
           {[0, 1, 2].map((i) => (

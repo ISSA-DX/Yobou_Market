@@ -4,6 +4,7 @@
 // the price range applies with its Go button, `onApplyPrice`).
 import Icon from '../../components/Icon';
 import { t as translate } from '../../i18n/core';
+import { categoryLabel } from '../../lib/categoryName';
 
 export default function FilterSections({ facets, draft, setDraft, onApplyPrice }) {
   const toggle = (key, v) => setDraft({
@@ -21,7 +22,7 @@ export default function FilterSections({ facets, draft, setDraft, onApplyPrice }
               <li key={c.name}>
                 <label className="flex items-center gap-3 py-1.5 cursor-pointer">
                   <input type="checkbox" checked={draft.category.includes(c.name)} onChange={() => toggle('category', c.name)} className="w-5 h-5 accent-primary" />
-                  <span className="flex-1">{c.name}</span>
+                  <span className="flex-1">{categoryLabel(c.name)}</span>
                   <span className="text-label-md text-on-surface-variant tabular-nums">{c.count}</span>
                 </label>
               </li>

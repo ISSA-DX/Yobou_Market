@@ -298,7 +298,7 @@ export default function OrderDetail() {
 // ---------------------------------------------------------------------------
 const DELIVERY_LABEL = {
   ASSIGNED: 'Assigned — waiting for pickup',
-  PICKED_UP: 'Out for delivery',
+  PICKED_UP: translate('Out for delivery'),
   DELIVERED: 'Delivered',
   FAILED: 'Delivery attempt failed',
 };

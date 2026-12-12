@@ -17,15 +17,15 @@ const PROMO_KEY = 'yobou:checkoutCoupon';
 
 function humanizePromoError(data, currency) {
   switch (data?.error) {
-    case 'COUPON_NOT_FOUND': return "That code doesn't exist.";
-    case 'COUPON_INACTIVE': return 'This code is no longer active.';
-    case 'COUPON_NOT_STARTED': return "This code isn't valid yet.";
-    case 'COUPON_EXPIRED': return 'This code has expired.';
-    case 'COUPON_USED_UP': return 'This code has reached its usage limit.';
-    case 'COUPON_ALREADY_USED': return "You've already used this code.";
+    case 'COUPON_NOT_FOUND': return translate("That code doesn't exist.");
+    case 'COUPON_INACTIVE': return translate('This code is no longer active.');
+    case 'COUPON_NOT_STARTED': return translate("This code isn't valid yet.");
+    case 'COUPON_EXPIRED': return translate('This code has expired.');
+    case 'COUPON_USED_UP': return translate('This code has reached its usage limit.');
+    case 'COUPON_ALREADY_USED': return translate("You've already used this code.");
     case 'COUPON_MIN_SUBTOTAL': return `Spend at least ${formatPrice(data.minSubtotalCents, currency)} to use this code.`;
-    case 'RATE_LIMITED': return 'Too many attempts — try again in a few minutes.';
-    default: return 'Could not apply this code.';
+    case 'RATE_LIMITED': return translate('Too many attempts — try again in a few minutes.');
+    default: return translate('Could not apply this code.');
   }
 }
 
@@ -154,7 +154,7 @@ export default function CheckoutPayment() {
         headers: { 'Idempotency-Key': idempotencyRef.current.key },
       });
       if (!payment.ok) {
-        setErr(payment.reason === 'DECLINED' ? 'Card was declined. Try another payment method.' : 'Payment failed.');
+        setErr(payment.reason === 'DECLINED' ? translate('Card was declined. Try another payment method.') : translate('Payment failed.'));
         return;
       }
       sessionStorage.removeItem(PROMO_KEY);
@@ -168,7 +168,7 @@ export default function CheckoutPayment() {
   }
 
   if (loading && !data) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading…")}</div>;
-  if (error && !data) return <RetryError message="Couldn't load your cart." onRetry={refetch} />;
+  if (error && !data) return <RetryError message={translate("Couldn't load your cart.")} onRetry={refetch} />;
 
   return (
     <div className="pt-4 space-y-5">
@@ -184,7 +184,7 @@ export default function CheckoutPayment() {
             <div className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${i <= 1 ? 'bg-primary text-white' : 'bg-surface-high text-on-surface-variant'}`}>
               {i < 1 ? <Icon name="check" className="text-[14px]" /> : i + 1}
             </div>
-            <span className={i === 1 ? 'text-primary font-semibold' : 'text-on-surface-variant'}>{step}</span>
+            <span className={i === 1 ? 'text-primary font-semibold' : 'text-on-surface-variant'}>{translate(step)}</span>
             {i < 2 && <div className="flex-1 h-px bg-outline-variant/40" />}
           </div>
         ))}
@@ -364,18 +364,18 @@ function Row({ label, value, bold }) {
 
 function humanizeOrderError(code) {
   switch (code) {
-    case 'CART_EMPTY': return 'Your cart is empty.';
-    case 'ADDRESS_INVALID': return 'Please select a shipping address.';
-    case 'INSUFFICIENT_STOCK': return 'An item in your cart is out of stock.';
-    case 'NO_SELECTION': return 'Please go back to your cart and select at least one item.';
-    case 'PRODUCT_NOT_AVAILABLE': return 'A product in your cart is no longer available.';
+    case 'CART_EMPTY': return translate('Your cart is empty.');
+    case 'ADDRESS_INVALID': return translate('Please select a shipping address.');
+    case 'INSUFFICIENT_STOCK': return translate('An item in your cart is out of stock.');
+    case 'NO_SELECTION': return translate('Please go back to your cart and select at least one item.');
+    case 'PRODUCT_NOT_AVAILABLE': return translate('A product in your cart is no longer available.');
     case 'COUPON_USED_UP':
     case 'COUPON_EXPIRED':
     case 'COUPON_INACTIVE':
     case 'COUPON_ALREADY_USED':
     case 'COUPON_MIN_SUBTOTAL':
-      return 'Your promo code can no longer be applied. Remove it and try again.';
-    default: return 'Could not place order. Please try again.';
+      return translate('Your promo code can no longer be applied. Remove it and try again.');
+    default: return translate('Could not place order. Please try again.');
   }
 }
 

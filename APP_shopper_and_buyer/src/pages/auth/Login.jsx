@@ -10,6 +10,7 @@ import Icon from '../../components/Icon';
 
 import SocialLoginButtons from '../../components/auth/SocialLoginButtons.jsx';
 import { t as translate } from '../../i18n/core';
+import { LanguageSettings } from '../../i18n/react.jsx';
 
 export default function Login() {
 
@@ -88,11 +89,23 @@ export default function Login() {
   }
 
   return (
-    <div className="pt-2 pb-6 auth-page">
+    <div className="pt-2 pb-6 auth-page w-full max-w-[440px] mx-auto px-1">
 
-      {/* Brand + help live in TransactionLayout's header. */}
+      {/* Full Yobou Express logo on the approved navy brand panel,
+          with the FR/EN chooser Issa loved on launch kept right here. */}
+      <div className="reveal reveal-fade-up rounded-3xl overflow-hidden shadow-pop" style={{ background: 'linear-gradient(135deg,#091F52 0%,#0a2a8f 62%,#123a9e 100%)' }}>
+        <div className="px-6 pt-7 pb-5 text-center">
+          <img src="/yobou-logo-express-horizontal-800.png" alt="Yobou Express" className="mx-auto w-full max-w-[280px] h-auto rounded-2xl bg-white p-2" />
+          <p className="mt-4 text-white font-extrabold text-lg leading-snug">{translate("Welcome to Yobou Express")}</p>
+          <p className="mt-1 text-white/80 text-sm">{translate("Your market, delivered with care.")}</p>
+          <div className="mx-auto mt-4 h-1 w-16 rounded-full" style={{ background: '#F58220' }} aria-hidden="true" />
+        </div>
+        <div className="px-5 pb-5">
+          <LanguageSettings className="[&_button]:bg-white/10 [&_button]:text-white [&_button]:border-white/30 [&_button]:min-h-[48px]" />
+        </div>
+      </div>
 
-      <div className="reveal-stagger stagger-up card p-6 sm:p-8" style={{ "--stagger-step": "70ms" }}>
+      <div className="reveal-stagger stagger-up card p-6 sm:p-8 mt-4" style={{ "--stagger-step": "70ms" }}>
 
         <h1 className="page-title">{translate("Welcome back")}</h1>
 
@@ -104,10 +117,13 @@ export default function Login() {
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
 
           <div>
-            <label className="text-label-md text-on-surface-variant">{translate("Email")}</label>
+            <label htmlFor="login-email" className="text-label-md font-semibold text-on-surface">{translate("Email address")}</label>
             <input
-              className="input mt-1"
+              id="login-email"
+              className="input mt-1 min-h-[52px]"
               type="email"
+              autoComplete="email"
+              inputMode="email"
               required
               autoFocus
               placeholder={translate("you@example.com")}
@@ -117,10 +133,13 @@ export default function Login() {
           </div>
 
           <div>
-            <label className="text-label-md text-on-surface-variant">{translate("Password")}</label>
+            <label htmlFor="login-password" className="text-label-md font-semibold text-on-surface">{translate("Password")}</label>
             <div className="relative mt-1">
               <input
-                className="input pr-10"
+                id="login-password"
+                className="input pr-12 min-h-[52px]"
+                autoComplete="current-password"
+                aria-describedby={err ? 'login-error' : undefined}
                 type={show ? 'text' : 'password'}
                 required
                 placeholder="••••••••"
@@ -130,8 +149,9 @@ export default function Login() {
               <button
                 type="button"
                 onClick={() => setShow((s) => !s)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant"
-                aria-label={translate("Show password")}
+                className="absolute right-1 top-1/2 -translate-y-1/2 p-3 min-w-[44px] min-h-[44px] text-on-surface-variant"
+                aria-label={show ? translate("Hide password") : translate("Show password")}
+                aria-pressed={show}
               >
                 <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
               </button>
@@ -139,9 +159,9 @@ export default function Login() {
 
           </div>
 
-          {err && <div className="text-error text-sm">{err}</div>}
+          {err && <div id="login-error" role="alert" className="flex items-start gap-2 rounded-xl border border-error/30 bg-error/5 px-3 py-2.5 text-error text-sm font-medium"><Icon name="error" className="text-[18px] shrink-0 mt-px" /><span>{err}</span></div>}
 
-          <button type="submit" disabled={busy} className="btn-primary w-full py-3 disabled:opacity-60">
+          <button type="submit" disabled={busy} className="btn-primary w-full min-h-[52px] py-3 text-base font-bold disabled:opacity-60" style={{ background: 'linear-gradient(90deg,#091F52,#123a9e)' }}>
             {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Sign in")} </button>
 
           <div className="text-center">
@@ -279,19 +299,19 @@ function humanizeError(e) {
 
   if (code === 'NETWORK_ERROR') return msg || 'Cannot reach the server. Check your internet connection.';
 
-  if (code === 'INVALID_CREDENTIALS') return 'Email or password is incorrect.';
+  if (code === 'INVALID_CREDENTIALS') return translate('Email or password is incorrect.');
 
-  if (code === 'TOO_MANY_ATTEMPTS') return 'Too many wrong passwords. Wait 15 minutes or reset your password.';
+  if (code === 'TOO_MANY_ATTEMPTS') return translate('Too many wrong passwords. Wait 15 minutes or reset your password.');
 
-  if (code === 'RATE_LIMITED') return 'Too many attempts. Please wait a few minutes and try again.';
+  if (code === 'RATE_LIMITED') return translate('Too many attempts. Please wait a few minutes and try again.');
 
-  if (code === 'ACCOUNT_DISABLED') return 'This account is disabled. Contact Yobou support.';
+  if (code === 'ACCOUNT_DISABLED') return translate('This account is disabled. Contact Yobou support.');
 
-  if (code === 'VENDOR_PENDING') return 'Your vendor account is awaiting admin approval.';
+  if (code === 'VENDOR_PENDING') return translate('Your vendor account is awaiting admin approval.');
 
-  if (code === 'VENDOR_REJECTED') return 'Your vendor application was rejected. Contact support.';
+  if (code === 'VENDOR_REJECTED') return translate('Your vendor application was rejected. Contact support.');
 
-  if (code === 'EMAIL_TAKEN') return 'An account with that email already exists.';
+  if (code === 'EMAIL_TAKEN') return translate('An account with that email already exists.');
 
   // Network-level failure (no `e.data`) — usually CORS preflight rejection or
   // the server being down. The TypeError is the browser's generic "Failed to
@@ -299,12 +319,12 @@ function humanizeError(e) {
 
   if (e instanceof TypeError) {
 
-    return 'Cannot reach the server. Check your internet connection, or contact support if this keeps happening.';
+    return translate('Cannot reach the server. Check your internet connection, or contact support if this keeps happening.');
 
   }
 
   if (msg) return msg;
 
-  return 'Something went wrong. Try again.';
+  return translate('Something went wrong. Try again.');
 
 }

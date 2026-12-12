@@ -176,7 +176,7 @@ export default function Profile() {
   }
 
   if (profileApi.error && !profileApi.data) {
-    return <RetryError message="Couldn't load your profile." onRetry={profileApi.refetch} />;
+    return <RetryError message={translate("Couldn't load your profile.")} onRetry={profileApi.refetch} />;
   }
 
   return (

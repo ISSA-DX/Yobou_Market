@@ -32,7 +32,7 @@ export default function Promotions() {
       await api(`/api/coupons/${c.id}`, { method: 'PATCH', body: { isActive: !c.isActive } });
       refetch();
     } catch {
-      window.alert('Could not update the code.');
+      window.alert(translate('Could not update the code.'));
     }
   }
 

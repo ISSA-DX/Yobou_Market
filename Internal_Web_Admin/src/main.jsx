@@ -7,13 +7,15 @@ import './styles/index.css';
 import './i18n/layout.css';
 
 // basename lets the React Router tree match the URL prefix where this app
-// is served:
-//   /Yobou_Market/admin  → production (GitHub Pages)
-//   /admin                → dev (Vite serves the admin SPA at that path)
-//
-// The basename is intentionally hard-coded rather than env-driven because
-// the admin app is always built standalone and the path is known.
-const basename = import.meta.env.PROD ? '/Yobou_Market/admin' : '/admin';
+// is served. Derive it from Vite's base (VITE_BASE_PATH) like the partner
+// app: /Yobou_Market/admin/ on GitHub Pages, /admin/ in dev/preview, './'
+// for a root deployment. Hard-coding the Pages path rendered a blank page
+// in every other production deployment.
+const rawBasePath = import.meta.env.BASE_URL;
+const basename = (() => {
+  if (!rawBasePath || rawBasePath === './' || rawBasePath === '.' || rawBasePath === '/') return '/';
+  return rawBasePath.replace(/\/$/, '');
+})();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

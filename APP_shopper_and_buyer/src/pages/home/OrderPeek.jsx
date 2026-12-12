@@ -9,7 +9,7 @@ const TERMINAL_STATUSES = new Set(['DELIVERED', 'CANCELLED', 'REFUNDED']);
 const STATUS_LABEL = {
   PLACED: 'Order placed',
   PAID: 'Payment confirmed',
-  PROCESSING: 'Preparing your order',
+  PROCESSING: translate('Preparing your order'),
   SHIPPED: 'On the way',
 };
 

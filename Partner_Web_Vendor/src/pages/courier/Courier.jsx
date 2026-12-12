@@ -20,7 +20,7 @@ import { t as translate, getLocale } from '../../i18n/core';
 
 const STATUS = {
   ASSIGNED: { label: 'Ready for pickup', cls: 'bg-secondary/20 text-secondary' },
-  PICKED_UP: { label: 'Out for delivery', cls: 'bg-primary/10 text-primary' },
+  PICKED_UP: { label: translate('Out for delivery'), cls: 'bg-primary/10 text-primary' },
   DELIVERED: { label: 'Delivered', cls: 'bg-tertiary-container/20 text-tertiary' },
   FAILED: { label: 'Not delivered', cls: 'bg-error/10 text-error' },
 };

@@ -12,22 +12,22 @@ import { LanguageSettings } from '../../i18n/react.jsx';
 const SLIDES = [
 
   {
-    title: 'Shop everything',
-    body: 'From electronics to fashion — discover thousands of sellers in one place.',
+    title: translate('Shop everything'),
+    body: translate('From electronics to fashion — discover thousands of sellers in one place.'),
     bg: 'from-primary to-primary-container',
     icon: 'shopping_bag',
   },
 
   {
-    title: 'Trusted sellers',
-    body: 'Every vendor is verified. Pay safely with cards or cash on delivery.',
+    title: translate('Trusted sellers'),
+    body: translate('Every vendor is verified. Pay safely with cards or cash on delivery.'),
     bg: 'from-tertiary to-tertiary-container',
     icon: 'verified_user',
   },
 
   {
     title: 'Fast delivery',
-    body: 'Track every order in real time, from the warehouse to your doorstep.',
+    body: translate('Track every order in real time, from the warehouse to your doorstep.'),
     bg: 'from-secondary to-yellow-400',
     icon: 'local_shipping',
   },

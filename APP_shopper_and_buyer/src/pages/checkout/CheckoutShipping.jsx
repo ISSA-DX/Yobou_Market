@@ -84,7 +84,7 @@ export default function CheckoutShipping() {
   const selectedItems = (cartData?.items || []).filter((i) => i?.product && i.selectedForCheckout);
 
   if (error && !data) {
-    return <RetryError message="Couldn't load your addresses." onRetry={refetch} />;
+    return <RetryError message={translate("Couldn't load your addresses.")} onRetry={refetch} />;
   }
 
   return (
@@ -102,7 +102,7 @@ export default function CheckoutShipping() {
             <div className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs ${i === 0 ? 'bg-primary text-white' : 'bg-surface-high text-on-surface-variant'}`}>
               {i + 1}
             </div>
-            <span className={i === 0 ? 'text-primary font-semibold' : 'text-on-surface-variant'}>{step}</span>
+            <span className={i === 0 ? 'text-primary font-semibold' : 'text-on-surface-variant'}>{translate(step)}</span>
             {i < 2 && <div className="flex-1 h-px bg-outline-variant/40" />}
           </div>
         ))}
@@ -117,7 +117,7 @@ export default function CheckoutShipping() {
           <summary className="flex items-center gap-2 cursor-pointer list-none">
             <Icon name="shopping_bag" className="text-primary text-[20px]" />
             <span className="font-semibold text-sm">
-              {selectedItems.length} {selectedItems.length === 1 ? 'item' : 'items'} {translate("heading your way")} </span>
+              {selectedItems.length} {translate(selectedItems.length === 1 ? 'item' : 'items')} {translate("heading your way")} </span>
             <span className="ml-auto group-open:rotate-180 transition-transform">
               <Icon name="expand_more" className="text-[18px] text-on-surface-variant" />
             </span>

@@ -10,9 +10,9 @@ import { shrinkPhoto } from '../lib/photo';
 import { t as translate } from '../i18n/core';
 
 function message(e) {
-  if (e?.code === 'NETWORK_ERROR') return 'No connection — try again.';
-  if (e?.status === 429) return 'Too many photo searches. Wait a minute.';
-  if (e?.status === 413) return 'That photo is too large.';
+  if (e?.code === 'NETWORK_ERROR') return translate('No connection — try again.');
+  if (e?.status === 429) return translate('Too many photo searches. Wait a minute.');
+  if (e?.status === 413) return translate('That photo is too large.');
   return e?.data?.message || 'Photo search failed.';
 }
 

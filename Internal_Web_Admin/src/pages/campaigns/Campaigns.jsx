@@ -50,7 +50,7 @@ export default function Campaigns() {
   }
 
   async function reject(c) {
-    const note = window.prompt('Reason for the partner (optional):', '');
+    const note = window.prompt(translate('Reason for the partner (optional):'), '');
     if (note === null) return;
     await patch(c, { status: 'REJECTED', reviewNote: note || null }, 'Request rejected — the partner has been notified.');
   }

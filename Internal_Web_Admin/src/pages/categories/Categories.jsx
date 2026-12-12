@@ -67,7 +67,7 @@ export default function Categories() {
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-headline-lg font-bold">{translate("Categories")}</h1>
-          <p className="text-on-surface-variant text-sm"> {translate("The catalogue shoppers browse and partners list into.")} {categories.length > 0 && ` ${categories.length} categories · ${totalSubs} subcategories.`}
+          <p className="text-on-surface-variant text-sm"> {translate("The catalogue shoppers browse and partners list into.")} {categories.length > 0 && ` ${categories.length} ${translate('categories')} · ${totalSubs} ${translate('subcategories')}.`}
           </p>
         </div>
         <button onClick={() => setCreating(true)} className="btn-primary"><Icon name="add" /> {translate("New category")}</button>

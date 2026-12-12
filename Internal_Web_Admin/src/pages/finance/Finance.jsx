@@ -44,12 +44,12 @@ export default function Finance() {
 
       {f && (
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-          <KPICard label={translate("Commission earned")} value={money(f.totals.commissionEarnedCents)} icon="percent" tone="tertiary" />
-          <KPICard label={translate("Yobou Direct sales")} value={money(f.totals.directSalesCents)} icon="storefront" />
-          <KPICard label={translate("Owed to stores")} value={money(f.totals.owedToStoresCents)} icon="account_balance_wallet" />
-          <KPICard label={translate("Payouts waiting")} value={money(f.totals.requestedPayoutsCents)} icon="pending_actions" tone="secondary" />
+          <KPICard label={translate("Commission earned")} value={money(f.totals?.commissionEarnedCents)} icon="percent" tone="tertiary" />
+          <KPICard label={translate("Yobou Direct sales")} value={money(f.totals?.directSalesCents)} icon="storefront" />
+          <KPICard label={translate("Owed to stores")} value={money(f.totals?.owedToStoresCents)} icon="account_balance_wallet" />
+          <KPICard label={translate("Payouts waiting")} value={money(f.totals?.requestedPayoutsCents)} icon="pending_actions" tone="secondary" />
           <Link to="/deliveries" className="block">
-            <KPICard label={translate("Cash with couriers")} value={money(f.totals.cashWithCouriersCents)} icon="two_wheeler" tone="secondary" />
+            <KPICard label={translate("Cash with couriers")} value={money(f.totals?.cashWithCouriersCents)} icon="two_wheeler" tone="secondary" />
           </Link>
         </div>
       )}
@@ -214,7 +214,7 @@ function CommissionModal({ store, onClose, onDone }) {
       setPct('');
       onDone();
     } catch {
-      window.alert('Could not update the commission.');
+      window.alert(translate('Could not update the commission.'));
     } finally {
       setBusy(false);
     }

@@ -14,6 +14,7 @@ import { useRecentlyViewed } from '../../lib/useRecentlyViewed';
 import { toast } from '../../lib/toast';
 import { formatPrice } from '../../lib/format';
 import { themeFor, categoryPath } from '../../lib/categoryTheme';
+import { categoryLabel } from '../../lib/categoryName';
 import { t as translate } from '../../i18n/core';
 
 // Shown until /api/products/categories answers, so the rail never
@@ -131,7 +132,7 @@ export default function Home() {
             <div className="w-9 h-9 rounded-md bg-gradient-to-br from-primary-container to-primary text-white flex items-center justify-center font-black text-lg shadow-pop">Y</div>
             <div className="leading-tight">
               <div className="font-extrabold text-lg tracking-tight text-on-surface">{translate("Yobou")}</div>
-              <div className="text-label-sm font-medium text-on-surface-variant">{translate("Hi,")} {user?.name && user.name !== 'Guest' ? user.name.split(' ')[0] : 'there'} 👋</div>
+              <div className="text-label-sm font-medium text-on-surface-variant">{translate("Hi,")}{user?.name && user.name !== 'Guest' ? ` ${user.name.split(' ')[0]}` : ''} 👋</div>
             </div>
           </Link>
           <div className="flex items-center gap-1">
@@ -161,7 +162,7 @@ export default function Home() {
 
       <div className="px-4 pt-4 lg:pt-6 space-y-7 lg:space-y-10">
       {error && !data ? (
-        <RetryError message="Couldn't load products." onRetry={refetch} />
+        <RetryError message={translate("Couldn't load products.")} onRetry={refetch} />
       ) : null}
 
       {/* Category shortcuts — the fastest path into the catalogue. */}
@@ -176,7 +177,7 @@ export default function Home() {
               <div className={`w-14 h-14 lg:w-16 lg:h-16 rounded-2xl flex items-center justify-center ring-1 ring-black/5 transition-transform group-active:scale-95 lg:group-hover:-translate-y-0.5 lg:group-hover:shadow-card ${themeFor(c).tile}`}>
                 <Icon name={themeFor(c).icon} className="text-[26px] lg:text-[30px]" />
               </div>
-              <span className="block text-label-md font-medium text-center leading-tight truncate w-full lg:group-hover:text-primary">{c.name}</span>
+              <span className="block text-label-md font-medium text-center leading-tight truncate w-full lg:group-hover:text-primary">{categoryLabel(c.name)}</span>
             </Link>
           ))}
           <Link to="/categories" className="snap-start flex flex-col items-center gap-1.5 w-[68px] lg:w-auto shrink-0">
@@ -276,8 +277,8 @@ export default function Home() {
         ].map(([icon, title, sub]) => (
           <div key={title} className="card px-2.5 py-3 flex flex-col items-center text-center gap-1">
             <Icon name={icon} className="text-primary text-[22px]" />
-            <div className="text-label-md font-bold leading-tight">{title}</div>
-            <div className="text-label-sm font-medium text-on-surface-variant">{sub}</div>
+            <div className="text-label-md font-bold leading-tight">{translate(title)}</div>
+            <div className="text-label-sm font-medium text-on-surface-variant">{translate(sub)}</div>
           </div>
         ))}
       </div>

@@ -5,6 +5,7 @@ import Icon from '../../components/Icon';
 import { toast } from '../../lib/toast';
 import { termsUrl, privacyUrl } from '../../lib/legal';
 import { t as translate } from '../../i18n/core';
+import { categoryLabel } from '../../lib/categoryName';
 
 const KNOWN_CATEGORIES = [
   'Electronics', 'Phones', 'Computers', 'Fashion', 'Shoes', 'Beauty', 'Home', 'Kitchen',
@@ -201,8 +202,8 @@ export default function Register() {
                 <div className="mt-2 flex flex-wrap gap-2">
                   {form.categories.map((c) => (
                     <span key={c} className="chip">
-                      {c}
-                      <button type="button" onClick={() => removeCategory(c)} className="ml-1 text-on-surface-variant hover:text-error" aria-label={`Remove ${c}`}>
+                      {categoryLabel(c)}
+                      <button type="button" onClick={() => removeCategory(c)} className="ml-1 text-on-surface-variant hover:text-error" aria-label={`${translate('Remove')} ${categoryLabel(c)}`}>
                         <Icon name="close" className="text-[14px]" />
                       </button>
                     </span>
@@ -219,7 +220,7 @@ export default function Register() {
                     disabled={form.categories.includes(c)}
                     className="text-label-sm px-2 py-1 rounded-full bg-surface-low text-primary hover:bg-surface-high disabled:opacity-40"
                   >
-                    + {c}
+                    + {categoryLabel(c)}
                   </button>
                 ))}
               </div>
@@ -251,9 +252,9 @@ export default function Register() {
 
 function humanizeError(code) {
   switch (code) {
-    case 'EMAIL_TAKEN': return 'An account with that email already exists.';
-    case 'INVALID_INPUT': return 'Please check your details and try again.';
-    case 'RATE_LIMITED': return 'Too many applications from this network. Please try again later.';
-    default: return 'Something went wrong. Try again.';
+    case 'EMAIL_TAKEN': return translate('An account with that email already exists.');
+    case 'INVALID_INPUT': return translate('Please check your details and try again.');
+    case 'RATE_LIMITED': return translate('Too many applications from this network. Please try again later.');
+    default: return translate('Something went wrong. Try again.');
   }
 }

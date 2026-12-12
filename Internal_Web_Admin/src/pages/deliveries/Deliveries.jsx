@@ -150,7 +150,7 @@ function Fleet() {
                     <Link to={`/orders/${d.orderId}/track`} onClick={(e) => e.stopPropagation()} className="text-primary hover:underline">
                       {shortId(d.orderId)}
                     </Link>
-                    <span className="text-on-surface-variant truncate">{DELIVERY_LABEL[d.status]}{d.order ? ` · ${place(d.order)}` : ''}</span>
+                    <span className="text-on-surface-variant truncate">{translate(DELIVERY_LABEL[d.status] || d.status)}{d.order ? ` · ${place(d.order)}` : ''}</span>
                   </li>
                 ))}
               </ul>
@@ -277,7 +277,7 @@ function Jobs({ drivers }) {
       <div className="card p-3 flex flex-wrap gap-2 items-center">
         <select className="input py-1.5 w-auto" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{translate("All statuses")}</option>
-          {Object.entries(DELIVERY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          {Object.entries(DELIVERY_LABEL).map(([k, v]) => <option key={k} value={k}>{translate(v)}</option>)}
         </select>
         <select className="input py-1.5 w-auto" value={driverId} onChange={(e) => setDriverId(e.target.value)}>
           <option value="">{translate("All couriers")}</option>
@@ -368,7 +368,7 @@ function Drivers({ api: driversApi }) {
       await api(`/api/admin/users/${d.id}`, { method: 'PATCH', body: { disabled: disable } });
       refetch();
     } catch {
-      window.alert('Could not update courier.');
+      window.alert(translate('Could not update courier.'));
     }
   }
 

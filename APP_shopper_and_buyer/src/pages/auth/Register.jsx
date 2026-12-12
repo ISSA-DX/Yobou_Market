@@ -117,9 +117,9 @@ export default function Register() {
 
 function humanizeError(code) {
   switch (code) {
-    case 'EMAIL_TAKEN': return 'An account with that email already exists.';
-    case 'INVALID_INPUT': return 'Please check your details and try again.';
-    case 'RATE_LIMITED': return 'Too many sign-ups from this network. Please try again later.';
-    default: return 'Something went wrong. Try again.';
+    case 'EMAIL_TAKEN': return translate('An account with that email already exists.');
+    case 'INVALID_INPUT': return translate('Please check your details and try again.');
+    case 'RATE_LIMITED': return translate('Too many sign-ups from this network. Please try again later.');
+    default: return translate('Something went wrong. Try again.');
   }
 }

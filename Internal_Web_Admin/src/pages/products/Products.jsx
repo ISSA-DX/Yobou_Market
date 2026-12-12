@@ -182,7 +182,7 @@ export default function Products() {
   }
 
   if (error && !data) {
-    return <RetryError message="Couldn't load products." onRetry={refetch} />;
+    return <RetryError message={translate("Couldn't load products.")} onRetry={refetch} />;
   }
 
   const filtered = Object.values(filters).some(Boolean);
