@@ -7,7 +7,8 @@
 //   - Couriers: courier accounts with workload, plus "Add courier".
 //
 // Couriers sign in to the Yobou Partner app and land on /courier.
-import StatusBadge from '../../components/StatusBadge';
+import StatusBadge, { statusLabel } from '../../components/StatusBadge';
+import { paymentMethodLabel } from '../../lib/labels';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
@@ -25,16 +26,10 @@ const TABS = [
   { key: 'drivers', label: 'Couriers', icon: 'badge' },
 ];
 
-const DELIVERY_STYLES = {
-  ASSIGNED: 'bg-secondary/20 text-secondary',
-  PICKED_UP: 'bg-primary/10 text-primary',
-  DELIVERED: 'bg-tertiary-container/20 text-tertiary',
-  FAILED: 'bg-error/10 text-error',
-};
-const DELIVERY_LABEL = { ASSIGNED: 'Assigned', PICKED_UP: 'Out for delivery', DELIVERED: 'Delivered', FAILED: 'Failed' };
+const DELIVERY_STATUSES = ['ASSIGNED', 'PICKED_UP', 'DELIVERED', 'FAILED'];
 
 const money = (c) => `$${((c || 0) / 100).toFixed(2)}`;
-const shortId = (id) => `#${id.slice(-6).toUpperCase()}`;
+const shortId = (id) => `#${String(id || '').slice(-6).toUpperCase()}`;
 const place = (o) => [o.snapshotLine1, o.snapshotCity].filter(Boolean).join(', ') || '—';
 
 export default function Deliveries() {
@@ -93,8 +88,8 @@ function Fleet() {
     const known = cur.find((c) => c.driverId === frame.driverId);
     // New courier or a changed job list → reload addresses from the server.
     const jobsChanged = frame.activeDeliveries && known && (
-      frame.activeDeliveries.length !== known.activeDeliveries.length
-      || frame.activeDeliveries.some((f) => known.activeDeliveries.find((a) => a.id === f.id)?.status !== f.status)
+      frame.activeDeliveries.length !== (known.activeDeliveries || []).length
+      || frame.activeDeliveries.some((f) => (known.activeDeliveries || []).find((a) => a.id === f.id)?.status !== f.status)
     );
     if (!known || jobsChanged) refetch();
     if (known) {
@@ -112,7 +107,7 @@ function Fleet() {
       lat: c.location.lat,
       lng: c.location.lng,
       kind: c.location.stale ? 'stale' : 'courier',
-      label: translate('{name} · {count} job(s) · {time}', { name: c.name, count: c.activeDeliveries.length, time: ago(c.location.at) }),
+      label: translate('{name} · {count} job(s) · {time}', { name: c.name, count: (c.activeDeliveries || []).length, time: ago(c.location.at) }),
     })), [visible]);
 
   if (error && !data) return <RetryError message="Couldn't load the fleet." onRetry={refetch} />;
@@ -131,31 +126,30 @@ function Fleet() {
           {focus && <button onClick={() => setFocus(null)} className="text-primary font-semibold">{translate("Show all")}</button>}
         </div>
         {list.map((c) => (
-          <button
+          <div
             key={c.driverId}
-            onClick={() => c.location && setFocus(c.driverId)}
             className={`card p-3 w-full text-left ${focus === c.driverId ? 'border border-primary' : ''}`}
           >
-            <div className="flex items-center gap-2">
+            <button type="button" disabled={!c.location} onClick={() => setFocus(c.driverId)} className="flex items-center gap-2 w-full min-h-[44px] text-left disabled:cursor-default">
               <span className={`w-2.5 h-2.5 rounded-full ${!c.onDuty ? 'bg-outline-variant' : c.location?.stale || !c.location ? 'bg-error' : 'bg-tertiary'}`} />
               <span className="font-semibold flex-1">{c.name}</span>
               <span className="text-label-md text-on-surface-variant">
-                {!c.onDuty ? translate("Off duty") : !c.location ? translate("No GPS yet") : c.location.stale ? `Signal lost ${ago(c.location.at)}` : ago(c.location.at)}
+                {!c.onDuty ? translate("Off duty") : !c.location ? translate("No GPS yet") : c.location.stale ? translate('Signal lost {time}', { time: ago(c.location.at) }) : ago(c.location.at)}
               </span>
-            </div>
-            {c.activeDeliveries.length > 0 && (
+            </button>
+            {(c.activeDeliveries || []).length > 0 && (
               <ul className="mt-2 space-y-1 text-label-md">
-                {c.activeDeliveries.map((d) => (
+                {(c.activeDeliveries || []).map((d) => (
                   <li key={d.id} className="flex justify-between gap-2">
                     <Link to={`/orders/${d.orderId}/track`} onClick={(e) => e.stopPropagation()} className="text-primary hover:underline">
                       {shortId(d.orderId)}
                     </Link>
-                    <span className="text-on-surface-variant truncate">{translate(DELIVERY_LABEL[d.status] || d.status)}{d.order ? ` · ${place(d.order)}` : ''}</span>
+                    <span className="text-on-surface-variant truncate">{statusLabel(d.status)}{d.order ? ` · ${place(d.order)}` : ''}</span>
                   </li>
                 ))}
               </ul>
             )}
-          </button>
+          </div>
         ))}
       </div>
     </div>
@@ -179,7 +173,7 @@ function Queue({ drivers, onAssigned }) {
       refetch();
       onAssigned();
     } catch (e) {
-      setMsg({ ok: false, text: e?.data?.error || 'Could not assign courier.' });
+      setMsg({ ok: false, text: translate('Could not assign courier.') });
     } finally {
       setBusyId(null);
     }
@@ -195,7 +189,7 @@ function Queue({ drivers, onAssigned }) {
           <Icon name="info" className="text-[20px] text-secondary" /> {translate("No active couriers yet — add one in the Couriers tab before dispatching.")} </div>
       )}
       {msg && (
-        <div className={`card p-3 text-sm ${msg.ok ? 'bg-tertiary-container/20 text-tertiary' : 'bg-error/10 text-error'}`}>{translate(msg.text)}</div>
+        <div role="status" className={`card p-3 text-sm ${msg.ok ? 'bg-tertiary-container/20 text-tertiary' : 'bg-error/10 text-error'}`}>{msg.text}</div>
       )}
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
@@ -219,7 +213,7 @@ function Queue({ drivers, onAssigned }) {
               <tr key={o.id} className="border-t border-outline-variant/20 align-top">
                 <td className="px-4 py-3">
                   <Link to={`/orders/${o.id}/track`} className="font-semibold text-primary hover:underline">{shortId(o.id)}</Link>
-                  <div className="text-label-md text-on-surface-variant">{o._count.items} {translate("item(s) ·")} {o.status}</div>
+                  <div className="text-label-md text-on-surface-variant">{o._count?.items ?? (o.items || []).length} {translate("item(s) ·")} {statusLabel(o.status)}</div>
                   {o.delivery?.status === 'FAILED' && (
                     <div className="text-label-md text-error mt-1">{translate("Retry ·")} {o.delivery.failReason}</div>
                   )}
@@ -228,12 +222,12 @@ function Queue({ drivers, onAssigned }) {
                 <td className="px-4 py-3 text-on-surface-variant">{place(o)}</td>
                 <td className="px-4 py-3">
                   <div className="font-semibold">{money(o.totalCents)}</div>
-                  <div className="text-label-md text-on-surface-variant">{o.paymentMethod === 'COD' ? translate("Collect cash") : translate("Prepaid")}</div>
+                  <div className="text-label-md text-on-surface-variant">{o.paymentMethod === 'COD' ? translate("Collect cash") : paymentMethodLabel(o.paymentMethod)}</div>
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
                     <select
-                      className="input py-1.5 min-w-[160px]"
+                      aria-label={translate("Courier")} className="input py-1.5 min-w-[160px] min-h-[44px]"
                       value={pick[o.id] || ''}
                       onChange={(e) => setPick({ ...pick, [o.id]: e.target.value })}
                     >
@@ -275,11 +269,11 @@ function Jobs({ drivers }) {
   return (
     <div className="space-y-3">
       <div className="card p-3 flex flex-wrap gap-2 items-center">
-        <select className="input py-1.5 w-auto" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select aria-label={translate("Status")} className="input py-1.5 w-auto min-h-[44px]" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">{translate("All statuses")}</option>
-          {Object.entries(DELIVERY_LABEL).map(([k, v]) => <option key={k} value={k}>{translate(v)}</option>)}
+          {DELIVERY_STATUSES.map((k) => <option key={k} value={k}>{statusLabel(k)}</option>)}
         </select>
-        <select className="input py-1.5 w-auto" value={driverId} onChange={(e) => setDriverId(e.target.value)}>
+        <select aria-label={translate("Courier")} className="input py-1.5 w-auto min-h-[44px]" value={driverId} onChange={(e) => setDriverId(e.target.value)}>
           <option value="">{translate("All couriers")}</option>
           {drivers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
         </select>
@@ -307,14 +301,14 @@ function Jobs({ drivers }) {
             {rows.map((d) => (
               <tr key={d.id} className="border-t border-outline-variant/20 align-top">
                 <td className="px-4 py-3">
-                  <Link to={`/orders/${d.order.id}/track`} className="font-semibold text-primary hover:underline">{shortId(d.order.id)}</Link>
-                  <div className="text-label-md text-on-surface-variant">{d.order.snapshotName || d.order.user?.name}</div>
+                  <Link to={`/orders/${d.order?.id}/track`} className="font-semibold text-primary hover:underline">{shortId(d.order?.id)}</Link>
+                  <div className="text-label-md text-on-surface-variant">{d.order?.snapshotName || d.order?.user?.name}</div>
                 </td>
                 <td className="px-4 py-3">
                   {d.driver?.name || '—'}
                   {d.driver?.phone && <div className="text-label-md text-on-surface-variant">{d.driver.phone}</div>}
                 </td>
-                <td className="px-4 py-3 text-on-surface-variant">{place(d.order)}</td>
+                <td className="px-4 py-3 text-on-surface-variant">{d.order ? place(d.order) : '—'}</td>
                 <td className="px-4 py-3">
                   {d.codAmountCents > 0
                     ? <>{money(d.codAmountCents)}{d.codCollectedCents != null && <div className="text-label-md text-tertiary">{translate("collected")}</div>}</>
@@ -353,9 +347,9 @@ function Drivers({ api: driversApi }) {
       refetch();
     } catch (e2) {
       const code = e2?.data?.error;
-      setErr(code === 'EMAIL_TAKEN' ? 'That email is already registered.'
+      setErr(translate(code === 'EMAIL_TAKEN' ? 'That email is already registered.'
         : code === 'INVALID_INPUT' ? 'Check the fields: password needs 8+ characters and phone 5+.'
-        : 'Could not create courier.');
+        : 'Could not create courier.'));
     } finally {
       setBusy(false);
     }
@@ -363,7 +357,7 @@ function Drivers({ api: driversApi }) {
 
   async function toggle(d) {
     const disable = !d.disabledAt;
-    if (!window.confirm(`${disable ? 'Disable' : 'Re-enable'} courier ${d.name}?`)) return;
+    if (!window.confirm(translate(disable ? 'Disable courier {name}?' : 'Re-enable courier {name}?', { name: d.name }))) return;
     try {
       await api(`/api/admin/users/${d.id}`, { method: 'PATCH', body: { disabled: disable } });
       refetch();
@@ -376,18 +370,24 @@ function Drivers({ api: driversApi }) {
   // rejects it unless it matches what the courier collected.
   async function settle(d) {
     const typed = window.prompt(
-      `${d.name} is holding ${money(d.cashHeldCents)} in COD cash.\nEnter the amount you received to settle:`,
+      translate('{name} is holding {amount} in COD cash. Enter the amount you received to settle:', { name: d.name, amount: money(d.cashHeldCents) }),
       (d.cashHeldCents / 100).toFixed(2),
     );
     if (typed === null) return;
+    // French admins type a decimal comma (12,50) — accept both.
+    const amount = Number(String(typed).trim().replace(',', '.'));
+    if (!Number.isFinite(amount) || amount < 0) {
+      window.alert(translate('Enter a valid amount.'));
+      return;
+    }
     try {
-      const r = await api(`/api/admin/drivers/${d.id}/settle-cash`, { method: 'POST', body: { amountCents: Math.round(Number(typed) * 100) } });
+      const r = await api(`/api/admin/drivers/${d.id}/settle-cash`, { method: 'POST', body: { amountCents: Math.round(amount * 100) } });
       window.alert(translate('Settled {amount} for {count} delivery(ies).', { amount: money(r.settledCents), count: r.deliveries }));
       refetch();
     } catch (e) {
       window.alert(e?.data?.error === 'AMOUNT_MISMATCH'
         ? translate('Amount does not match: {name} should hand in {amount}.', { name: d.name, amount: money(e.data.heldCents) })
-        : 'Could not settle cash.');
+        : translate('Could not settle cash.'));
     }
   }
 
@@ -431,7 +431,7 @@ function Drivers({ api: driversApi }) {
                 <td className="px-4 py-3">{d.completedDeliveries}</td>
                 <td className="px-4 py-3 whitespace-nowrap">
                   {d.avgRating != null
-                    ? <>{d.avgRating.toFixed(1)} <Icon name="star" className="text-[16px] text-secondary align-text-bottom" /> <span className="text-on-surface-variant">({d.ratingCount})</span></>
+                    ? <>{Number(d.avgRating).toFixed(1)} <Icon name="star" className="text-[16px] text-secondary align-text-bottom" /> <span className="text-on-surface-variant">({d.ratingCount})</span></>
                     : <span className="text-on-surface-variant">—</span>}
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap">
@@ -469,10 +469,10 @@ function Drivers({ api: driversApi }) {
             ['name', 'Full name', 'text'],
             ['email', 'Email (login)', 'email'],
             ['phone', 'Phone', 'tel'],
-            ['password', 'Temporary password', 'text'],
+            ['password', 'Temporary password', 'password'],
           ].map(([k, label, type]) => (
             <label key={k} className="block">
-              <span className="text-label-md text-on-surface-variant">{label}</span>
+              <span className="text-label-md text-on-surface-variant">{translate(label)}</span>
               <input
                 className="input mt-1"
                 type={type}

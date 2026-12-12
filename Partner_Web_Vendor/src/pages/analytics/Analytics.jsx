@@ -27,14 +27,14 @@ export default function Analytics() {
     return <RetryError message="Couldn't load analytics." onRetry={refetch} />;
   }
 
-  const series = data?.revenueByDay || [];
-  const top = data?.topProducts || [];
+  const series = Array.isArray(data?.revenueByDay) ? data.revenueByDay : [];
+  const top = Array.isArray(data?.topProducts) ? data.topProducts : [];
   const k = data?.kpis || {};
-  const max = Math.max(1, ...series.map((s) => s.cents));
+  const max = Math.max(1, ...series.map((s) => Number(s?.cents) || 0));
 
   const totalCents = series.reduce((a, b) => a + (b.cents || 0), 0);
   const totalOrders = series.reduce((a, b) => a + (b.orders || 0), 0);
-  const bestDay = series.reduce((a, b) => (b.cents > (a?.cents || 0) ? b : a), null);
+  const bestDay = series.reduce((a, b) => ((Number(b?.cents) || 0) > (Number(a?.cents) || 0) ? b : a), null);
   const aov = totalOrders > 0 ? totalCents / totalOrders : 0;
 
   return (
@@ -49,7 +49,7 @@ export default function Analytics() {
             <button
               key={r.v}
               onClick={() => setDays(r.v)}
-              className={`px-3 py-1.5 rounded-full text-label-md ${
+              className={`px-3 py-1.5 min-h-[40px] rounded-full text-label-md ${
                 days === r.v ? 'bg-primary text-white' : 'bg-surface-low text-on-surface-variant hover:bg-surface-high'
               }`}
             >
@@ -97,13 +97,13 @@ export default function Analytics() {
               {series.length === 0 ? (
                 <div className="flex-1 text-center text-on-surface-variant text-sm py-12">{translate("No revenue in this range.")}</div>
               ) : series.map((d) => {
-                const h = (d.cents / max) * 100;
+                const h = ((Number(d?.cents) || 0) / max) * 100;
                 return (
-                  <div key={d.date} className="flex-1 flex flex-col items-center gap-1 min-w-0">
+                  <div key={d.date} className="flex-1 h-full flex flex-col items-center justify-end gap-1 min-w-0">
                     <div
                       className="w-full bg-gradient-to-t from-primary to-primary-container rounded-t-md transition-all"
                       style={{ height: `${Math.max(4, h)}%` }}
-                      title={`${formatPrice(d.cents, currency)} on ${d.date}`}
+                      title={translate('{amount} on {date}', { amount: formatPrice(d?.cents, currency), date: d?.date || '' })}
                     />
                   </div>
                 );

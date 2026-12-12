@@ -12,30 +12,33 @@ import { api } from '../api';
 import Icon from './Icon';
 import TrackingMap, { ago } from './TrackingMap';
 import { useCourierStream, useNotificationStream } from '../lib/useSse';
-import { t as translate } from '../i18n/core';
+import { t as translate, getLocale } from '../i18n/core';
 
+// Source strings only — translated at render time. Translating here at
+// module load froze the copy in whichever language loaded first, so a
+// FR/EN switch left this card in the old language.
 const COPY = {
   customer: {
-    ASSIGNED: translate('Your courier is collecting your order. The live map appears once it is picked up.'),
-    PICKED_UP: translate('Your courier is on the way.'),
+    ASSIGNED: 'Your courier is collecting your order. The live map appears once it is picked up.',
+    PICKED_UP: 'Your courier is on the way.',
     DELIVERED: 'Delivered.',
-    FAILED: translate("We couldn't reach you — we'll try again soon."),
+    FAILED: "We couldn't reach you — we'll try again soon.",
   },
   vendor: {
-    ASSIGNED: translate('A Yobou courier is on the way to collect this order. Have it packed and ready.'),
-    PICKED_UP: translate('Collected by the courier. The live position is now only shared with the customer.'),
-    DELIVERED: translate('Delivered to the customer.'),
-    FAILED: translate('Delivery attempt failed — the Yobou team will re-dispatch.'),
+    ASSIGNED: 'A Yobou courier is on the way to collect this order. Have it packed and ready.',
+    PICKED_UP: 'Collected by the courier. The live position is now only shared with the customer.',
+    DELIVERED: 'Delivered to the customer.',
+    FAILED: 'Delivery attempt failed — the Yobou team will re-dispatch.',
   },
   admin: {
-    ASSIGNED: translate('Assigned — courier heading to pickup.'),
-    PICKED_UP: translate('Out for delivery.'),
+    ASSIGNED: 'Assigned — courier heading to pickup.',
+    PICKED_UP: 'Out for delivery.',
     DELIVERED: 'Delivered.',
-    FAILED: translate('Delivery attempt failed — re-assign from the courier panel.'),
+    FAILED: 'Delivery attempt failed — re-assign from the courier panel.',
   },
 };
 
-export default function LiveTracking({ orderId, title = 'Courier tracking' }) {
+export default function LiveTracking({ orderId, title }) {
   const [t, setT] = useState(null);
   const [, tick] = useState(0);
 
@@ -87,8 +90,8 @@ export default function LiveTracking({ orderId, title = 'Courier tracking' }) {
   }, [t]);
 
   if (!t) return null;
-  const copy = (COPY[t.audience] || COPY.customer)[t.status] || t.status;
-  const showMap = markers.length > 0 || t.route.length > 1;
+  const copy = translate((COPY[t.audience] || COPY.customer)[t.status] || t.status || '');
+  const showMap = markers.length > 0 || (t.route || []).length > 1;
   const canCall = t.courier?.phone && ['ASSIGNED', 'PICKED_UP'].includes(t.status);
 
   return (
@@ -98,7 +101,7 @@ export default function LiveTracking({ orderId, title = 'Courier tracking' }) {
           <Icon name="two_wheeler" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="font-bold">{title}</div>
+          <div className="font-bold">{title || translate('Courier tracking')}</div>
           <div className="text-sm text-on-surface-variant">
             {t.courier?.name ? `${t.courier.name} · ` : ''}{copy}
           </div>
@@ -130,7 +133,7 @@ export default function LiveTracking({ orderId, title = 'Courier tracking' }) {
         </div>
       )}
 
-      {showMap && <TrackingMap markers={markers} route={t.route} height={240} />}
+      {showMap && <TrackingMap markers={markers} route={t.route || []} height={240} />}
 
       <ol className="grid grid-cols-3 gap-2 text-label-md">
         {[
@@ -139,8 +142,8 @@ export default function LiveTracking({ orderId, title = 'Courier tracking' }) {
           ['Delivered', t.deliveredAt],
         ].map(([label, at]) => (
           <li key={label} className={`rounded-md p-2 ${at ? 'bg-primary/10 text-primary' : 'bg-surface-low text-on-surface-variant'}`}>
-            <div className="font-semibold">{label}</div>
-            <div>{at ? new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}</div>
+            <div className="font-semibold">{translate(label)}</div>
+            <div>{at ? new Date(at).toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' }) : '—'}</div>
           </li>
         ))}
       </ol>
@@ -197,7 +200,7 @@ function RateCourier({ orderId, name, onDone }) {
 
   return (
     <div className="rounded-lg bg-surface-low p-3 space-y-2">
-      <div className="font-semibold text-sm">{translate("How was your delivery")}{name ? ` with ${name}` : ''}?</div>
+      <div className="font-semibold text-sm">{name ? translate('How was your delivery with {name}?', { name }) : `${translate("How was your delivery")}?`}</div>
       <Stars value={stars} onPick={setStars} />
       {stars > 0 && (
         <>

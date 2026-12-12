@@ -11,22 +11,37 @@ import { productImage } from '../../lib/productImage';
 import { shopperHomeUrl } from '../../lib/config';
 import { t as translate } from '../../i18n/core';
 
-const errMsg = (e, f) => e?.data?.message || e?.data?.error || f;
+// Never surface the server's English message/code in the French UI.
+const errMsg = (e, f) => translate(f || 'Something went wrong.');
 const money = (c) => `$${((c || 0) / 100).toFixed(2)}`;
 
 export default function CollectionsSection({ category }) {
   const { data, refetch } = useApi(`/api/admin/collections?category=${encodeURIComponent(category.name)}`);
   const [editing, setEditing] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+  const [err, setErr] = useState('');
   const collections = data?.collections || [];
 
   async function toggle(c) {
-    await api(`/api/admin/collections/${c.id}`, { method: 'PATCH', body: { isActive: !c.isActive } });
-    refetch();
+    if (busyId) return;
+    setBusyId(c.id); setErr('');
+    try {
+      await api(`/api/admin/collections/${c.id}`, { method: 'PATCH', body: { isActive: !c.isActive } });
+      refetch();
+    } catch (e) {
+      setErr(errMsg(e, 'Could not update the collection.'));
+    } finally { setBusyId(null); }
   }
   async function remove(c) {
-    if (!window.confirm(`Delete the collection “${c.name}”?`)) return;
-    await api(`/api/admin/collections/${c.id}`, { method: 'DELETE' });
-    refetch();
+    if (busyId) return;
+    if (!window.confirm(translate('Delete the collection “{name}”?', { name: c.name }))) return;
+    setBusyId(c.id); setErr('');
+    try {
+      await api(`/api/admin/collections/${c.id}`, { method: 'DELETE' });
+      refetch();
+    } catch (e) {
+      setErr(errMsg(e, 'Could not delete the collection.'));
+    } finally { setBusyId(null); }
   }
 
   return (
@@ -42,6 +57,7 @@ export default function CollectionsSection({ category }) {
         <button type="button" className="btn-secondary" onClick={() => setEditing({})}><Icon name="add" /> {translate("New collection")}</button>
       </div>
 
+      {err && <div role="alert" className="text-error text-sm">{err}</div>}
       {collections.length === 0 ? (
         <p className="text-sm text-on-surface-variant py-3 text-center">{translate("No collections yet.")}</p>
       ) : (
@@ -57,13 +73,13 @@ export default function CollectionsSection({ category }) {
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-semibold truncate">{c.name} {!c.isActive && <span className="chip bg-surface-high text-on-surface-variant ml-1">{translate("Hidden")}</span>}</div>
                 <div className="text-label-sm text-on-surface-variant truncate">
-                  {c.mode === 'MANUAL' ? translate("Hand-picked") : translate("Automatic")} · {c.productCount} {translate("product")}{c.productCount === 1 ? '' : 's'}{c.subcategory ? ` · ${c.subcategory}` : ''}
+                  {c.mode === 'MANUAL' ? translate("Hand-picked") : translate("Automatic")} · {translate('{count} product(s)', { count: c.productCount || 0 })}{c.subcategory ? ` · ${c.subcategory}` : ''}
                 </div>
               </div>
-              <a href={`${shopperHomeUrl()}collections/${c.slug}`} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low" title={translate("View on storefront")}><Icon name="open_in_new" className="text-[18px]" /></a>
-              <button type="button" onClick={() => toggle(c)} className="w-8 h-8 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low" title={c.isActive ? translate("Hide") : translate("Show")}><Icon name={c.isActive ? 'visibility' : 'visibility_off'} className="text-[18px]" /></button>
-              <button type="button" onClick={() => setEditing(c)} className="w-8 h-8 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low" title={translate("Edit")}><Icon name="edit" className="text-[18px]" /></button>
-              <button type="button" onClick={() => remove(c)} className="w-8 h-8 rounded-md flex items-center justify-center text-error hover:bg-error/10" title={translate("Delete")}><Icon name="delete" className="text-[18px]" /></button>
+              <a href={`${shopperHomeUrl()}collections/${c.slug}`} target="_blank" rel="noreferrer" className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low" aria-label={translate("View on storefront")}><Icon name="open_in_new" className="text-[18px]" /></a>
+              <button type="button" disabled={busyId === c.id} onClick={() => toggle(c)} className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low" aria-label={c.isActive ? translate("Hide") : translate("Show")}><Icon name={c.isActive ? 'visibility' : 'visibility_off'} className="text-[18px]" /></button>
+              <button type="button" onClick={() => setEditing(c)} className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low" aria-label={translate("Edit")}><Icon name="edit" className="text-[18px]" /></button>
+              <button type="button" disabled={busyId === c.id} onClick={() => remove(c)} className="w-10 h-10 min-w-[40px] min-h-[40px] rounded-md flex items-center justify-center text-error hover:bg-error/10" aria-label={translate("Delete")} title={translate("Delete")}><Icon name="delete" className="text-[18px]" /></button>
             </li>
           ))}
         </ul>
@@ -97,7 +113,7 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
   const pool = useApi(`/api/products?${new URLSearchParams({ category: category.name, pageSize: '60', sort: 'newest' })}`);
   const products = pool.data?.products || [];
   const byId = useMemo(() => new Map(products.map((p) => [p.id, p])), [products]);
-  const picked = form.productIds.map((id) => byId.get(id) || { id, name: '(not live)', missing: true });
+  const picked = form.productIds.map((id) => byId.get(id) || { id, name: translate('(not live)'), missing: true });
 
   const rulePreview = useMemo(() => {
     let list = products.filter((p) => !form.subcategory || p.subcategory === form.subcategory);
@@ -109,7 +125,7 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
 
   const candidates = products.filter((p) => !form.productIds.includes(p.id)
     && (!form.subcategory || p.subcategory === form.subcategory)
-    && (!q.trim() || p.name.toLowerCase().includes(q.trim().toLowerCase())));
+    && (!q.trim() || String(p.name || '').toLowerCase().includes(q.trim().toLowerCase())));
 
   const move = (i, d) => {
     const ids = [...form.productIds];
@@ -153,12 +169,12 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
       open
       size="lg"
       onClose={onClose}
-      title={isNew ? `New collection in ${category.name}` : `Edit “${collection.name}”`}
+      title={isNew ? translate('New collection in {name}', { name: category.name }) : translate('Edit “{name}”', { name: collection.name })}
       footer={(
         <>
-          <span className="mr-auto text-sm text-on-surface-variant">{count} {translate("product")}{count === 1 ? '' : 's'}</span>
+          <span className="mr-auto text-sm text-on-surface-variant">{translate('{count} product(s)', { count })}</span>
           <button className="btn-secondary" onClick={onClose} disabled={saving}>{translate("Cancel")}</button>
-          <button className="btn-primary" onClick={save} disabled={!form.name.trim() || count === 0 || saving}>{saving ? translate("Saving…") : translate("Save collection")}</button>
+          <button className="btn-primary" onClick={save} disabled={!form.name.trim() || (form.mode === 'MANUAL' && count === 0) || saving}>{saving ? translate("Saving…") : translate("Save collection")}</button>
         </>
       )}
     >
@@ -181,7 +197,7 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
         <div className="grid grid-cols-2 gap-2">
           {[['MANUAL', 'Hand-pick products', 'touch_app'], ['RULE', 'Automatic by rules', 'auto_mode']].map(([m, label, icon]) => (
             <button key={m} type="button" onClick={() => set('mode', m)} className={form.mode === m ? 'btn-primary' : 'btn-secondary'}>
-              <Icon name={icon} /> {label}
+              <Icon name={icon} /> {translate(label)}
             </button>
           ))}
         </div>
@@ -197,9 +213,9 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
                     <span className="w-6 text-center text-on-surface-variant">{i + 1}</span>
                     {!p.missing && <img src={productImage(p)} alt="" className="w-9 h-9 rounded object-cover" />}
                     <span className={`flex-1 truncate ${p.missing ? 'italic text-on-surface-variant' : ''}`}>{p.name}</span>
-                    <button type="button" className="p-1" onClick={() => move(i, -1)} disabled={i === 0} aria-label={translate("Move up")}><Icon name="arrow_upward" className="text-[16px]" /></button>
-                    <button type="button" className="p-1" onClick={() => move(i, 1)} disabled={i === picked.length - 1} aria-label={translate("Move down")}><Icon name="arrow_downward" className="text-[16px]" /></button>
-                    <button type="button" className="p-1 text-error" onClick={() => set('productIds', form.productIds.filter((x) => x !== p.id))} aria-label={translate("Remove")}><Icon name="close" className="text-[16px]" /></button>
+                    <button type="button" className="p-2 min-w-[40px] min-h-[40px]" onClick={() => move(i, -1)} disabled={i === 0} aria-label={translate("Move up")}><Icon name="arrow_upward" className="text-[16px]" /></button>
+                    <button type="button" className="p-2 min-w-[40px] min-h-[40px]" onClick={() => move(i, 1)} disabled={i === picked.length - 1} aria-label={translate("Move down")}><Icon name="arrow_downward" className="text-[16px]" /></button>
+                    <button type="button" className="p-2 min-w-[40px] min-h-[40px] text-error" onClick={() => set('productIds', form.productIds.filter((x) => x !== p.id))} aria-label={translate("Remove")}><Icon name="close" className="text-[16px]" /></button>
                   </li>
                 ))}
               </ul>
@@ -218,7 +234,7 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
                     </button>
                   </li>
                 ))}
-                {candidates.length === 0 && <li className="p-3 text-on-surface-variant">{translate("No more products.")}</li>}
+                {candidates.length === 0 && <li className="p-3 text-on-surface-variant">{pool.error ? translate('Could not load products.') : translate("No more products.")}</li>}
               </ul>
             </div>
           </div>
@@ -241,7 +257,7 @@ function CollectionEditor({ category, collection, onClose, onSaved }) {
               <label className="flex items-center gap-2 mt-6"><input type="checkbox" checked={form.inStockOnly} onChange={(e) => set('inStockOnly', e.target.checked)} /> {translate("In stock only")}</label>
             </div>
             <div>
-              <div className="label mb-1">{translate("Matches right now (")}{rulePreview.length}{translate(") — updates automatically as products change")}</div>
+              <div className="label mb-1">{translate('Matches right now ({count}) — updates automatically as products change', { count: rulePreview.length })}</div>
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {rulePreview.slice(0, 12).map((p) => (
                   <div key={p.id} className="w-24 shrink-0">

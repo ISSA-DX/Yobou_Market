@@ -12,6 +12,7 @@ import Icon from './Icon';
 import { productImage } from '../lib/productImage';
 import { colorToHex } from '../lib/colorSwatch';
 import { t as translate } from '../i18n/core';
+import { statusLabel } from './StatusBadge';
 
 const FALLBACK = `${import.meta.env.BASE_URL || '/'}seed-images/placeholder.svg`;
 
@@ -64,15 +65,15 @@ export default function ProductPreviewCard({ form, vendorName }) {
           )}
         </div>
         {compareAt && (
-          <div className="text-label-sm text-primary font-medium">{translate("Save")} {discount}%</div>
+          <div className="text-label-sm text-primary font-medium">{translate('Save {percent}%', { percent: discount })}</div>
         )}
         {variantCount > 0 && (
-          <div className="text-label-sm text-on-surface-variant">{variantCount} {translate("variant option")}{variantCount === 1 ? '' : 's'}</div>
+          <div className="text-label-sm text-on-surface-variant">{translate('{count} variant option(s)', { count: variantCount })}</div>
         )}
         <div className="text-label-sm text-on-surface-variant pt-1 flex items-center justify-between gap-2">
           <span>{vendorName || translate("Yobou Direct")}</span>
           <span className={`chip ${status === 'LIVE' ? 'bg-tertiary-container/20 text-tertiary' : status === 'DRAFT' ? 'bg-secondary/20 text-secondary' : 'bg-error/10 text-error'}`}>
-            {status}
+            {statusLabel(status)}
           </span>
         </div>
       </div>

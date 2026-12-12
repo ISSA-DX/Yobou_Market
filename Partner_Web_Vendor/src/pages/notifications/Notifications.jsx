@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icon';
 import { api } from '../../api';
@@ -22,16 +23,21 @@ function timeAgo(iso) {
 export default function Notifications() {
   const user = useStore((s) => s.user);
   const { data, error, loading, refetch } = useApi('/api/notifications/mine?limit=50');
-  const list = data?.notifications || [];
+  const list = Array.isArray(data?.notifications) ? data.notifications : [];
   const unread = list.filter((n) => !n.readAt).length;
 
+  const [markBusy, setMarkBusy] = useState(false);
   async function markAllRead() {
+    if (markBusy) return;
+    setMarkBusy(true);
     try {
       await api('/api/notifications/read-all', { method: 'POST' });
       toast.success(translate("Marked all as read"));
       refetch();
     } catch (e) {
-      toast.error(e.data?.error || e.message || 'Could not mark read.');
+      toast.error(e.data?.message ? translate(e.data.message) : translate('Could not mark read.'));
+    } finally {
+      setMarkBusy(false);
     }
   }
 
@@ -45,11 +51,11 @@ export default function Notifications() {
         <div>
           <h1 className="text-headline-lg font-bold">{translate("Notifications")}</h1>
           <p className="text-on-surface-variant text-sm">
-            {unread > 0 ? `${unread} unread` : translate("All caught up")}
+            {unread > 0 ? translate('{count} unread', { count: unread }) : translate("All caught up")}
           </p>
         </div>
         {unread > 0 && (
-          <button onClick={markAllRead} className="btn-secondary">
+          <button onClick={markAllRead} disabled={markBusy} className="btn-secondary disabled:opacity-60">
             <Icon name="done_all" /> {translate("Mark all read")} </button>
         )}
       </div>
@@ -81,7 +87,7 @@ export default function Notifications() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className={`font-semibold text-sm ${unread ? '' : 'text-on-surface'}`}>
-                    {n.title || n.type}
+                    {n.title ? translate(n.title) : translate('Notifications')}
                   </span>
                   {unread && <span className="w-2 h-2 rounded-full bg-primary" />}
                 </div>
@@ -93,7 +99,7 @@ export default function Notifications() {
                   {n.link && (
                     <>
                       {' · '}
-                      <Link to={n.link} className="text-primary hover:underline">{translate("View")}</Link>
+                      <Link to={n.link} className="text-primary hover:underline inline-flex items-center min-h-[36px] px-1">{translate("View")}</Link>
                     </>
                   )}
                 </div>

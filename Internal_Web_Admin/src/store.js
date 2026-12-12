@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { api, setAccessToken, onAuthChange } from './api';
+import { setLanguage, normalizeLanguage } from './i18n/core';
 
 const THEME_KEY = 'yobou-admin:theme';
 const DARK_KEY = 'yobou-admin:dark';
@@ -75,8 +76,9 @@ export const useStore = create((set, get) => ({
   },
 
   toggleDark() {
-    const nextTheme = get().theme === 'dark' ? 'light' : get().theme === 'light' ? 'system' : 'dark';
-    return get()._applyTheme(nextTheme, true);
+    // Flip the current look. Cycling light -> system -> dark could
+    // appear dead when the system look matched the current one.
+    return get()._applyTheme(get().dark ? 'light' : 'dark', true);
   },
 
   async login(email, password) {
@@ -90,6 +92,7 @@ export const useStore = create((set, get) => ({
     if (data.user.theme && ['light', 'dark', 'system'].includes(data.user.theme)) {
       get()._applyTheme(data.user.theme, false);
     }
+    if (data.user.language) setLanguage(normalizeLanguage(data.user.language));
     set({ user: data.user });
     return data.user;
   },
@@ -124,6 +127,7 @@ export const useStore = create((set, get) => ({
           if (data.user.theme && ['light', 'dark', 'system'].includes(data.user.theme)) {
             get()._applyTheme(data.user.theme, false);
           }
+          if (data.user.language) setLanguage(normalizeLanguage(data.user.language));
           set({ user: data.user });
         }
       }

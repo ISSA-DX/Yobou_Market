@@ -29,8 +29,13 @@ export function useNotifications(limit = 20) {
   });
 
   const markRead = useCallback(async (id) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, readAt: n.readAt || new Date().toISOString() } : n)));
-    setUnreadCount((c) => Math.max(0, c - 1));
+    // Only decrement when this notification was actually unread;
+    // re-clicking a read row used to eat another row's badge count.
+    setNotifications((prev) => {
+      const target = prev.find((n) => n.id === id);
+      if (target && !target.readAt) setUnreadCount((c) => Math.max(0, c - 1));
+      return prev.map((n) => (n.id === id ? { ...n, readAt: n.readAt || new Date().toISOString() } : n));
+    });
     try {
       await api(`/api/notifications/${id}/read`, { method: 'PATCH' });
     } catch { /* best-effort */ }

@@ -62,7 +62,7 @@ export async function api(path, { method = 'GET', body, headers = {}, auth = tru
       await new Promise((resolve) => setTimeout(resolve, RETRY_BASE_MS * 2 ** retryCount));
       return api(path, { method, body, headers, auth, retry, retryNetwork, retryCount: retryCount + 1 });
     }
-    const err = new Error(networkErr?.message || 'Network request failed');
+    const err = new Error(translate('Network request failed'));
     err.code = 'NETWORK_ERROR';
     err.data = {
       error: 'NETWORK_ERROR',
@@ -127,7 +127,7 @@ export async function apiForm(path, { method = 'POST', body, auth = true, retry 
   try {
     res = await fetch(`${BASE}${path}`, opts);
   } catch (networkErr) {
-    const err = new Error(networkErr?.message || 'Network request failed');
+    const err = new Error(translate('Network request failed'));
     err.code = 'NETWORK_ERROR';
     err.data = {
       error: 'NETWORK_ERROR',

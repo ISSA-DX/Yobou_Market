@@ -227,13 +227,13 @@ export default function VariantsEditor({ form, update, errors = {} }) {
   async function uploadForRow(i, files) {
     const images = Array.from(files).filter((f) => f.type.startsWith('image/'));
     if (!images.length) {
-      setRowUploadErr((s) => ({ ...s, [i]: 'Only image files (PNG, JPG, WEBP) are supported.' }));
+      setRowUploadErr((s) => ({ ...s, [i]: translate('Only image files (PNG, JPG, WEBP) are supported.') }));
       return;
     }
     const existing = Array.isArray(variants[i].imageUrls) ? variants[i].imageUrls : [];
     const room = Math.max(0, MAX_VARIANT_IMAGES - existing.length);
     if (room === 0) {
-      setRowUploadErr((s) => ({ ...s, [i]: `Max ${MAX_VARIANT_IMAGES} images per variant.` }));
+      setRowUploadErr((s) => ({ ...s, [i]: translate('Max {count} images per variant.', { count: MAX_VARIANT_IMAGES }) }));
       return;
     }
     const accepted = images.slice(0, room);
@@ -249,8 +249,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
       }
       updateRow(i, { imageUrls: [...existing, ...urls] });
     } catch (e) {
-      const msg = e?.data?.message || e?.message || 'Could not upload image(s).';
-      setRowUploadErr((s) => ({ ...s, [i]: msg }));
+      setRowUploadErr((s) => ({ ...s, [i]: e?.data?.message ? translate(e.data.message) : translate('Could not upload image(s).') }));
     } finally {
       setRowUploading((s) => ({ ...s, [i]: false }));
       const ref = fileRefs.current.get(i);
@@ -293,7 +292,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
             onKeyDown={onDraftKey}
           />
           <datalist id="ve-color-list">
-            {COLOR_PRESETS.map((c) => <option key={c} value={c} />)}
+            {COLOR_PRESETS.map((c) => <option key={c} value={c} label={translate(c)} />)}
           </datalist>
         </div>
         <div>
@@ -308,7 +307,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
             onKeyDown={onDraftKey}
           />
           <datalist id="ve-size-list">
-            {SIZE_PRESETS.map((s) => <option key={s} value={s} />)}
+            {SIZE_PRESETS.map((s) => <option key={s} value={s} label={translate(s)} />)}
           </datalist>
         </div>
         <div>
@@ -357,14 +356,14 @@ export default function VariantsEditor({ form, update, errors = {} }) {
                   />
                   <div className="flex-1 grid grid-cols-1 sm:grid-cols-[1fr_1fr_5rem] gap-2">
                     <input
-                      aria-label={`Variant ${i + 1} color`}
+                      aria-label={translate('Variant {number} color', { number: i + 1 })}
                       className="input"
                       list="ve-color-list"
                       value={v.color}
                       onChange={(e) => updateRow(i, { color: e.target.value })}
                     />
                     <input
-                      aria-label={`Variant ${i + 1} size`}
+                      aria-label={translate('Variant {number} size', { number: i + 1 })}
                       className="input"
                       list="ve-size-list"
                       value={v.size}
@@ -383,7 +382,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
                     type="button"
                     onClick={() => removeRow(i)}
                     className="w-9 h-9 rounded-md text-error hover:bg-error/10 shrink-0"
-                    aria-label={`Remove variant ${v.color} / ${v.size}`}
+                    aria-label={translate('Remove variant {color} / {size}', { color: v.color, size: v.size })}
                     title={translate("Remove variant")}
                   >
                     <Icon name="delete" className="text-[20px]" />
@@ -402,7 +401,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
                     <div className="text-label-sm text-on-surface-variant">
                       {imgs.length === 0
                         ? translate("Cover image (optional) — falls back to product images")
-                        : `${imgs.length} / ${MAX_VARIANT_IMAGES} image${imgs.length === 1 ? '' : 's'} for this color`}
+                        : `${imgs.length} / ${MAX_VARIANT_IMAGES} · ${translate('{count} image(s) for this color', { count: imgs.length })}`}
                     </div>
                     <input
                       ref={(el) => {
@@ -419,8 +418,8 @@ export default function VariantsEditor({ form, update, errors = {} }) {
                       type="button"
                       onClick={() => pickFileFor(i)}
                       disabled={uploadingRow || imgs.length >= MAX_VARIANT_IMAGES}
-                      className="btn-secondary py-1 px-2 text-label-sm"
-                      aria-label={`Upload images for ${v.color} / ${v.size}`}
+                      className="btn-secondary py-1 px-2 text-label-sm min-h-[40px]"
+                      aria-label={translate('Upload images for {color} / {size}', { color: v.color, size: v.size })}
                     >
                       {uploadingRow ? (
                         <>
@@ -437,7 +436,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
                   {imgs.length > 0 && (
                     <ol
                       className="flex flex-wrap gap-2"
-                      aria-label={`Images for ${v.color} / ${v.size}`}
+                      aria-label={translate('Images for {color} / {size}', { color: v.color, size: v.size })}
                     >
                       {imgs.map((url, j) => (
                         <li
@@ -456,8 +455,8 @@ export default function VariantsEditor({ form, update, errors = {} }) {
                           <button
                             type="button"
                             onClick={() => removeVariantImage(i, j)}
-                            className="absolute top-0 right-0 w-5 h-5 rounded-full bg-white/90 text-error shadow-card flex items-center justify-center"
-                            aria-label={`Remove image ${j + 1} from ${v.color} / ${v.size}`}
+                            className="absolute top-0 right-0 w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/90 text-error shadow-card flex items-center justify-center"
+                            aria-label={translate('Remove image {number} from {color} / {size}', { number: j + 1, color: v.color, size: v.size })}
                             title={translate("Remove")}
                           >
                             <Icon name="close" className="text-[14px]" />
@@ -482,21 +481,21 @@ export default function VariantsEditor({ form, update, errors = {} }) {
           {confirmClear ? (
             <div className="flex items-center gap-2 text-sm">
               <span>{translate("Remove all variants?")}</span>
-              <button type="button" className="btn-secondary py-1 px-2" onClick={() => setConfirmClear(false)}>{translate("Cancel")}</button>
-              <button type="button" className="btn-primary py-1 px-2 bg-error text-white" onClick={clearAll}>{translate("Clear all")}</button>
+              <button type="button" className="btn-secondary py-1 px-2 min-h-[40px]" onClick={() => setConfirmClear(false)}>{translate("Cancel")}</button>
+              <button type="button" className="btn-primary py-1 px-2 min-h-[40px] bg-error text-white" onClick={clearAll}>{translate("Clear all")}</button>
             </div>
           ) : (
             <button
               type="button"
               onClick={() => setConfirmClear(true)}
-              className="text-label-md text-error hover:underline"
+              className="text-label-md text-error hover:underline min-h-[40px] px-2"
             > {translate("Clear all variants")} </button>
           )}
         </div>
       )}
 
       {errors.variants && (
-        <div role="alert" className="text-error text-sm">{errors.variants}</div>
+        <div role="alert" className="text-error text-sm">{translate(errors.variants)}</div>
       )}
     </section>
   );

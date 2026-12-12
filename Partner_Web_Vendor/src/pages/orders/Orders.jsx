@@ -17,6 +17,15 @@ const STATUS_STYLES = {
   REFUNDED: 'bg-error/10 text-error',
 };
 
+// Display labels only — stored paymentMethod values are unchanged.
+// Online payment is paused: new orders are cash on delivery.
+const PAYMENT_LABELS = {
+  COD: 'Cash on delivery',
+  CARD: 'Card',
+  PAYPAL: 'PayPal',
+  MOBILE_MONEY: 'Mobile money',
+};
+
 const STATUS_CHIPS = [
   { v: '', label: 'All' },
   { v: 'PAID', label: 'Paid' },
@@ -45,11 +54,11 @@ export default function Orders() {
   );
   const { data, error, loading, refetch } = useApi(apiPath);
 
-  let orders = data?.orders || [];
+  let orders = Array.isArray(data?.orders) ? data.orders : [];
   if (q) {
     const needle = q.toLowerCase();
     orders = orders.filter((o) =>
-      o.id.toLowerCase().includes(needle) ||
+      String(o.id || '').toLowerCase().includes(needle) ||
       (o.user?.name || '').toLowerCase().includes(needle) ||
       (o.user?.email || '').toLowerCase().includes(needle)
     );
@@ -72,6 +81,7 @@ export default function Orders() {
           <input
             className="input pl-10"
             placeholder={translate("Search by order id or customer")}
+            aria-label={translate("Search by order id or customer")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -81,7 +91,7 @@ export default function Orders() {
             <button
               key={s.v}
               onClick={() => setStatusFilter(s.v)}
-              className={`px-3 py-1.5 rounded-full text-label-md ${
+              className={`px-3 py-1.5 min-h-[40px] rounded-full text-label-md ${
                 statusFilter === s.v ? 'bg-primary text-white' : 'bg-surface-low text-on-surface-variant hover:bg-surface-high'
               }`}
             >
@@ -90,9 +100,9 @@ export default function Orders() {
           ))}
         </div>
         <div className="flex items-center gap-2 text-label-md">
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input py-1.5 px-3 text-sm" />
+          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input py-1.5 px-3 text-sm min-h-[40px]" aria-label={translate("From")} />
           <span className="text-on-surface-variant">→</span>
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input py-1.5 px-3 text-sm" />
+          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input py-1.5 px-3 text-sm min-h-[40px]" aria-label={translate("To")} />
         </div>
       </div>
 
@@ -127,7 +137,7 @@ export default function Orders() {
               <tr key={o.id} className="border-t border-outline-variant/20 hover:bg-surface-low">
                 <td className="px-4 py-3">
                   <Link to={`/orders/${o.id}/track`} className="font-semibold hover:text-primary">
-                    #{o.id.slice(-8).toUpperCase()}
+                    #{String(o.id || '').slice(-8).toUpperCase()}
                   </Link>
                   <div className="text-label-md text-on-surface-variant">{new Date(o.createdAt).toLocaleDateString(getLocale())}</div>
                 </td>
@@ -137,12 +147,12 @@ export default function Orders() {
                 </td>
                 <td className="px-4 py-3">{o.items?.length || 0}</td>
                 <td className="px-4 py-3 font-semibold">{formatPrice(o.totalCents, currency)}</td>
-                <td className="px-4 py-3 text-on-surface-variant">{o.paymentMethod}</td>
+                <td className="px-4 py-3 text-on-surface-variant">{o.paymentMethod ? translate(PAYMENT_LABELS[o.paymentMethod] || o.paymentMethod) : '—'}</td>
                 <td className="px-4 py-3">
                   <StatusBadge status={o.status} />
                 </td>
                 <td className="px-4 py-3 text-on-surface-variant text-label-md">
-                  {o.carrier ? `${o.carrier} · ${o.trackingNumber}` : '—'}
+                  {o.carrier ? `${o.carrier}${o.trackingNumber ? ` · ${o.trackingNumber}` : ''}` : '—'}
                 </td>
               </tr>
             ))}

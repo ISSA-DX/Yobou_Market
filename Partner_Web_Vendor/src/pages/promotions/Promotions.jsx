@@ -10,6 +10,7 @@ import { useApi, RetryError } from '../../useApi.jsx';
 import { toast } from '../../lib/toast';
 import { useStore } from '../../store';
 import { t as translate, getLocale } from '../../i18n/core';
+import { categoryLabel } from '../../lib/categoryName';
 
 const STATE = {
   PENDING: { label: 'Waiting for review', cls: 'bg-secondary/20 text-secondary', icon: 'hourglass_top' },
@@ -20,27 +21,32 @@ const STATE = {
   REJECTED: { label: 'Not approved', cls: 'bg-error/10 text-error', icon: 'cancel' },
 };
 const day = (d) => (d ? new Date(d).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' }) : null);
-const EMPTY = { title: '', subtitle: '', ctaLabel: 'Shop now', imageUrl: '', category: '', subcategory: '', target: 'store', productId: '', startsAt: '', endsAt: '' };
+// Default button text follows the current language (editable by the vendor).
+const emptyForm = () => ({ title: '', subtitle: '', ctaLabel: translate('Shop now'), imageUrl: '', category: '', subcategory: '', target: 'store', productId: '', startsAt: '', endsAt: '' });
 
 export default function Promotions() {
-  const storeName = useStore((s) => s.user?.vendor?.businessName) || 'Your store';
+  const storeName = useStore((s) => s.user?.vendor?.businessName) || translate('Your store');
   const { data, error, refetch } = useApi('/api/vendor/campaigns');
   const cats = useApi('/api/categories');
   const mine = useApi('/api/products/vendor/mine?status=LIVE');
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState(emptyForm);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
-  const categories = (cats.data?.categories || []).filter((c) => c.source !== 'live' && c.isActive !== false);
-  const subs = (categories.find((c) => c.name === form.category)?.subcategories || []).filter((s) => s.isActive !== false);
-  const products = (mine.data?.products || []).filter((p) => !form.category || p.category === form.category);
-  const campaigns = data?.campaigns || [];
+  const categories = (Array.isArray(cats.data?.categories) ? cats.data.categories : []).filter((c) => c.source !== 'live' && c.isActive !== false);
+  const subs = (Array.isArray(categories.find((c) => c.name === form.category)?.subcategories) ? categories.find((c) => c.name === form.category).subcategories : []).filter((s) => s.isActive !== false);
+  const products = (Array.isArray(mine.data?.products) ? mine.data.products : []).filter((p) => !form.category || p.category === form.category);
+  const campaigns = Array.isArray(data?.campaigns) ? data.campaigns : [];
   const valid = form.title.trim() && form.category && (form.target === 'store' || form.productId);
 
   async function submit(e) {
     e.preventDefault();
-    if (!valid) return;
+    if (!valid) { setErr(translate('Choose a category and add a headline to send your request.')); return; }
+    if (form.startsAt && form.endsAt && form.endsAt < form.startsAt) {
+      setErr(translate('End date must be on or after the start date.'));
+      return;
+    }
     setBusy(true); setErr('');
     try {
       await api('/api/vendor/campaigns', {
@@ -48,7 +54,7 @@ export default function Promotions() {
         body: {
           title: form.title.trim(),
           subtitle: form.subtitle.trim() || null,
-          ctaLabel: form.ctaLabel.trim() || 'Shop now',
+          ctaLabel: form.ctaLabel.trim() || translate('Shop now'),
           imageUrl: form.imageUrl || null,
           category: form.category,
           subcategory: form.subcategory || null,
@@ -59,16 +65,19 @@ export default function Promotions() {
         },
       });
       toast.success(translate("Banner request sent — Yobou will review it shortly."));
-      setForm(EMPTY);
+      setForm(emptyForm());
       refetch();
     } catch (ex) {
-      setErr(ex?.data?.message || ex?.data?.error || 'Could not send the request.');
+      setErr(ex?.data?.message ? translate(ex.data.message) : translate('Could not send the request.'));
     } finally { setBusy(false); }
   }
 
+  const [withdrawingId, setWithdrawingId] = useState(null);
   async function withdraw(c) {
-    if (!window.confirm(`Withdraw “${translate(c.title)}”?`)) return;
-    try { await api(`/api/vendor/campaigns/${c.id}`, { method: 'DELETE' }); refetch(); } catch { toast.error(translate("Could not withdraw.")); }
+    if (withdrawingId) return;
+    if (!window.confirm(translate('Withdraw “{title}”?', { title: c.title || '' }))) return;
+    setWithdrawingId(c.id);
+    try { await api(`/api/vendor/campaigns/${c.id}`, { method: 'DELETE' }); refetch(); } catch { toast.error(translate("Could not withdraw.")); } finally { setWithdrawingId(null); }
   }
 
   if (error && !data) return <RetryError message="Couldn't load your promotions." onRetry={refetch} />;
@@ -86,26 +95,32 @@ export default function Promotions() {
 
           <Preview form={form} storeName={storeName} />
 
+          {(cats.error || mine.error) && (
+            <div role="alert" className="text-error text-sm flex items-center gap-2 flex-wrap">
+              {translate("Couldn't load categories.")}
+              <button type="button" onClick={() => { cats.refetch(); mine.refetch(); }} className="text-primary font-semibold min-h-[36px] px-2">{translate("Try again")}</button>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label={translate("Category page")}>
               <select className="input" value={form.category} onChange={(e) => { set('category', e.target.value); set('subcategory', ''); set('productId', ''); }}>
                 <option value="">{translate("Choose…")}</option>
-                {categories.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+                {categories.map((c) => <option key={c.id} value={c.name}>{categoryLabel(c.name)}</option>)}
               </select>
             </Field>
             <Field label={translate("Department (optional)")}>
               <select className="input" value={form.subcategory} onChange={(e) => set('subcategory', e.target.value)} disabled={!form.category}>
                 <option value="">{translate("Whole category")}</option>
-                {subs.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
+                {subs.map((s) => <option key={s.id} value={s.name}>{categoryLabel(s.name)}</option>)}
               </select>
             </Field>
           </div>
 
           <Field label={translate("Headline")}>
-            <input className="input" maxLength={80} value={translate(form.title)} onChange={(e) => set('title', e.target.value)} placeholder={translate("e.g. New season serums — free delivery in Bamako")} />
+            <input className="input" maxLength={80} value={form.title} onChange={(e) => set('title', e.target.value)} placeholder={translate("e.g. New season serums — free delivery in Bamako")} />
           </Field>
           <Field label={translate("Subtitle (optional)")}>
-            <input className="input" maxLength={160} value={translate(form.subtitle)} onChange={(e) => set('subtitle', e.target.value)} />
+            <input className="input" maxLength={160} value={form.subtitle} onChange={(e) => set('subtitle', e.target.value)} />
           </Field>
 
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] gap-3">
@@ -116,14 +131,14 @@ export default function Promotions() {
               <div className="grid grid-cols-2 gap-2">
                 {[['store', 'My store page', 'storefront'], ['product', 'One of my products', 'inventory_2']].map(([t, label, icon]) => (
                   <button key={t} type="button" onClick={() => set('target', t)} className={form.target === t ? 'btn-primary' : 'btn-secondary'}>
-                    <Icon name={icon} /> {label}
+                    <Icon name={icon} /> {translate(label)}
                   </button>
                 ))}
               </div>
             </Field>
           </div>
           {form.target === 'product' && (
-            <Field label={translate("Product")} hint={form.category ? `Your live products in ${form.category}.` : translate("Choose a category first.")}>
+            <Field label={translate("Product")} hint={form.category ? translate('Your live products in {category}.', { category: categoryLabel(form.category) }) : translate("Choose a category first.")}>
               <select className="input" value={form.productId} onChange={(e) => set('productId', e.target.value)} disabled={!form.category}>
                 <option value="">{translate("Choose…")}</option>
                 {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -132,7 +147,7 @@ export default function Promotions() {
           )}
 
           <Field label={translate("Image (optional)")}>
-            <ImageField value={form.imageUrl} onChange={(v) => set('imageUrl', v)} hint="A product photo on a plain background works best." />
+            <ImageField value={form.imageUrl} onChange={(v) => set('imageUrl', v)} hint={translate("A product photo on a plain background works best.")} />
           </Field>
 
           <div className="grid grid-cols-2 gap-3">
@@ -141,7 +156,7 @@ export default function Promotions() {
           </div>
 
           {err && <div role="alert" className="text-error text-sm">{err}</div>}
-          <button type="submit" className="btn-primary w-full" disabled={!valid || busy}>
+          <button type="submit" className="btn-primary w-full" disabled={busy}>
             <Icon name="send" /> {busy ? translate("Sending…") : translate("Send for review")}
           </button>
         </form>
@@ -156,11 +171,11 @@ export default function Promotions() {
                 <li key={c.id} className="border border-outline-variant/40 rounded-xl p-3 space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className={`chip border-0 ${st.cls}`}><Icon name={st.icon} className="text-[14px]" /> {translate(st.label)}</span>
-                    {c.status === 'PENDING' && <button type="button" onClick={() => withdraw(c)} className="text-label-md text-error hover:underline">{translate("Withdraw")}</button>}
+                    {c.status === 'PENDING' && <button type="button" onClick={() => withdraw(c)} disabled={withdrawingId === c.id} className="text-label-md text-error hover:underline min-h-[40px] px-2 disabled:opacity-60">{translate("Withdraw")}</button>}
                   </div>
-                  <div className="font-semibold text-sm">{translate(c.title)}</div>
+                  <div className="font-semibold text-sm">{c.title}</div>
                   <div className="text-label-sm text-on-surface-variant">
-                    {c.subcategory ? `${c.category} › ${c.subcategory}` : c.category} · {day(c.startsAt) || translate("Now")} → {day(c.endsAt) || 'open-ended'}
+                    {c.subcategory ? `${categoryLabel(c.category)} › ${categoryLabel(c.subcategory)}` : categoryLabel(c.category)} · {day(c.startsAt) || translate("Now")} → {day(c.endsAt) || translate('No end date')}
                   </div>
                   {c.reviewNote && <div className="text-label-sm text-on-surface-variant">{translate("Yobou:")} {c.reviewNote}</div>}
                 </li>
@@ -181,7 +196,7 @@ function Preview({ form, storeName }) {
           <Icon name="storefront" className="text-[12px]" /> {storeName}
         </span>
         <div className="mt-2 font-bold text-lg leading-tight line-clamp-2">{form.title || translate("Your headline here")}</div>
-        {form.subtitle && <div className="text-sm text-white/85 line-clamp-2">{translate(form.subtitle)}</div>}
+        {form.subtitle && <div className="text-sm text-white/85 line-clamp-2">{form.subtitle}</div>}
         <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white text-primary px-3 py-1 text-xs font-bold">
           {form.ctaLabel || translate("Shop now")} <Icon name="arrow_forward" className="text-[14px]" />
         </span>

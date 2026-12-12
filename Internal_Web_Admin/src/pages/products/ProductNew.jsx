@@ -24,7 +24,7 @@ import ProductPublishedSuccess from '../../components/ProductPublishedSuccess';
 import DirtyGuardModal from '../../components/DirtyGuardModal';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { useFormDraft } from '../../lib/useFormDraft';
-import { t as translate } from '../../i18n/core';
+import { t as translate, getLocale } from '../../i18n/core';
 
 const EMPTY_FORM = {
   name: '',
@@ -64,13 +64,13 @@ function sumVariantStock(variants = []) {
 
 function validate(form) {
   const errors = {};
-  if (!form.name.trim()) errors.name = 'Product name is required.';
-  if (!form.category || !form.category.trim()) errors.category = 'Pick a category — or create a new one.';
-  if (form.priceCents < 0) errors.priceCents = 'Price must be zero or more.';
+  if (!form.name.trim()) errors.name = translate('Product name is required.');
+  if (!form.category || !form.category.trim()) errors.category = translate('Pick a category — or create a new one.');
+  if (form.priceCents < 0) errors.priceCents = translate('Price must be zero or more.');
   if (form.compareAtPriceCents != null && form.compareAtPriceCents < 0) {
-    errors.compareAtPriceCents = 'Compare-at price must be zero or more.';
+    errors.compareAtPriceCents = translate('Compare-at price must be zero or more.');
   } else if (form.compareAtPriceCents != null && form.compareAtPriceCents <= form.priceCents) {
-    errors.compareAtPriceCents = 'Compare-at price must be higher than the price to be a real deal.';
+    errors.compareAtPriceCents = translate('Compare-at price must be higher than the price to be a real deal.');
   }
   const variants = Array.isArray(form.variants) ? form.variants : [];
   if (variants.length > 0) {
@@ -87,7 +87,7 @@ function validate(form) {
       }
     });
     if (rowErrors.some(Boolean)) {
-      errors.variants = 'Each variant needs a color, size, and non-negative stock.';
+      errors.variants = translate('Each variant needs a color, size, and non-negative stock.');
       errors.rows = rowErrors;
     }
   }
@@ -101,7 +101,7 @@ function validate(form) {
   }
   const stockVal = Number(form.stock);
   if (!Number.isInteger(stockVal) || stockVal < 0) {
-    errors.stock = 'Stock must be a whole number, zero or more.';
+    errors.stock = translate('Stock must be a whole number, zero or more.');
   }
   return errors;
 }
@@ -121,10 +121,14 @@ export default function ProductNew() {
   const pendingNavRef = useRef(null);
   const initialFormRef = useRef(null);
 
-  const { pendingDraft, restoreDraft, dismissDraft, clearDraft } = useFormDraft(DRAFT_KEY, form);
+  // Separate draft per product so an edit draft never restores into a
+  // different product (or a new one).
+  const { pendingDraft, restoreDraft, dismissDraft, clearDraft } = useFormDraft(
+    isEdit ? `${DRAFT_KEY}:${id}` : DRAFT_KEY, form,
+  );
   const dirty = useMemo(() => {
-    if (!initialFormRef.current) return false;
-    return JSON.stringify(form) !== JSON.stringify(initialFormRef.current);
+    const baseline = initialFormRef.current || JSON.stringify(EMPTY_FORM);
+    return JSON.stringify(form) !== baseline;
   }, [form]);
   // After a successful save we render the success page instead of the
   // form. Stash the saved product so ProductPublishedSuccess can show
@@ -148,7 +152,7 @@ export default function ProductNew() {
         imageUrls: Array.isArray(p.imageUrls) ? p.imageUrls : [],
         status: p.status || 'LIVE',
         variants: Array.isArray(p.variants)
-          ? p.variants.map((v) => ({ id: v.id, color: v.color, size: v.size, stock: v.stock }))
+          ? p.variants.map((v) => ({ id: v.id, color: v.color, size: v.size, stock: v.stock, imageUrls: Array.isArray(v.imageUrls) ? v.imageUrls : [] }))
           : [],
         // Placement flags — fall through to schema defaults if the
         // product was created before the migration that added the
@@ -220,9 +224,9 @@ export default function ProductNew() {
       if (first === 'variants') {
         document.querySelector('[aria-labelledby="pf-variants-accordion"]')
           ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        const rowIdx = fieldErrors.variants.rows.findIndex(Boolean);
+        const rowIdx = (fieldErrors.rows || []).findIndex(Boolean);
         const input = rowIdx >= 0
-          ? document.querySelector(`input[aria-label="Variant ${rowIdx + 1} color"]`)
+          ? document.querySelector(`input[aria-label="${translate('Variant {number} color', { number: rowIdx + 1 })}"]`)
           : null;
         input?.focus?.();
       } else {
@@ -239,13 +243,13 @@ export default function ProductNew() {
       const result = isEdit
         ? await api(`/api/products/${id}`, { method: 'PATCH', body: normalized })
         : await api('/api/products/admin', { method: 'POST', body: normalized });
-      const saved = result?.product || result || normalized;
+      const saved = result?.product || { ...normalized, id, name: normalized.name };
       clearDraft();
       setSavedAt(new Date());
       setPublishedProduct(saved);
       setPublishedAction(isEdit ? 'update' : 'create');
     } catch (e) {
-      setErr(e.data?.message || e.data?.error || e.message || translate("Could not save product."));
+      setErr(translate('Could not save product.'));
     } finally {
       setBusy(false);
     }
@@ -397,14 +401,14 @@ export default function ProductNew() {
             <div className="text-label-md text-on-surface-variant pt-2 border-t border-outline-variant/30 space-y-1">
               <div>
                 {isEdit ? (
-                  <>{translate("Editing product")} <strong>#{id.slice(-6)}</strong>.</>
+                  <>{translate("Editing product")} <strong>#{String(id || '').slice(-6)}</strong>.</>
                 ) : (
                   <>{translate("Selling as")} <strong>{translate("Yobou Direct")}</strong>.</>
                 )}
               </div>
               {savedAt && (
                 <div className="flex items-center gap-1 text-tertiary">
-                  <Icon name="check_circle" className="text-[14px]" /> {translate("Saved")} {savedAt.toLocaleTimeString()}
+                  <Icon name="check_circle" className="text-[14px]" /> {translate("Saved")} {savedAt.toLocaleTimeString(getLocale())}
                 </div>
               )}
               <div className="text-label-sm pt-1"> {translate("Your draft auto-saves every 1.5 seconds while you edit.")} </div>

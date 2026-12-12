@@ -55,7 +55,7 @@ export default function Notifications() {
   return (
     <div className="space-y-5 max-w-2xl">
       <h1 className="text-headline-lg font-bold">{translate("Notification preferences")}</h1>
-      <p className="text-on-surface-variant text-sm"> {translate("Choose which kinds of admin events deliver to your in-app inbox and notification bell. Changes apply immediately.")} </p>
+      <p className="text-on-surface-variant text-sm"> {translate("Choose which kinds of admin events deliver to your in-app inbox and notification bell. Press Save preferences to apply your changes.")} </p>
 
       <div className="card divide-y divide-outline-variant/20">
         {PREFERENCES.map((p) => (
@@ -65,15 +65,16 @@ export default function Notifications() {
               <div className="font-medium">{translate(p.label)}</div>
               <div className="text-sm text-on-surface-variant">{translate(p.desc)}</div>
             </div>
-            <label className="inline-flex items-center cursor-pointer">
+            <label className="inline-flex items-center justify-center cursor-pointer min-w-[44px] min-h-[44px]">
               <input
                 type="checkbox"
+                aria-label={translate(p.label)}
                 checked={!!prefs[p.key]}
                 onChange={(e) => setPrefs({ ...prefs, [p.key]: e.target.checked })}
-                className="sr-only peer"
+                className="sr-only"
               />
-              <span className="w-11 h-6 bg-surface-high rounded-full peer-checked:bg-primary relative transition-colors">
-                <span className="absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform peer-checked:translate-x-5" />
+              <span className={`w-11 h-6 rounded-full relative transition-colors ${prefs[p.key] ? 'bg-primary' : 'bg-surface-high'}`}>
+                <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform ${prefs[p.key] ? 'translate-x-5' : ''}`} />
               </span>
             </label>
           </div>

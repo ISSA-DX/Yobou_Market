@@ -64,11 +64,11 @@ export function ForgotPassword() {
           <span className="text-label-md text-on-surface-variant">{translate("Email")}</span>
           <input className="input mt-1" type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder={translate("you@example.com")} />
         </label>
-        {err && <div className="text-error text-sm">{err}</div>}
+        {err && <div role="alert" className="text-error text-sm">{err}</div>}
         <button type="submit" disabled={busy} className="btn-primary w-full py-3 disabled:opacity-60">
           {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Send reset link")} </button>
         <div className="text-center">
-          <Link to="/login" className="text-sm text-primary font-medium">{translate("Back to sign in")}</Link>
+          <Link to="/login" className="text-sm text-primary font-medium inline-flex items-center min-h-[40px] px-2">{translate("Back to sign in")}</Link>
         </div>
       </form>
     </Shell>
@@ -85,18 +85,20 @@ export function ResetPassword() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [err, setErr] = useState('');
+  const [errCode, setErrCode] = useState('');
 
   const mismatch = confirm.length > 0 && confirm !== password;
 
   async function submit(e) {
     e.preventDefault();
     if (password !== confirm) return;
-    setBusy(true); setErr('');
+    setBusy(true); setErr(''); setErrCode('');
     try {
       await api('/api/auth/reset-password', { method: 'POST', body: { token, password }, auth: false });
       setDone(true);
     } catch (e2) {
       const code = e2?.data?.error;
+      setErrCode(code || '');
       setErr(code === 'RESET_TOKEN_INVALID'
         ? translate('This link has expired or was already used. Request a new one.')
         : code === 'RATE_LIMITED' ? translate('Too many attempts. Please wait a few minutes.')
@@ -142,7 +144,7 @@ export function ResetPassword() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant" aria-label={translate("Show password")}>
+            <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-1 top-1/2 -translate-y-1/2 p-2 min-w-[44px] min-h-[44px] text-on-surface-variant" aria-label={show ? translate("Hide password") : translate("Show password")} aria-pressed={show}>
               <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
             </button>
           </div>
@@ -158,11 +160,11 @@ export function ResetPassword() {
             onChange={(e) => setConfirm(e.target.value)}
           />
         </label>
-        {mismatch && <div className="text-error text-sm">{translate("The passwords don't match.")}</div>}
+        {mismatch && <div role="alert" className="text-error text-sm">{translate("The passwords don't match.")}</div>}
         {err && (
           <div className="text-error text-sm">
             {err}{' '}
-            {err.includes('expired') && <Link to="/forgot-password" className="text-primary font-semibold">{translate("New link")}</Link>}
+            {errCode === 'RESET_TOKEN_INVALID' && <Link to="/forgot-password" className="text-primary font-semibold">{translate("New link")}</Link>}
           </div>
         )}
         <button type="submit" disabled={busy || mismatch || password.length < 8} className="btn-primary w-full py-3 disabled:opacity-60">

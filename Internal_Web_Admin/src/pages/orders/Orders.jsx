@@ -1,4 +1,5 @@
-import StatusBadge from '../../components/StatusBadge';
+import StatusBadge, { statusLabel } from '../../components/StatusBadge';
+import { paymentMethodLabel } from '../../lib/labels';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
@@ -23,17 +24,18 @@ export default function Orders() {
   const [page, setPage] = useState(0);
   const limit = 25;
 
-  async function load() {
+  // Explicit args: Apply/Reset previously re-fetched with stale state.
+  async function load(nextPage = page, nextFilters = filters) {
     setBusy(true); setError('');
     try {
       const qs = new URLSearchParams();
-      if (filters.status) qs.set('status', filters.status);
-      if (filters.paymentMethod) qs.set('paymentMethod', filters.paymentMethod);
-      if (filters.q) qs.set('q', filters.q);
-      if (filters.from) qs.set('from', filters.from);
-      if (filters.to) qs.set('to', filters.to);
+      if (nextFilters.status) qs.set('status', nextFilters.status);
+      if (nextFilters.paymentMethod) qs.set('paymentMethod', nextFilters.paymentMethod);
+      if (nextFilters.q) qs.set('q', nextFilters.q);
+      if (nextFilters.from) qs.set('from', nextFilters.from);
+      if (nextFilters.to) qs.set('to', `${nextFilters.to}T23:59:59`); // include the whole day
       qs.set('limit', String(limit));
-      qs.set('offset', String(page * limit));
+      qs.set('offset', String(nextPage * limit));
       const data = await api(`/api/admin/orders?${qs.toString()}`);
       setOrders(data.orders || []);
       setTotal(data.total || 0);
@@ -43,18 +45,19 @@ export default function Orders() {
       setBusy(false);
     }
   }
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [page]);
+  useEffect(() => { load(page); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [page]);
 
   function applyFilters(e) {
     e?.preventDefault();
     setPage(0);
-    load();
+    load(0);
   }
 
   function resetFilters() {
-    setFilters({ status: '', paymentMethod: '', q: '', from: '', to: '' });
+    const empty = { status: '', paymentMethod: '', q: '', from: '', to: '' };
+    setFilters(empty);
     setPage(0);
-    setTimeout(load, 0);
+    load(0, empty);
   }
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
@@ -64,11 +67,11 @@ export default function Orders() {
       <h1 className="text-headline-lg font-bold">{translate("All orders")}</h1>
 
       <form onSubmit={applyFilters} className="card p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
-          <div className="sm:col-span-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          <div className="sm:col-span-2 lg:col-span-2">
             <label className="block text-label-md text-on-surface-variant mb-1">{translate("Search")}</label>
             <input
-              value={translate(filters.q)}
+              value={filters.q}
               onChange={(e) => setFilters({ ...filters, q: e.target.value })}
               placeholder={translate("Order id, customer name or email")}
               className="input"
@@ -82,7 +85,7 @@ export default function Orders() {
               className="input"
             >
               <option value="">{translate("All")}</option>
-              {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+              {STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
             </select>
           </div>
           <div>
@@ -93,14 +96,19 @@ export default function Orders() {
               className="input"
             >
               <option value="">{translate("All")}</option>
-              {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
+              {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{paymentMethodLabel(m)}</option>)}
             </select>
           </div>
           <div>
             <label className="block text-label-md text-on-surface-variant mb-1">{translate("From")}</label>
             <input type="date" value={filters.from} onChange={(e) => setFilters({ ...filters, from: e.target.value })} className="input" />
           </div>
+          <div>
+            <label className="block text-label-md text-on-surface-variant mb-1">{translate("To")}</label>
+            <input type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => setFilters({ ...filters, to: e.target.value })} className="input" />
+          </div>
         </div>
+        <p className="mt-2 text-label-sm text-on-surface-variant">{translate("Payments are paused except cash on delivery.")}</p>
         <div className="flex justify-end gap-2 mt-3">
           <button type="button" onClick={resetFilters} className="btn-secondary text-sm">{translate("Reset")}</button>
           <button type="submit" className="btn-primary text-sm">{translate("Apply filters")}</button>
@@ -110,7 +118,7 @@ export default function Orders() {
       {error && (
         <div className="card p-4 bg-error/10 text-error text-sm flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={load} className="text-primary font-semibold">{translate("Retry")}</button>
+          <button onClick={() => load()} className="text-primary font-semibold min-h-[44px] px-2">{translate("Retry")}</button>
         </div>
       )}
 
@@ -139,17 +147,17 @@ export default function Orders() {
             )}
             {orders.map((o) => (
               <tr key={o.id} className="border-t border-outline-variant/20">
-                <td className="px-4 py-3 font-semibold">#{o.id.slice(-6).toUpperCase()}</td>
+                <td className="px-4 py-3 font-semibold">#{String(o.id || '').slice(-6).toUpperCase()}</td>
                 <td className="px-4 py-3">{o.user?.name || '—'}</td>
-                <td className="px-4 py-3">{o.items.length}</td>
-                <td className="px-4 py-3 font-semibold">${(o.totalCents/100).toFixed(2)}</td>
-                <td className="px-4 py-3 text-on-surface-variant">{o.paymentMethod}</td>
+                <td className="px-4 py-3">{(o.items || []).length}</td>
+                <td className="px-4 py-3 font-semibold">${((o.totalCents || 0)/100).toFixed(2)}</td>
+                <td className="px-4 py-3 text-on-surface-variant">{paymentMethodLabel(o.paymentMethod)}</td>
                 <td className="px-4 py-3"><StatusBadge status={o.status} /></td>
                 <td className="px-4 py-3 text-on-surface-variant text-label-sm">
                   {o.trackingNumber ? `${o.carrier || ''} ${o.trackingNumber}`.trim() : '—'}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <Link to={`/orders/${o.id}/track`} className="text-primary font-semibold">{translate("Manage →")}</Link>
+                  <Link to={`/orders/${o.id}/track`} className="text-primary font-semibold inline-flex items-center min-h-[44px] px-2">{translate("Manage →")}</Link>
                 </td>
               </tr>
             ))}
@@ -179,18 +187,3 @@ export default function Orders() {
   );
 }
 
-function StatusPill({ status }) {
-  const color =
-    status === 'DELIVERED' ? 'bg-tertiary text-on-secondary' :
-    status === 'SHIPPED' ? 'bg-tertiary/20 text-on-surface' :
-    status === 'PROCESSING' ? 'bg-secondary/20 text-on-surface' :
-    status === 'PAID' ? 'bg-primary/10 text-primary' :
-    status === 'PLACED' ? 'bg-surface-high text-on-surface' :
-    status === 'CANCELLED' || status === 'REFUNDED' ? 'bg-error/10 text-error' :
-    'bg-surface-high';
-  return (
-    <span className={`px-2 py-0.5 rounded-full text-label-md font-bold ${color}`}>
-      {status}
-    </span>
-  );
-}

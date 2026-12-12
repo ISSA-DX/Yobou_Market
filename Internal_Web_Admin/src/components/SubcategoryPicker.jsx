@@ -36,7 +36,7 @@ export default function SubcategoryPicker({ category, value, onChange, id, error
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
           aria-invalid={Boolean(error) || undefined}
-          className={`w-full appearance-none px-3 py-2 pr-9 rounded-md border bg-white text-left disabled:bg-surface-low disabled:text-on-surface-variant ${error ? 'border-error' : 'border-outline-variant'}`}
+          className={`w-full appearance-none px-3 py-2 pr-9 min-h-[44px] rounded-md border bg-white text-left disabled:bg-surface-low disabled:text-on-surface-variant ${error ? 'border-error' : 'border-outline-variant'}`}
         >
           <option value="">
             {!category ? translate("Choose a category first") : subs.length === 0 && !orphan ? translate("No subcategories yet") : translate("None — category only")}

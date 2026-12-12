@@ -25,6 +25,10 @@ const MAP = {
   PROCESSED: ['success', 'Refunded'],
   REJECTED: ['danger', 'Rejected'],
   SUSPENDED: ['danger', 'Suspended'],
+  // Campaign banners
+  SCHEDULED: ['info', 'Scheduled'],
+  PAUSED: ['neutral', 'Paused'],
+  ENDED: ['neutral', 'Ended'],
   // Product visibility
   LIVE: ['success', 'Live'],
   DRAFT: ['neutral', 'Draft'],
@@ -46,8 +50,13 @@ export function statusTone(status) {
 }
 
 export function statusLabel(status) {
-  const label = (MAP[status] || [null, status ? String(status).replace(/_/g, ' ').toLowerCase() : '—'])[1];
-  return translate(label);
+  if (!status) return '—';
+  const known = MAP[status]?.[1];
+  if (known) return translate(known);
+  // Unknown server status: humanise, then translate if the catalogue
+  // happens to know the word (e.g. a future SCHEDULED-like state).
+  const human = String(status).replace(/_/g, ' ').toLowerCase();
+  return translate(human.charAt(0).toUpperCase() + human.slice(1));
 }
 
 export default function StatusBadge({ status, label, className = '' }) {

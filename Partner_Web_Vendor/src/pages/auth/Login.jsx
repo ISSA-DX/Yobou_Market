@@ -3,7 +3,14 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useStore } from '../../store';
 import Icon from '../../components/Icon';
 import { t as translate } from '../../i18n/core';
+import { LanguageSettings } from '../../i18n/react.jsx';
 
+// Partner sign-in — same brand treatment as the shopper login
+// (APP_shopper_and_buyer, PR #17): full Yobou Express logo on the
+// approved navy panel (#091F52) with the orange accent (#F58220),
+// FR/EN chooser on the login screen, labelled fields, show/hide
+// password, alert errors and 52px targets that flex at 360px.
+// Auth logic and API calls are unchanged.
 export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -50,26 +57,39 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface p-6">
-      <div className="w-full max-w-md">
-        <div className="flex items-center gap-2 mb-6">
-          <div className="w-10 h-10 rounded-md bg-gradient-to-br from-primary-container to-primary text-white flex items-center justify-center font-black shadow-pop text-lg">Y</div>
-          <div>
-            <div className="font-bold text-xl">{translate("Yobou Partner")}</div>
-            <div className="text-label-md text-on-surface-variant">{translate("Vendor portal")}</div>
+    <div className="min-h-screen bg-surface px-4 py-6 sm:p-6">
+      <div className="w-full max-w-[440px] mx-auto">
+        {/* Full Yobou Express logo on the approved navy brand panel,
+            with the FR/EN chooser kept right here. */}
+        <div className="rounded-3xl overflow-hidden shadow-pop" style={{ background: 'linear-gradient(135deg,#091F52 0%,#0a2a8f 62%,#123a9e 100%)' }}>
+          <div className="px-5 sm:px-6 pt-7 pb-5 text-center">
+            <img
+              src={`${import.meta.env.BASE_URL}yobou-logo-express-horizontal.svg`}
+              alt="Yobou Express"
+              className="mx-auto w-full max-w-[280px] h-auto rounded-2xl bg-white p-2"
+            />
+            <p className="mt-4 text-white font-extrabold text-lg leading-snug">{translate("Welcome to Yobou Express")}</p>
+            <p className="mt-1 text-white/80 text-sm">{translate("Vendor portal")}</p>
+            <div className="mx-auto mt-4 h-1 w-16 rounded-full" style={{ background: '#F58220' }} aria-hidden="true" />
+          </div>
+          <div className="px-5 pb-5">
+            <LanguageSettings className="[&_button]:bg-white/10 [&_button]:text-white [&_button]:border-white/30 [&_button]:min-h-[48px]" />
           </div>
         </div>
 
-        <div className="card p-6">
-          <h1 className="text-headline-lg font-bold">{translate("Sign in")}</h1>
-          <p className="mt-1 text-on-surface-variant text-sm">{translate("Manage your products, orders, and analytics — or your deliveries if you're a Yobou courier.")}</p>
+        <div className="card p-5 sm:p-8 mt-4">
+          <h1 className="page-title">{translate("Welcome back")}</h1>
+          <p className="page-subtitle">{translate("Manage your products, orders, and analytics — or your deliveries if you're a Yobou courier.")}</p>
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
-              <label className="text-label-md text-on-surface-variant">{translate("Email")}</label>
+              <label htmlFor="login-email" className="text-label-md font-semibold text-on-surface">{translate("Email address")}</label>
               <input
-                className="input mt-1"
+                id="login-email"
+                className="input mt-1 min-h-[52px]"
                 type="email"
+                autoComplete="email"
+                inputMode="email"
                 required
                 autoFocus
                 placeholder={translate("vendor@example.com")}
@@ -77,11 +97,15 @@ export default function Login() {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
+
             <div>
-              <label className="text-label-md text-on-surface-variant">{translate("Password")}</label>
+              <label htmlFor="login-password" className="text-label-md font-semibold text-on-surface">{translate("Password")}</label>
               <div className="relative mt-1">
                 <input
-                  className="input pr-10"
+                  id="login-password"
+                  className="input pr-14 min-h-[52px]"
+                  autoComplete="current-password"
+                  aria-describedby={err ? 'login-error' : undefined}
                   type={show ? 'text' : 'password'}
                   required
                   placeholder="••••••••"
@@ -91,8 +115,9 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => setShow((s) => !s)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant"
-                  aria-label={translate("Show password")}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 p-3 min-w-[44px] min-h-[44px] text-on-surface-variant"
+                  aria-label={show ? translate("Hide password") : translate("Show password")}
+                  aria-pressed={show}
                 >
                   <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
                 </button>
@@ -100,21 +125,34 @@ export default function Login() {
             </div>
 
             {err && (
-              <div className="text-error text-sm flex items-start gap-2">
-                <Icon name="error" className="text-[18px] shrink-0" />
+              <div id="login-error" role="alert" className="flex items-start gap-2 rounded-xl border border-error/30 bg-error/5 px-3 py-2.5 text-error text-sm font-medium">
+                <Icon name="error" className="text-[18px] shrink-0 mt-px" />
                 <span>{err}</span>
               </div>
             )}
 
-            <button type="submit" disabled={busy} className="btn-primary w-full py-3 disabled:opacity-60">
-              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Sign in")} </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="btn-primary w-full min-h-[52px] py-3 text-base font-bold disabled:opacity-60"
+              style={{ background: 'linear-gradient(90deg,#091F52,#123a9e)' }}
+            >
+              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Sign in")}
+            </button>
+
             <div className="text-center">
-              <Link to="/forgot-password" className="text-sm text-primary font-medium">{translate("Forgot password?")}</Link>
+              <Link to="/forgot-password" className="text-sm text-primary font-medium inline-flex items-center min-h-[44px] px-2">{translate("Forgot password?")}</Link>
             </div>
           </form>
 
-          <div className="mt-6 text-center text-sm text-on-surface-variant"> {translate("Not a partner yet?")}{' '}
-            <Link to="/register" className="text-primary font-semibold">{translate("Apply to be a partner →")}</Link>
+          <div className="mt-4 p-4 rounded-lg bg-primary/[0.05] border border-primary/15">
+            <h2 className="text-sm font-bold text-on-surface">{translate("Not a partner yet?")}</h2>
+            <Link
+              to="/register"
+              className="mt-3 w-full btn-secondary min-h-[52px] py-3 text-primary border-primary/30"
+            >
+              {translate("Apply to be a partner →")} <Icon name="arrow_forward" className="text-[18px]" />
+            </Link>
           </div>
         </div>
       </div>
@@ -126,9 +164,9 @@ function humanizeError(e) {
   const code = e?.data?.error;
   const msg = e?.data?.message;
   if (code === 'CORS_BLOCKED') {
-    return msg || "This portal is not allowed to reach the server. The operator must add this origin to CORS_ORIGIN.";
+    return translate('This portal is not allowed to reach the server. The operator must add this origin to CORS_ORIGIN.');
   }
-  if (code === 'NETWORK_ERROR') return msg || 'Cannot reach the server. Check your internet connection.';
+  if (code === 'NETWORK_ERROR') return translate('Cannot reach the server. Check your internet connection.');
   if (code === 'INVALID_CREDENTIALS') return translate('Email or password is incorrect.');
   if (code === 'TOO_MANY_ATTEMPTS') return translate('Too many wrong passwords. Wait 15 minutes or reset your password.');
   if (code === 'RATE_LIMITED') return translate('Too many attempts. Please wait a few minutes and try again.');
@@ -139,6 +177,6 @@ function humanizeError(e) {
   if (e instanceof TypeError) {
     return translate('Cannot reach the server. Check your internet connection, or contact the operator if this keeps happening.');
   }
-  if (msg) return msg;
+  if (msg) return translate(msg);
   return translate('Something went wrong. Try again.');
 }

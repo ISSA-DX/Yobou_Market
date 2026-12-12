@@ -39,7 +39,7 @@ export default function Payouts() {
 
   if (error && !data) return <RetryError message="Couldn't load your payouts." onRetry={refetch} />;
   if (loading && !data) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading…")}</div>;
-  const f = { balanceCents: 0, pendingCents: 0, commissionBps: 0, minPayoutCents: 0, lifetime: { grossCents: 0, commissionCents: 0 }, ...(data || {}), lifetime: { grossCents: 0, commissionCents: 0, ...(data?.lifetime || {}) }, ledger: data?.ledger || [], payouts: data?.payouts || [] };
+  const f = { balanceCents: 0, pendingCents: 0, commissionBps: 0, minPayoutCents: 0, lifetime: { grossCents: 0, commissionCents: 0 }, ...(data || {}), lifetime: { grossCents: 0, commissionCents: 0, ...(data?.lifetime || {}) }, ledger: Array.isArray(data?.ledger) ? data.ledger : [], payouts: Array.isArray(data?.payouts) ? data.payouts : [] };
 
   return (
     <div className="space-y-5 max-w-5xl">
@@ -52,7 +52,7 @@ export default function Payouts() {
           onClick={() => setOpen(true)}
           disabled={f.balanceCents < f.minPayoutCents}
           className="btn-primary disabled:opacity-60"
-          title={f.balanceCents < f.minPayoutCents ? `Minimum payout is ${fmt(f.minPayoutCents)}` : ''}
+          title={f.balanceCents < f.minPayoutCents ? translate('Minimum payout is {amount}', { amount: fmt(f.minPayoutCents) }) : ''}
         >
           <Icon name="account_balance" /> {translate("Request payout")} </button>
       </div>
@@ -87,7 +87,7 @@ export default function Payouts() {
                 <tr><td colSpan={5} className="px-4 py-8 text-center text-on-surface-variant">{translate("No entries yet — they appear as your orders are delivered.")}</td></tr>
               )}
               {f.ledger.map((e) => {
-                const k = KIND[e.kind] || { label: e.kind, icon: 'receipt', cls: '' };
+                const k = KIND[e.kind] || { label: 'Adjustment', icon: 'receipt', cls: '' };
                 return (
                   <tr key={e.id} className="border-t border-outline-variant/20">
                     <td className="px-4 py-3 text-on-surface-variant whitespace-nowrap">{new Date(e.createdAt).toLocaleDateString(getLocale())}</td>
@@ -130,10 +130,10 @@ export default function Payouts() {
               {f.payouts.map((p) => (
                 <tr key={p.id} className="border-t border-outline-variant/20">
                   <td className="px-4 py-3 whitespace-nowrap">{new Date(p.requestedAt).toLocaleDateString(getLocale())}</td>
-                  <td className="px-4 py-3">{p.method}</td>
+                  <td className="px-4 py-3">{p.method ? translate(p.method) : '—'}</td>
                   <td className="px-4 py-3 text-right font-semibold">{fmt(p.amountCents)}</td>
                   <td className="px-4 py-3"><StatusBadge status={p.status} /></td>
-                  <td className="px-4 py-3 text-on-surface-variant">{p.reference ? `Ref ${p.reference}` : p.adminNote || '—'}</td>
+                  <td className="px-4 py-3 text-on-surface-variant">{p.reference ? translate('Ref {reference}', { reference: p.reference }) : p.adminNote || '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -154,9 +154,10 @@ function RequestModal({ open, finance, fmt, onClose, onDone }) {
   if (!open) return null;
 
   const cents = Math.round(Number(amount) * 100);
-  const valid = cents >= finance.minPayoutCents && cents <= finance.balanceCents;
+  const valid = Number.isFinite(cents) && amount.trim() !== '' && cents >= finance.minPayoutCents && cents <= finance.balanceCents;
 
   async function submit() {
+    if (!valid) { setErr(translate('Enter a valid amount between the minimum and your available balance.')); return; }
     setBusy(true); setErr('');
     try {
       await api('/api/vendor/payouts', { method: 'POST', body: { amountCents: cents, method } });
@@ -164,7 +165,7 @@ function RequestModal({ open, finance, fmt, onClose, onDone }) {
       setAmount('');
       onDone();
     } catch (e) {
-      setErr(e.data?.error === 'INSUFFICIENT_BALANCE' ? 'That is more than your available balance.' : 'Could not request the payout.');
+      setErr(e.data?.error === 'INSUFFICIENT_BALANCE' ? translate('That is more than your available balance.') : translate('Could not request the payout.'));
     } finally {
       setBusy(false);
     }
@@ -178,14 +179,14 @@ function RequestModal({ open, finance, fmt, onClose, onDone }) {
       footer={(
         <>
           <button onClick={onClose} className="btn-secondary">{translate("Cancel")}</button>
-          <button onClick={submit} disabled={!valid || busy} className="btn-primary disabled:opacity-60">{translate("Request")} {valid ? fmt(cents) : ''}</button>
+          <button onClick={submit} disabled={busy} className="btn-primary disabled:opacity-60">{translate("Request")} {valid ? fmt(cents) : ''}</button>
         </>
       )}
     >
       <div className="space-y-3 text-sm">
         <div className="flex justify-between">
           <span className="text-on-surface-variant">{translate("Available")}</span>
-          <button type="button" className="font-semibold text-primary" onClick={() => setAmount(String(finance.balanceCents / 100))}>
+          <button type="button" className="font-semibold text-primary min-h-[40px] px-2" onClick={() => setAmount(String(finance.balanceCents / 100))}>
             {fmt(finance.balanceCents)} {translate("· use all")} </button>
         </div>
         <label className="block">
@@ -195,11 +196,11 @@ function RequestModal({ open, finance, fmt, onClose, onDone }) {
         <label className="block">
           <span className="text-label-md text-on-surface-variant">{translate("Pay me via")}</span>
           <select className="input mt-1" value={method} onChange={(e) => setMethod(e.target.value)}>
-            {METHODS.map((m) => <option key={m}>{m}</option>)}
+            {METHODS.map((m) => <option key={m} value={m}>{translate(m)}</option>)}
           </select>
         </label>
         <p className="text-label-md text-on-surface-variant"> {translate("Minimum")} {fmt(finance.minPayoutCents)}{translate(". The amount is reserved until Yobou sends it; if a payout is rejected it returns to your balance.")} </p>
-        {err && <div className="text-error">{err}</div>}
+        {err && <div role="alert" className="text-error">{err}</div>}
       </div>
     </Modal>
   );

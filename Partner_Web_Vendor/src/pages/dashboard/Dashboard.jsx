@@ -5,6 +5,7 @@ import { useApi, RetryError } from '../../useApi.jsx';
 import { useStore } from '../../store';
 import { formatPrice } from '../../lib/format';
 import { t as translate, getLocale } from '../../i18n/core';
+import { statusLabel } from '../../components/StatusBadge';
 
 export default function Dashboard() {
   const user = useStore((s) => s.user);
@@ -12,9 +13,9 @@ export default function Dashboard() {
   const ordersApi = useApi('/api/orders/vendor/mine?limit=5');
 
   const kpis = analyticsApi.data?.kpis || {};
-  const series = analyticsApi.data?.revenueByDay || [];
-  const topProducts = analyticsApi.data?.topProducts || [];
-  const recentOrders = ordersApi.data?.orders || [];
+  const series = Array.isArray(analyticsApi.data?.revenueByDay) ? analyticsApi.data.revenueByDay : [];
+  const topProducts = Array.isArray(analyticsApi.data?.topProducts) ? analyticsApi.data.topProducts : [];
+  const recentOrders = Array.isArray(ordersApi.data?.orders) ? ordersApi.data.orders : [];
 
   const loading = analyticsApi.loading && !analyticsApi.data;
   const error = (analyticsApi.error && !analyticsApi.data);
@@ -26,7 +27,7 @@ export default function Dashboard() {
     return <div className="p-8 text-center text-on-surface-variant">{translate("Loading dashboard…")}</div>;
   }
 
-  const max = Math.max(1, ...series.map((s) => s.cents));
+  const max = Math.max(1, ...series.map((s) => Number(s?.cents) || 0));
   const currency = user?.currency || 'USD';
 
   return (
@@ -49,7 +50,7 @@ export default function Dashboard() {
         <KPICard label={translate("Open orders")} value={kpis.openOrders ?? 0} icon="inbox" />
         <KPICard label={translate("This month")} value={formatPrice(kpis.monthRevenueCents || 0, currency)} icon="payments" tone="tertiary" />
         <KPICard label={translate("This week")} value={formatPrice(kpis.weekRevenueCents || 0, currency)} icon="savings" />
-        <KPICard label={translate("Conversion")} value={`${(kpis.conversionRate ?? 0).toFixed?.(1) || kpis.conversionRate || 0}%`} icon="trending_up" tone="secondary" />
+        <KPICard label={translate("Conversion")} value={`${(Number(kpis.conversionRate) || 0).toFixed(1)}%`} icon="trending_up" tone="secondary" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -64,13 +65,13 @@ export default function Dashboard() {
             {series.length === 0 ? (
               <div className="flex-1 text-center text-on-surface-variant text-sm py-12">{translate("No revenue yet — start selling!")}</div>
             ) : series.map((d) => {
-              const h = (d.cents / max) * 100;
+              const h = ((Number(d?.cents) || 0) / max) * 100;
               return (
-                <div key={d.date} className="flex-1 flex flex-col items-center gap-1 min-w-0">
+                <div key={d.date} className="flex-1 h-full flex flex-col items-center justify-end gap-1 min-w-0">
                   <div
                     className="w-full bg-gradient-to-t from-primary to-primary-container rounded-t-md transition-all"
                     style={{ height: `${Math.max(4, h)}%` }}
-                    title={`${formatPrice(d.cents, currency)} on ${d.date}`}
+                    title={translate('{amount} on {date}', { amount: formatPrice(d?.cents, currency), date: d?.date || '' })}
                   />
                 </div>
               );
@@ -92,9 +93,9 @@ export default function Dashboard() {
               { icon: 'pending_actions', label: translate("Changes"), to: '/changes' },
               { icon: 'monitoring', label: translate("Analytics"), to: '/analytics' },
             ].map((a) => (
-              <Link key={translate(a.label)} to={a.to} className="card p-4 flex flex-col items-center gap-2 hover:shadow-float">
+              <Link key={a.to} to={a.to} className="card p-4 flex flex-col items-center gap-2 hover:shadow-float">
                 <Icon name={a.icon} className="text-primary text-[24px]" />
-                <span className="text-label-md font-semibold text-center">{translate(a.label)}</span>
+                <span className="text-label-md font-semibold text-center">{a.label}</span>
               </Link>
             ))}
           </div>
@@ -119,9 +120,14 @@ export default function Dashboard() {
       <div className="card p-5">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-bold">{translate("Recent orders")}</h2>
-          <Link to="/orders" className="text-label-md text-primary hover:underline">{translate("See all")}</Link>
+          <Link to="/orders" className="text-label-md text-primary hover:underline min-h-[36px] inline-flex items-center px-2">{translate("See all")}</Link>
         </div>
-        {recentOrders.length === 0 ? (
+        {ordersApi.error && !ordersApi.data ? (
+          <div className="text-error text-sm py-6 text-center">
+            {translate("Could not load recent orders.")}{' '}
+            <button type="button" onClick={() => ordersApi.refetch()} className="text-primary font-semibold min-h-[36px] px-2">{translate("Try again")}</button>
+          </div>
+        ) : recentOrders.length === 0 ? (
           <div className="text-on-surface-variant text-sm py-6 text-center">{translate("No orders yet.")}</div>
         ) : (
           <ul className="divide-y divide-outline-variant/20">
@@ -129,12 +135,12 @@ export default function Dashboard() {
               <li key={o.id}>
                 <Link to={`/orders/${o.id}/track`} className="flex items-center gap-3 py-3 hover:bg-surface-low">
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-sm">#{o.id.slice(-8).toUpperCase()}</div>
+                    <div className="font-semibold text-sm">#{String(o.id || '').slice(-8).toUpperCase()}</div>
                     <div className="text-label-md text-on-surface-variant">
                       {(o.items || []).length} {translate("items ·")} {new Date(o.createdAt).toLocaleString(getLocale())}
                     </div>
                   </div>
-                  <div className="chip">{o.status}</div>
+                  <div className="chip">{statusLabel(o.status)}</div>
                   <div className="font-bold w-24 text-right">{formatPrice(o.totalCents, currency)}</div>
                 </Link>
               </li>

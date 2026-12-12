@@ -24,7 +24,9 @@ const FILTERS = ['ALL', 'PENDING', 'LIVE', 'SCHEDULED', 'PAUSED', 'ENDED', 'REJE
 
 const day = (d) => (d ? new Date(d).toLocaleDateString(getLocale(), { day: 'numeric', month: 'short', year: 'numeric' }) : null);
 const toInputDate = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
-const errMsg = (e, f) => e?.data?.message || e?.data?.error || f;
+// Never surface the server's English message/code in the UI.
+const errMsg = (e, f) => translate(f);
+import { statusLabel } from '../../components/StatusBadge';
 
 export default function Campaigns() {
   const [params, setParams] = useSearchParams();
@@ -36,7 +38,7 @@ export default function Campaigns() {
 
   const campaigns = data?.campaigns || [];
   const shown = useMemo(() => campaigns.filter((c) => filter === 'ALL' || c.state === filter || (filter === 'PENDING' && c.status === 'PENDING')), [campaigns, filter]);
-  const counts = useMemo(() => Object.fromEntries(FILTERS.map((f) => [f, f === 'ALL' ? campaigns.length : campaigns.filter((c) => c.state === f).length])), [campaigns]);
+  const counts = useMemo(() => Object.fromEntries(FILTERS.map((f) => [f, f === 'ALL' ? campaigns.length : campaigns.filter((c) => c.state === f || (f === 'PENDING' && c.status === 'PENDING')).length])), [campaigns]);
 
   async function patch(c, body, okText) {
     setBusy(c.id); setMsg('');
@@ -52,11 +54,11 @@ export default function Campaigns() {
   async function reject(c) {
     const note = window.prompt(translate('Reason for the partner (optional):'), '');
     if (note === null) return;
-    await patch(c, { status: 'REJECTED', reviewNote: note || null }, 'Request rejected — the partner has been notified.');
+    await patch(c, { status: 'REJECTED', reviewNote: note || null }, translate('Request rejected — the partner has been notified.'));
   }
 
   async function remove(c) {
-    if (!window.confirm(`Delete the banner “${translate(c.title)}”?`)) return;
+    if (!window.confirm(translate('Delete the banner “{title}”?', { title: c.title || '' }))) return;
     setBusy(c.id);
     try { await api(`/api/admin/campaigns/${c.id}`, { method: 'DELETE' }); refetch(); } catch (e) { setMsg(errMsg(e, 'Could not delete.')); } finally { setBusy(null); }
   }
@@ -78,9 +80,9 @@ export default function Campaigns() {
           <button
             key={f}
             onClick={() => setParams(f === 'ALL' ? {} : { status: f })}
-            className={`px-3 py-1.5 rounded-full text-sm font-medium border ${filter === f ? 'bg-primary text-white border-primary' : 'bg-white border-outline-variant/60'}`}
+            className={`px-3 py-1.5 min-h-[44px] rounded-full text-sm font-medium border ${filter === f ? 'bg-primary text-white border-primary' : 'bg-white border-outline-variant/60'}`}
           >
-            {f === 'ALL' ? translate("All") : f.charAt(0) + f.slice(1).toLowerCase()}
+            {f === 'ALL' ? translate("All") : statusLabel(f)}
             <span className={`ml-1.5 ${filter === f ? 'text-white/80' : 'text-on-surface-variant'}`}>{counts[f] || 0}</span>
           </button>
         ))}
@@ -101,7 +103,7 @@ export default function Campaigns() {
             <BannerPreview c={c} />
             <div className="p-4 space-y-3">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className={`chip border-0 ${STATE_STYLE[c.state] || ''}`}>{c.state.toLowerCase()}</span>
+                <span className={`chip border-0 ${STATE_STYLE[c.state] || ''}`}>{statusLabel(c.state)}</span>
                 <span className="text-sm font-medium">{c.subcategory ? `${c.category} › ${c.subcategory}` : c.category}</span>
                 {c.vendor && <span className="text-label-md text-on-surface-variant">{translate("· requested by")} {c.vendor.businessName}</span>}
               </div>
@@ -113,7 +115,7 @@ export default function Campaigns() {
               <div className="flex flex-wrap gap-2">
                 {c.status === 'PENDING' ? (
                   <>
-                    <button className="btn-primary" disabled={busy === c.id} onClick={() => patch(c, { status: 'APPROVED' }, 'Approved — the partner has been notified.')}>
+                    <button className="btn-primary" disabled={busy === c.id} onClick={() => patch(c, { status: 'APPROVED' }, translate('Approved — the partner has been notified.'))}>
                       <Icon name="check" /> {translate("Approve")} </button>
                     <button className="btn-secondary text-error" disabled={busy === c.id} onClick={() => reject(c)}><Icon name="close" /> {translate("Reject")}</button>
                   </>
@@ -134,7 +136,7 @@ export default function Campaigns() {
         <CampaignEditor
           campaign={editing}
           onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); refetch(); setMsg('Banner saved.'); }}
+          onSaved={() => { setEditing(null); refetch(); setMsg(translate('Banner saved.')); }}
         />
       )}
     </div>
@@ -150,7 +152,7 @@ export function BannerPreview({ c }) {
           <Icon name="campaign" className="text-[12px]" /> {c.vendor?.businessName || translate("Yobou")}
         </span>
         <h3 className="mt-2 font-bold text-lg leading-tight text-white line-clamp-2">{c.title || translate("Banner headline")}</h3>
-        {c.subtitle && <p className="text-sm text-white/85 line-clamp-2">{translate(c.subtitle)}</p>}
+        {c.subtitle && <p className="text-sm text-white/85 line-clamp-2">{c.subtitle}</p>}
         <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white text-primary px-3 py-1 text-xs font-bold">
           {c.ctaLabel || translate("Shop now")} <Icon name="arrow_forward" className="text-[14px]" />
         </span>
@@ -167,7 +169,7 @@ function CampaignEditor({ campaign, onClose, onSaved }) {
   const [form, setForm] = useState(() => ({
     title: campaign.title || '',
     subtitle: campaign.subtitle || '',
-    ctaLabel: campaign.ctaLabel || 'Shop now',
+    ctaLabel: campaign.ctaLabel || translate('Shop now'),
     imageUrl: campaign.imageUrl || '',
     category: campaign.category || '',
     subcategory: campaign.subcategory || '',
@@ -208,7 +210,7 @@ function CampaignEditor({ campaign, onClose, onSaved }) {
     const body = {
       title: form.title.trim(),
       subtitle: form.subtitle.trim() || null,
-      ctaLabel: form.ctaLabel.trim() || 'Shop now',
+      ctaLabel: form.ctaLabel.trim() || translate('Shop now'),
       imageUrl: form.imageUrl || null,
       category: form.category,
       subcategory: form.subcategory || null,
@@ -227,14 +229,17 @@ function CampaignEditor({ campaign, onClose, onSaved }) {
     } finally { setSaving(false); }
   }
 
-  const valid = form.title.trim() && form.category && form.linkUrl.startsWith('/');
+  const valid = form.title.trim() && form.category
+    && form.linkUrl.startsWith('/') && !form.linkUrl.startsWith('//')
+    && (!form.startsAt || !form.endsAt || form.endsAt >= form.startsAt)
+    && Number(form.sortOrder) >= 0;
 
   return (
     <Modal
       open
       size="lg"
       onClose={onClose}
-      title={isNew ? translate("New banner") : `Edit “${translate(campaign.title)}”`}
+      title={isNew ? translate("New banner") : translate('Edit “{title}”', { title: campaign.title || '' })}
       footer={(
         <>
           <button className="btn-secondary" onClick={onClose} disabled={saving}>{translate("Cancel")}</button>
@@ -261,10 +266,10 @@ function CampaignEditor({ campaign, onClose, onSaved }) {
         </div>
 
         <Field label={translate("Headline")} hint={`${form.title.length}/80`}>
-          <input className="input" value={translate(form.title)} maxLength={80} onChange={(e) => set('title', e.target.value)} placeholder={translate("e.g. Glow week — up to 30% off serums")} />
+          <input className="input" value={form.title} maxLength={80} onChange={(e) => set('title', e.target.value)} placeholder={translate("e.g. Glow week — up to 30% off serums")} />
         </Field>
         <Field label={translate("Subtitle (optional)")}>
-          <input className="input" value={translate(form.subtitle)} maxLength={160} onChange={(e) => set('subtitle', e.target.value)} />
+          <input className="input" value={form.subtitle} maxLength={160} onChange={(e) => set('subtitle', e.target.value)} />
         </Field>
 
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] gap-3">
@@ -309,12 +314,12 @@ function CampaignEditor({ campaign, onClose, onSaved }) {
             </select>
           </Field>
         )}
-        <Field label={translate("Link")} hint="Banners can only open pages inside the app.">
+        <Field label={translate("Link")} hint={translate("Banners can only open pages inside the app.")}>
           <input className="input font-mono text-xs" value={form.linkUrl} onChange={(e) => { set('linkType', 'custom'); set('linkUrl', e.target.value.trim()); }} placeholder="/categories/beauty" />
         </Field>
 
         <Field label={translate("Image (optional)")}>
-          <ImageField value={form.imageUrl} onChange={(v) => set('imageUrl', v)} hint="Shown on the right of the banner. Product photos on a plain background work best." />
+          <ImageField value={form.imageUrl} onChange={(v) => set('imageUrl', v)} hint={translate("Shown on the right of the banner. Product photos on a plain background work best.")} />
         </Field>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

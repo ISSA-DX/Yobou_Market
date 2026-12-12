@@ -15,6 +15,8 @@ import { useApi } from '../useApi';
 import Icon from './Icon';
 import { SURFACE_GROUPS, describePlacements, pinLabel, pinsFromProduct } from '../lib/placement';
 import { t as translate } from '../i18n/core';
+import { categoryLabel } from '../lib/categoryName';
+import { statusLabel } from './StatusBadge';
 
 const MAX_PINS = 10;
 
@@ -34,9 +36,10 @@ function Toggle({ id, label, helper, icon, checked, onChange }) {
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`shrink-0 w-11 h-6 rounded-full relative transition-colors mt-1 ${checked ? 'bg-primary' : 'bg-outline-variant/60'}`}
+        className="shrink-0 w-11 h-11 min-w-[44px] min-h-[44px] relative"
       >
-        <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-card transition-transform ${checked ? 'translate-x-5' : ''}`} />
+        <span className={`absolute inset-x-0 top-1/2 -translate-y-1/2 h-6 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-outline-variant/60'}`} aria-hidden="true" />
+        <span className={`absolute top-1/2 -translate-y-1/2 left-0.5 w-5 h-5 rounded-full bg-white shadow-card transition-transform ${checked ? 'translate-x-5' : ''}`} aria-hidden="true" />
       </button>
     </div>
   );
@@ -72,7 +75,7 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
       <div>
         <h3 id="pf-placement" className="font-bold text-base flex items-center gap-2">
           <Icon name="storefront" className="text-[20px] text-primary" /> {translate("Where shoppers see this product")} </h3>
-        <p className="text-label-md text-on-surface-variant"> {translate("Choose every page and section this product appears on.")} {reviewNote ? ` ${reviewNote}` : ''}
+        <p className="text-label-md text-on-surface-variant"> {translate("Choose every page and section this product appears on.")} {reviewNote ? ` ${translate(reviewNote)}` : ''}
         </p>
       </div>
 
@@ -88,7 +91,7 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
               <div className="text-sm font-medium">{translate("Main page")}</div>
               <div className="text-label-sm text-on-surface-variant">
                 {form.category
-                  ? <><span className="font-semibold text-on-surface">{form.subcategory ? `${form.category} › ${form.subcategory}` : form.category}</span> {translate("— set by Category and Subcategory above.")}</>
+                  ? <><span className="font-semibold text-on-surface">{form.subcategory ? `${categoryLabel(form.category)} › ${categoryLabel(form.subcategory)}` : categoryLabel(form.category)}</span> {translate("— set by Category and Subcategory above.")}</>
                   : translate("Choose a category above.")}
               </div>
             </div>
@@ -112,7 +115,7 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
                   <li key={pin.name}>
                     <span className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
                       {pinLabel(pin)}
-                      <button type="button" onClick={() => removePin(pin.name)} aria-label={`Remove ${pinLabel(pin)}`} className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-primary/20">
+                      <button type="button" onClick={() => removePin(pin.name)} aria-label={translate('Remove {page}', { page: pinLabel(pin) })} className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center hover:bg-primary/20">
                         <Icon name="close" className="text-[14px]" />
                       </button>
                     </span>
@@ -122,26 +125,26 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
             )}
 
             {pins.length < MAX_PINS && (
-              <div className="pl-11 grid grid-cols-2 gap-2">
+              <div className="pl-11 grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <select className="input" value={pinCat} onChange={(e) => { setPinCat(e.target.value); setPinSub(''); }} aria-label={translate("Category to pin to")}>
                   <option value="">{translate("Choose a category…")}</option>
-                  {pinnable.map((c) => <option key={c.id || c.name} value={c.name}>{c.name}</option>)}
+                  {pinnable.map((c) => <option key={c.id || c.name} value={c.name}>{categoryLabel(c.name)}</option>)}
                 </select>
                 <select className="input" value={pinSub} onChange={(e) => setPinSub(e.target.value)} disabled={!pinCat || pinSubs.length === 0} aria-label={translate("Department to pin to")}>
                   <option value="">{pinCat && pinSubs.length === 0 ? translate("No departments") : translate("Whole category")}</option>
-                  {pinSubs.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
+                  {pinSubs.map((s) => <option key={s.id} value={s.name}>{categoryLabel(s.name)}</option>)}
                 </select>
                 <button type="button" className="btn-secondary col-span-2 justify-self-start" onClick={addPin} disabled={!pinCat}>
-                  <Icon name="push_pin" /> {pinCat ? `Pin to ${pinSub ? `${pinCat} › ${pinSub}` : pinCat}` : translate("Pin")}
+                  <Icon name="push_pin" /> {pinCat ? translate('Pin to {page}', { page: pinSub ? `${categoryLabel(pinCat)} › ${categoryLabel(pinSub)}` : categoryLabel(pinCat) }) : translate("Pin")}
                 </button>
               </div>
             )}
             {fetchErr && <div className="pl-11 text-error text-sm">{translate("Couldn’t load categories.")}</div>}
-            {errors.extraCategories && <div role="alert" className="pl-11 text-error text-sm">{errors.extraCategories}</div>}
+            {errors.extraCategories && <div role="alert" className="pl-11 text-error text-sm">{translate(errors.extraCategories)}</div>}
           </div>
 
           {SURFACE_GROUPS.find((g) => g.key === 'category').items.map((s) => (
-            <Toggle key={s.key} id={`pf-${s.key}`} label={translate(s.label)} helper={s.helper} icon={s.icon} checked={Boolean(form[s.key])} onChange={(v) => update(s.key, v)} />
+            <Toggle key={s.key} id={`pf-${s.key}`} label={translate(s.label)} helper={translate(s.helper)} icon={s.icon} checked={Boolean(form[s.key])} onChange={(v) => update(s.key, v)} />
           ))}
         </div>
       </div>
@@ -152,7 +155,7 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
           <GroupTitle icon={g.icon} title={translate(g.title)} />
           <div className="rounded-xl border border-outline-variant/40 bg-white divide-y divide-outline-variant/30 px-3">
             {g.items.map((s) => (
-              <Toggle key={s.key} id={`pf-${s.key}`} label={translate(s.label)} helper={s.helper} icon={s.icon} checked={Boolean(form[s.key])} onChange={(v) => update(s.key, v)} />
+              <Toggle key={s.key} id={`pf-${s.key}`} label={translate(s.label)} helper={translate(s.helper)} icon={s.icon} checked={Boolean(form[s.key])} onChange={(v) => update(s.key, v)} />
             ))}
           </div>
         </div>
@@ -167,8 +170,8 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
         ) : (
           <ul className="flex flex-wrap gap-1.5">
             {summary.map((s) => (
-              <li key={translate(s.text)} className="inline-flex items-center gap-1 rounded-full bg-white border border-outline-variant/40 px-2.5 py-1 text-xs font-medium">
-                <Icon name={s.icon} className="text-[14px] text-primary" /> {translate(s.text)}
+              <li key={s.text} className="inline-flex items-center gap-1 rounded-full bg-white border border-outline-variant/40 px-2.5 py-1 text-xs font-medium">
+                <Icon name={s.icon} className="text-[14px] text-primary" /> {s.text}
               </li>
             ))}
           </ul>
@@ -177,7 +180,7 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
           <p className="text-label-sm text-on-surface-variant mt-2">{translate("Deals is on, but it only shows once you set a “was” price above the current price.")}</p>
         )}
         {form.status && form.status !== 'LIVE' && (
-          <p className="text-label-sm text-on-surface-variant mt-2">{translate("Status is")} {form.status.toLowerCase()} {translate("— nothing shows until it is Live.")}</p>
+          <p className="text-label-sm text-on-surface-variant mt-2">{translate('Status is {status} — nothing shows until it is Live.', { status: statusLabel(form.status) })}</p>
         )}
       </div>
     </section>

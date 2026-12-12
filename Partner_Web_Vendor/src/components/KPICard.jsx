@@ -20,7 +20,7 @@ export default function KPICard({ label, value, delta, hint, icon, tone = 'prima
           <Icon name={icon} className="text-[20px]" />
         </div>
       </div>
-      <div className="mt-2 text-[28px] leading-9 font-extrabold tracking-tight text-on-surface tabular-nums">{value}</div>
+      <div className="mt-2 text-[22px] sm:text-[28px] leading-8 sm:leading-9 font-extrabold tracking-tight text-on-surface tabular-nums break-words">{value}</div>
       {(delta || hint) && (
         <div className="mt-1.5 flex items-center gap-2 text-label-md">
           {delta && (

@@ -55,13 +55,13 @@ function sumVariantStock(variants = []) {
 
 function validate(form) {
   const errors = {};
-  if (!form.name.trim()) errors.name = 'Product name is required.';
-  if (!form.category || !form.category.trim()) errors.category = 'Pick a category.';
-  if (form.priceCents < 0) errors.priceCents = 'Price must be zero or more.';
+  if (!String(form.name || '').trim()) errors.name = translate('Product name is required.');
+  if (!form.category || !String(form.category).trim()) errors.category = translate('Pick a category.');
+  if (form.priceCents < 0) errors.priceCents = translate('Price must be zero or more.');
   if (form.compareAtPriceCents != null && form.compareAtPriceCents < 0) {
-    errors.compareAtPriceCents = 'Compare-at price must be zero or more.';
+    errors.compareAtPriceCents = translate('Compare-at price must be zero or more.');
   } else if (form.compareAtPriceCents != null && form.compareAtPriceCents <= form.priceCents) {
-    errors.compareAtPriceCents = 'Compare-at price must be higher than the price to be a real deal.';
+    errors.compareAtPriceCents = translate('Compare-at price must be higher than the price to be a real deal.');
   }
   const variants = Array.isArray(form.variants) ? form.variants : [];
   if (variants.length > 0) {
@@ -74,13 +74,13 @@ function validate(form) {
       if (!Number.isInteger(stock) || stock < 0) rowErrors[index] = true;
     });
     if (rowErrors.some(Boolean)) {
-      errors.variants = 'Each variant needs a color, size, and non-negative stock.';
+      errors.variants = translate('Each variant needs a color, size, and non-negative stock.');
       errors.rows = rowErrors;
     }
   }
   const stockVal = Number(form.stock);
   if (!Number.isInteger(stockVal) || stockVal < 0) {
-    errors.stock = 'Stock must be a whole number.';
+    errors.stock = translate('Stock must be a whole number.');
   }
   return errors;
 }
@@ -101,6 +101,9 @@ export default function ProductNew() {
   const initialFormRef = useRef(null);
 
   const { pendingDraft, restoreDraft, dismissDraft, clearDraft } = useFormDraft(DRAFT_KEY, form);
+  if (!isEdit && initialFormRef.current === null) {
+    initialFormRef.current = JSON.stringify(EMPTY_FORM);
+  }
   const dirty = useMemo(() => {
     if (!initialFormRef.current) return false;
     return JSON.stringify(form) !== JSON.stringify(initialFormRef.current);
@@ -120,7 +123,7 @@ export default function ProductNew() {
         imageUrls: Array.isArray(p.imageUrls) ? p.imageUrls : [],
         status: p.status || 'LIVE',
         variants: Array.isArray(p.variants)
-          ? p.variants.map((v) => ({ id: v.id, color: v.color, size: v.size, stock: v.stock }))
+          ? p.variants.map((v) => ({ id: v?.id, color: v?.color || '', size: v?.size || '', stock: v?.stock ?? 0, imageUrls: Array.isArray(v?.imageUrls) ? v.imageUrls : [] }))
           : [],
         // Placement flags — fall through to schema defaults if the
         // product was created before the migration that added the
@@ -137,7 +140,7 @@ export default function ProductNew() {
         // /api/products/:id response; flatten to the string[] the
         // form / submit payload expects.
         extraCategories: Array.isArray(p.extraCategories)
-          ? p.extraCategories.map((e) => (typeof e === 'string' ? { name: e, subcategory: null } : { name: e.name, subcategory: e.subcategory || null }))
+          ? p.extraCategories.map((e) => (typeof e === 'string' ? { name: e, subcategory: null } : { name: e?.name || '', subcategory: e?.subcategory || null }))
           : [],
       };
       setForm(next);
@@ -176,9 +179,9 @@ export default function ProductNew() {
       if (first === 'variants') {
         document.querySelector('[aria-labelledby="pf-variants-accordion"]')
           ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        const rowIdx = fieldErrors.variants.rows.findIndex(Boolean);
+        const rowIdx = Array.isArray(fieldErrors.rows) ? fieldErrors.rows.findIndex(Boolean) : -1;
         const input = rowIdx >= 0
-          ? document.querySelector(`input[aria-label="Variant ${rowIdx + 1} color"]`)
+          ? document.querySelector(`input[aria-label="${translate('Variant {number} color', { number: rowIdx + 1 })}"]`)
           : null;
         input?.focus?.();
       } else {
@@ -201,7 +204,7 @@ export default function ProductNew() {
       toast.success(translate("Submitted for review"));
       setSubmitted(true);
     } catch (e) {
-      setErr(e.data?.error || e.message || 'Could not submit product.');
+      setErr(e.data?.message ? translate(e.data.message) : translate('Could not submit product.'));
     } finally {
       setBusy(false);
     }
@@ -235,6 +238,9 @@ export default function ProductNew() {
   if (isEdit && productApi.error && !productApi.data) {
     return <RetryError message="Couldn't load product." onRetry={productApi.refetch} />;
   }
+  if (isEdit && !productApi.data) {
+    return <div className="p-8 text-center text-on-surface-variant">{translate("Loading product…")}</div>;
+  }
 
   if (submitted) {
     return (
@@ -244,7 +250,7 @@ export default function ProductNew() {
             <Icon name="pending_actions" className="text-secondary text-[40px]" />
           </div>
           <h1 className="mt-5 text-headline-lg font-bold">{translate("Submitted for review")}</h1>
-          <p className="mt-2 text-on-surface-variant"> {translate("Your")} {isEdit ? 'update' : translate("new product")} {translate("is queued. The admin team reviews changes within 1–2 business days. We'll send you a notification once it's approved.")} </p>
+          <p className="mt-2 text-on-surface-variant"> {isEdit ? translate("Your update is queued.") : translate("Your new product is queued.")} {translate("The admin team reviews changes within 1–2 business days. We'll send you a notification once it's approved.")} </p>
           <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Link to="/changes" className="btn-primary py-3">{translate("View submission status")}</Link>
             <Link to="/products" className="btn-secondary py-3">{translate("Back to my products")}</Link>
@@ -302,7 +308,7 @@ export default function ProductNew() {
             <div className="mt-2 flex items-center gap-2">
               <button
                 type="button"
-                className="btn-primary py-1 px-3 text-sm"
+                className="btn-primary py-1 px-3 text-sm min-h-[40px]"
                 onClick={() => {
                   const draft = restoreDraft();
                   if (draft) setForm(draft);
@@ -310,7 +316,7 @@ export default function ProductNew() {
               > {translate("Restore draft")} </button>
               <button
                 type="button"
-                className="btn-secondary py-1 px-3 text-sm"
+                className="btn-secondary py-1 px-3 text-sm min-h-[40px]"
                 onClick={dismissDraft}
               > {translate("Discard draft")} </button>
             </div>
@@ -334,7 +340,7 @@ export default function ProductNew() {
           <div className="card p-4 space-y-3">
             <div className="text-label-md text-on-surface-variant pt-2 border-t border-outline-variant/30 space-y-1">
               <div>
-                {isEdit ? <>{translate("Editing product")} <strong>#{id.slice(-6)}</strong>.</> : <>{translate("New product submission.")}</>}
+                {isEdit ? <>{translate("Editing product")} <strong>#{String(id || '').slice(-6)}</strong>.</> : <>{translate("New product submission.")}</>}
               </div>
               <div className="text-label-sm pt-1"> {translate("Your draft auto-saves every 1.5 seconds while you edit.")} </div>
               <div className="text-label-sm"> {translate("All submissions require admin review. You'll be notified once approved or rejected.")} </div>

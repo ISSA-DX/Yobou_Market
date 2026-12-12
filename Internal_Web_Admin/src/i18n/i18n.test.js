@@ -32,3 +32,57 @@ test('default language config is French fallback, fr/en only', () => {
   assert.match(core, /code: 'en'/);
   assert.doesNotMatch(core, /code: '(es|de|zh)'/);
 });
+
+// A missing catalogue entry silently renders English in French mode
+// (the source string is the fallback), so every literal translate()
+// key in the admin source must exist in both catalogues.
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+function sourceFiles(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return name === 'i18n' ? [] : sourceFiles(path);
+    return /\.(jsx|js)$/.test(name) ? [path] : [];
+  });
+}
+
+test('every literal translate() key exists in both catalogues', () => {
+  const srcDir = fileURLToPath(new URL('..', import.meta.url));
+  const missing = [];
+  for (const file of sourceFiles(srcDir)) {
+    const source = readFileSync(file, 'utf8');
+    for (const match of source.matchAll(/translate\(\s*(['"])((?:\\.|(?!\1).)*)\1/g)) {
+      const key = match[2].replace(/\\'/g, "'").replace(/\\"/g, '"');
+      if (!(key in en.strings) || !(key in fr.strings)) missing.push(`${key} (${file})`);
+    }
+  }
+  assert.deepEqual(missing, []);
+});
+
+// Dynamic labels (status tabs, order statuses, payment filters, roles,
+// audit actions) reach translate() through variables, so the literal
+// scan above cannot see them. Pin the critical ones: French must not
+// fall back to the English source for these.
+test('critical dynamic labels are translated in French', () => {
+  const critical = [
+    // status tabs / badges
+    'Pending', 'Approved', 'Rejected', 'Live', 'Scheduled', 'Paused',
+    'Ended', 'Suspended', 'Draft', 'Hidden', 'Archived',
+    // order + delivery statuses
+    'Placed', 'Paid', 'Preparing', 'On the way', 'Delivered', 'Cancelled',
+    'Refunded', 'Courier assigned', 'Out for delivery', 'Delivery failed', 'Requested',
+    // payment filters (card/PayPal paused, COD only)
+    'Cash on delivery', 'Card (paused)', 'PayPal (paused)',
+    // roles
+    'Administrator', 'Vendor', 'Customer', 'Driver',
+    // audit actions (representative)
+    'Product created', 'Vendor approved', 'User role changed',
+    'Refund approved', 'Payout paid', 'Broadcast sent',
+  ];
+  for (const key of critical) {
+    assert.ok(key in fr.strings, `missing FR key: ${key}`);
+    assert.notEqual(fr.strings[key], key, `FR falls back to English: ${key}`);
+  }
+});
