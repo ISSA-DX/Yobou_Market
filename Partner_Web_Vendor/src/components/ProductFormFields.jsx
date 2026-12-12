@@ -27,17 +27,18 @@ export default function ProductFormFields({ form, update, errors = {} }) {
     // Camera shots can exceed the 5 MB upload limit; shrink them first.
     if (fromCamera) images = await Promise.all(images.map((f) => shrinkPhoto(f, 2048)));
     if (!images.length) {
-      setUploadErr('Only image files (PNG, JPG, WEBP) are supported.');
+      setUploadErr(translate('Only image files (PNG, JPG, WEBP) are supported.'));
       return;
     }
     setUploading(true);
     setUploadErr('');
     try {
-      const urls = await Promise.all(images.map(uploadFile));
-      update('imageUrls', [...(form.imageUrls || []), ...urls]);
+      const settled = await Promise.allSettled(images.map(uploadFile));
+      const urls = settled.filter((r) => r.status === 'fulfilled' && r.value).map((r) => r.value);
+      if (urls.length) update('imageUrls', [...(form.imageUrls || []), ...urls]);
+      if (urls.length < images.length) setUploadErr(translate('Could not upload image(s).'));
     } catch (e) {
-      const msg = e?.data?.message || e?.message || 'Could not upload image(s).';
-      setUploadErr(msg);
+      setUploadErr(e?.data?.message ? translate(e.data.message) : translate('Could not upload image(s).'));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -101,7 +102,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
             required
           />
           {errors.name ? (
-            <div id="pf-name-err" role="alert" className="text-error text-sm mt-1">{errors.name}</div>
+            <div id="pf-name-err" role="alert" className="text-error text-sm mt-1">{translate(errors.name)}</div>
           ) : (
             <div id="pf-name-help" className="text-label-sm text-on-surface-variant mt-1"> {translate("Use the brand name shoppers search for.")} </div>
           )}
@@ -122,7 +123,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
               error={errors.category}
             />
             {errors.category && (
-              <div role="alert" className="text-error text-sm mt-1">{errors.category}</div>
+              <div role="alert" className="text-error text-sm mt-1">{translate(errors.category)}</div>
             )}
           </div>
           <div>
@@ -155,6 +156,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
               aria-describedby="pf-stock-help"
               required
             />
+            {errors.stock && <div role="alert" className="text-error text-sm mt-1">{translate(errors.stock)}</div>}
             <div id="pf-stock-help" className="text-label-sm text-on-surface-variant mt-1">
               {Array.isArray(form.variants) && form.variants.length > 0
                 ? translate("Auto-calculated as the sum of variant stocks. Edit per-row stock below.")
@@ -195,7 +197,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
             />
           </div>
           {errors.priceCents ? (
-            <div id="pf-price-err" role="alert" className="text-error text-sm mt-1">{errors.priceCents}</div>
+            <div id="pf-price-err" role="alert" className="text-error text-sm mt-1">{translate(errors.priceCents)}</div>
           ) : (
             <div id="pf-price-help" className="text-label-sm text-on-surface-variant mt-1"> {translate("Stored in cents to avoid floating-point rounding on totals.")} </div>
           )}
@@ -236,7 +238,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
             />
           </div>
           {errors.compareAtPriceCents ? (
-            <div id="pf-compare-at-err" role="alert" className="text-error text-sm mt-1">{errors.compareAtPriceCents}</div>
+            <div id="pf-compare-at-err" role="alert" className="text-error text-sm mt-1">{translate(errors.compareAtPriceCents)}</div>
           ) : (
             <div id="pf-compare-at-help" className="text-label-sm text-on-surface-variant mt-1"> {translate("Optional. When set, the storefront shows a strikethrough and a discount badge. Must be higher than the price to be a real deal — leave empty if the product isn't on sale.")} </div>
           )}
@@ -263,7 +265,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
 
       {/* ───── Placements (where shoppers see it) ───── */}
       <section className="pt-3 border-t border-outline-variant/30">
-        <PlacementSection form={form} update={update} errors={errors.placement || {}} reviewNote="Yobou reviews placement changes with the rest of your edit before they go live." />
+        <PlacementSection form={form} update={update} errors={errors.placement || {}} reviewNote={translate("Yobou reviews placement changes with the rest of your edit before they go live.")} />
       </section>
 
       {/* ───── Media ───── */}
@@ -343,7 +345,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                   i === 0 ? 'border-primary' : 'border-transparent'
                 }`}
               >
-                <img src={url} alt={i === 0 ? translate("Cover image") : `Image ${i + 1}`} className="w-full h-full object-cover" onError={onImgError} />
+                <img src={url} alt={i === 0 ? translate("Cover image") : translate('Image {number}', { number: i + 1 })} className="w-full h-full object-cover" onError={onImgError} />
                 {i === 0 && (
                   <span className="absolute top-1 left-1 chip bg-primary text-white text-[11px]">
                     <Icon name="star" className="text-[12px]" /> {translate("Cover")} </span>
@@ -353,8 +355,8 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                     type="button"
                     onClick={() => setAsCover(i)}
                     disabled={i === 0}
-                    className="w-7 h-7 rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
-                    aria-label={`Set image ${i + 1} as cover`}
+                    className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
+                    aria-label={translate('Set image {number} as cover', { number: i + 1 })}
                     title={translate("Set as cover")}
                   >
                     <Icon name="star" className="text-[16px]" />
@@ -362,8 +364,8 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                   <button
                     type="button"
                     onClick={() => removeImage(i)}
-                    className="w-7 h-7 rounded-full bg-white/90 shadow-card text-error"
-                    aria-label={`Remove image ${i + 1}`}
+                    className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/90 shadow-card text-error"
+                    aria-label={translate('Remove image {number}', { number: i + 1 })}
                     title={translate("Remove")}
                   >
                     <Icon name="close" className="text-[16px]" />
@@ -374,8 +376,8 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                     type="button"
                     onClick={() => moveImage(i, -1)}
                     disabled={i === 0}
-                    className="w-7 h-7 rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
-                    aria-label={`Move image ${i + 1} up`}
+                    className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
+                    aria-label={translate('Move image {number} up', { number: i + 1 })}
                     title={translate("Move up")}
                   >
                     <Icon name="arrow_upward" className="text-[16px]" />
@@ -384,8 +386,8 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                     type="button"
                     onClick={() => moveImage(i, 1)}
                     disabled={i === imgs.length - 1}
-                    className="w-7 h-7 rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
-                    aria-label={`Move image ${i + 1} down`}
+                    className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
+                    aria-label={translate('Move image {number} down', { number: i + 1 })}
                     title={translate("Move down")}
                   >
                     <Icon name="arrow_downward" className="text-[16px]" />

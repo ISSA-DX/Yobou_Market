@@ -9,12 +9,14 @@ import { productImage } from '../lib/productImage';
 import { colorToHex } from '../lib/colorSwatch';
 import { useStore } from '../store';
 import { t as translate } from '../i18n/core';
+import { categoryLabel } from '../lib/categoryName';
+import { statusLabel } from './StatusBadge';
 
 const FALLBACK = `${import.meta.env.BASE_URL || '/'}seed-images/placeholder.svg`;
 
 export default function ProductPreviewCard({ form }) {
   const user = useStore((s) => s.user);
-  const vendorName = user?.vendor?.businessName || user?.name || 'Your store';
+  const vendorName = user?.vendor?.businessName || user?.name || translate('Your store');
 
   const fake = {
     imageUrls: form.imageUrls || [],
@@ -44,7 +46,7 @@ export default function ProductPreviewCard({ form }) {
           {form.name?.trim() || <span className="text-on-surface-variant italic">{translate("Product name")}</span>}
         </div>
         <div className="text-label-md text-on-surface-variant line-clamp-1">
-          {form.category?.trim() || <span className="italic">{translate("Category")}</span>}{form.subcategory ? ` › ${form.subcategory}` : ''}
+          {form.category?.trim() ? categoryLabel(form.category.trim()) : <span className="italic">{translate("Category")}</span>}{form.subcategory ? ` › ${categoryLabel(form.subcategory)}` : ''}
         </div>
         <div className="flex items-center justify-between pt-1 gap-2">
           <div className="font-bold text-base flex items-baseline gap-2">
@@ -64,15 +66,15 @@ export default function ProductPreviewCard({ form }) {
           )}
         </div>
         {compareAt && (
-          <div className="text-label-sm text-primary font-medium">{translate("Save")} {discount}%</div>
+          <div className="text-label-sm text-primary font-medium">{translate('Save {percent}%', { percent: discount })}</div>
         )}
         {variantCount > 0 && (
-          <div className="text-label-sm text-on-surface-variant">{variantCount} {translate("variant option")}{variantCount === 1 ? '' : 's'}</div>
+          <div className="text-label-sm text-on-surface-variant">{translate('{count} variant option(s)', { count: variantCount })}</div>
         )}
         <div className="text-label-sm text-on-surface-variant pt-1 flex items-center justify-between gap-2">
           <span className="truncate">{vendorName}</span>
           <span className={`chip ${status === 'LIVE' ? 'bg-tertiary-container/20 text-tertiary' : status === 'DRAFT' ? 'bg-secondary/20 text-secondary' : 'bg-error/10 text-error'}`}>
-            {status}
+            {statusLabel(status)}
           </span>
         </div>
       </div>

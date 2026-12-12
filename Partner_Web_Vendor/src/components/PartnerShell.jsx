@@ -22,8 +22,8 @@ function NotificationBell() {
     <div className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="relative p-2 rounded-md hover:bg-surface-low"
-        aria-label={`Notifications (${unreadCount} unread)`}
+        className="relative p-2 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low"
+        aria-label={translate('Notifications ({count} unread)', { count: unreadCount })}
       >
         <Icon name="notifications" className="text-[22px]" />
         {unreadCount > 0 && (
@@ -41,7 +41,7 @@ function NotificationBell() {
               {unreadCount > 0 && (
                 <button
                   onClick={(e) => { e.stopPropagation(); markAllRead(); }}
-                  className="text-xs text-primary hover:underline"
+                  className="text-xs text-primary hover:underline min-h-[36px] px-2"
                 > {translate("Mark all read")} </button>
               )}
             </div>
@@ -60,8 +60,8 @@ function NotificationBell() {
                     <div className="flex items-start gap-2">
                       {!n.readAt && <span className="mt-1.5 w-2 h-2 rounded-full bg-primary flex-shrink-0" />}
                       <div className="flex-1 min-w-0">
-                        <div className="font-medium text-sm truncate">{translate(n.title)}</div>
-                        <div className="text-xs text-on-surface-variant line-clamp-2">{translate(n.body)}</div>
+                        <div className="font-medium text-sm truncate">{translate(n.title || "")}</div>
+                        <div className="text-xs text-on-surface-variant line-clamp-2">{translate(n.body || "")}</div>
                         <div className="text-[11px] text-on-surface-variant/70 mt-1">
                           {new Date(n.createdAt).toLocaleString(getLocale())}
                         </div>
@@ -94,7 +94,7 @@ function NavItem({ to, label, icon, end }) {
       {({ isActive }) => (
         <>
           <Icon name={icon} fill={isActive} className="text-[20px]" />
-          <span className="flex-1">{label}</span>
+          <span className="flex-1">{translate(label)}</span>
         </>
       )}
     </NavLink>
@@ -173,7 +173,7 @@ export default function PartnerShell() {
           <div className="flex items-center justify-between px-4 md:px-8 h-16">
             <div className="md:hidden flex items-center gap-2">
               <img src={partnerMark} alt="" className="w-8 h-8 rounded-md shadow-pop" />
-              <div className="font-bold">{translate("Yobou")} <span className="text-on-surface-variant text-xs font-normal">/ Partner</span></div>
+              <div className="font-bold">{translate("Yobou")} <span className="text-on-surface-variant text-xs font-normal">/ {translate("Partner")}</span></div>
             </div>
             <div className="hidden md:flex items-center gap-2 text-on-surface-variant text-sm">
               <Icon name="storefront" className="text-[20px]" />
@@ -181,7 +181,7 @@ export default function PartnerShell() {
             </div>
             <div className="flex items-center gap-2">
               <NotificationBell />
-              <button onClick={toggleDark} className="md:hidden p-2 rounded-md hover:bg-surface-low">
+              <button onClick={toggleDark} className="md:hidden p-2 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low" aria-label={translate("Toggle dark mode")}>
                 <Icon name={dark ? 'light_mode' : 'dark_mode'} className="text-[20px]" />
               </button>
               <div className="hidden md:flex items-center gap-3 pl-2">

@@ -10,6 +10,7 @@
 // phone screen is locked for long.
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api';
+import { t as translate } from '../i18n/core';
 
 const SEND_EVERY_MS = 5000;
 const MOVE_M = 25;
@@ -32,7 +33,7 @@ export function useCourierGps(onDuty) {
   useEffect(() => {
     if (!onDuty) return undefined;
     if (!('geolocation' in navigator)) {
-      setGpsError('This device has no GPS / location support.');
+      setGpsError(translate('This device has no GPS / location support.'));
       return undefined;
     }
     setGpsError('');
@@ -57,8 +58,8 @@ export function useCourierGps(onDuty) {
       },
       (err) => {
         setGpsError(err.code === 1
-          ? 'Location permission denied — allow location for this app so customers and the Yobou team can follow your deliveries.'
-          : 'Waiting for a GPS signal…');
+          ? translate('Location permission denied — allow location for this app so customers and the Yobou team can follow your deliveries.')
+          : translate('Waiting for a GPS signal…'));
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
     );

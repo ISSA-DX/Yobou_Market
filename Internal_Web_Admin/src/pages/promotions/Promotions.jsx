@@ -20,33 +20,40 @@ function status(c) {
 }
 
 const describe = (c) => (c.kind === 'PERCENT'
-  ? `${c.value}% off${c.maxDiscountCents ? ` (max ${money(c.maxDiscountCents)})` : ''}`
-  : `${money(c.value)} off`);
+  ? (c.maxDiscountCents
+    ? translate('{percent}% off (max {amount})', { percent: c.value, amount: money(c.maxDiscountCents) })
+    : translate('{percent}% off', { percent: c.value }))
+  : translate('{amount} off', { amount: money(c.value) }));
 
 export default function Promotions() {
   const { data, error, loading, refetch } = useApi('/api/coupons');
   const [editing, setEditing] = useState(null); // coupon or {} for new
+  const [togglingId, setTogglingId] = useState(null);
 
   async function toggle(c) {
+    if (togglingId) return;
+    setTogglingId(c.id);
     try {
       await api(`/api/coupons/${c.id}`, { method: 'PATCH', body: { isActive: !c.isActive } });
       refetch();
     } catch {
       window.alert(translate('Could not update the code.'));
+    } finally {
+      setTogglingId(null);
     }
   }
 
   if (error && !data) return <RetryError message="Couldn't load promo codes." onRetry={refetch} />;
   const coupons = data?.coupons || [];
-  const given = coupons.reduce((s, c) => s + c.discountGivenCents, 0);
-  const uses = coupons.reduce((s, c) => s + c.usedCount, 0);
+  const given = coupons.reduce((s, c) => s + (c.discountGivenCents || 0), 0);
+  const uses = coupons.reduce((s, c) => s + (c.usedCount || 0), 0);
 
   return (
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-headline-lg font-bold">{translate("Promotions")}</h1>
-          <p className="text-on-surface-variant text-sm"> {translate("Promo codes for checkout. Discounts are paid by Yobou — store earnings are not reduced.")} {coupons.length > 0 && ` ${uses} redemptions · ${money(given)} given so far.`}
+          <p className="text-on-surface-variant text-sm"> {translate("Promo codes for checkout. Discounts are paid by Yobou — store earnings are not reduced.")} {coupons.length > 0 && ` ${translate('{count} redemptions · {amount} given so far.', { count: uses, amount: money(given) })}`}
           </p>
         </div>
         <button onClick={() => setEditing({})} className="btn-primary"><Icon name="add" /> {translate("New code")}</button>
@@ -81,7 +88,7 @@ export default function Promotions() {
                   <td className="px-4 py-3">{describe(c)}</td>
                   <td className="px-4 py-3 text-on-surface-variant text-label-md space-y-0.5">
                     {c.minSubtotalCents > 0 && <div>{translate("Min. basket")} {money(c.minSubtotalCents)}</div>}
-                    <div>{c.perUserLimit === 1 ? translate("Once per customer") : `${c.perUserLimit}× per customer`}</div>
+                    <div>{c.perUserLimit === 1 ? translate("Once per customer") : translate('{count}× per customer', { count: c.perUserLimit })}</div>
                     {(c.startsAt || c.endsAt) && (
                       <div>
                         {c.startsAt ? new Date(c.startsAt).toLocaleDateString(getLocale()) : '…'} → {c.endsAt ? new Date(c.endsAt).toLocaleDateString(getLocale()) : '…'}
@@ -90,12 +97,12 @@ export default function Promotions() {
                   </td>
                   <td className="px-4 py-3">{c.usedCount}{c.maxUses != null ? ` / ${c.maxUses}` : ''}</td>
                   <td className="px-4 py-3 text-right">{money(c.discountGivenCents)}</td>
-                  <td className="px-4 py-3"><span className={`chip border-0 ${st.cls}`}>{translate(st.label)}</span></td>
+                  <td className="px-4 py-3"><span className={`chip border-0 ${st.cls}`}>{st.label}</span></td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
-                    <button onClick={() => setEditing(c)} className="p-2 rounded-md hover:bg-surface-low text-on-surface-variant" title={translate("Edit")}>
+                    <button onClick={() => setEditing(c)} className="p-2 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low text-on-surface-variant" title={translate("Edit")} aria-label={translate("Edit")}>
                       <Icon name="edit" className="text-[20px]" />
                     </button>
-                    <button onClick={() => toggle(c)} className={`text-sm font-semibold ml-1 ${c.isActive ? 'text-error' : 'text-primary'}`}>
+                    <button onClick={() => toggle(c)} disabled={togglingId === c.id} className={`text-sm font-semibold ml-1 min-h-[44px] px-2 disabled:opacity-50 ${c.isActive ? 'text-error' : 'text-primary'}`}>
                       {c.isActive ? translate("Turn off") : translate("Turn on")}
                     </button>
                   </td>
@@ -134,8 +141,12 @@ function CouponModal({ coupon, onClose, onSaved }) {
 
   async function save(e) {
     e.preventDefault();
+    if (f.startsAt && f.endsAt && f.endsAt < f.startsAt) {
+      setErr(translate('The end date cannot be before the start date.'));
+      return;
+    }
     setBusy(true); setErr('');
-    const cents = (v) => (v === '' ? null : Math.round(Number(v) * 100));
+    const cents = (v) => (v === '' ? null : Math.round(Number(String(v).replace(',', '.')) * 100));
     const body = {
       code: f.code.trim(),
       description: f.description.trim() || null,
@@ -155,9 +166,9 @@ function CouponModal({ coupon, onClose, onSaved }) {
       onSaved();
     } catch (e2) {
       const code = e2?.data?.error;
-      setErr(code === 'CODE_TAKEN' ? 'That code already exists.'
+      setErr(translate(code === 'CODE_TAKEN' ? 'That code already exists.'
         : code === 'CODE_IN_USE' ? 'This code was already used, so its name can no longer change.'
-          : e2?.data?.message || 'Please check the fields (codes use letters, numbers, - and _).');
+          : 'Please check the fields (codes use letters, numbers, - and _).'));
     } finally {
       setBusy(false);
     }
@@ -168,7 +179,7 @@ function CouponModal({ coupon, onClose, onSaved }) {
       open
       size="lg"
       onClose={onClose}
-      title={isNew ? translate("New promo code") : `Edit ${coupon.code}`}
+      title={isNew ? translate("New promo code") : translate('Edit {code}', { code: coupon.code })}
       footer={(
         <>
           <button type="button" onClick={onClose} className="btn-secondary">{translate("Cancel")}</button>
@@ -222,7 +233,7 @@ function CouponModal({ coupon, onClose, onSaved }) {
           <span className="text-label-md text-on-surface-variant">{translate("Ends (optional)")}</span>
           <input className="input mt-1" type="date" value={f.endsAt} onChange={set('endsAt')} />
         </label>
-        {err && <div className="sm:col-span-2 text-error">{err}</div>}
+        {err && <div role="alert" className="sm:col-span-2 text-error">{err}</div>}
       </form>
     </Modal>
   );

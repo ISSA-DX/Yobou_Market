@@ -29,7 +29,7 @@ export default function Changes() {
   );
   const { data, error, loading, refetch } = useApi(apiPath);
 
-  const changes = data?.changes || [];
+  const changes = Array.isArray(data?.changes) ? data.changes : [];
 
   if (error && !data) {
     return <RetryError message="Couldn't load your change requests." onRetry={refetch} />;
@@ -52,11 +52,11 @@ export default function Changes() {
           <button
             key={s.v}
             onClick={() => setStatusFilter(s.v)}
-            className={`px-3 py-1.5 rounded-full text-label-md ${
+            className={`px-3 py-1.5 min-h-[40px] rounded-full text-label-md ${
               statusFilter === s.v ? 'bg-primary text-white' : 'bg-surface-low text-on-surface-variant hover:bg-surface-high'
             }`}
           >
-            {translate(s.label)}
+            {s.label}
           </button>
         ))}
       </div>
@@ -69,7 +69,7 @@ export default function Changes() {
       )}
 
       {!loading && changes.length === 0 && (
-        <div className="card p-8 text-center text-on-surface-variant"> {translate("No change requests yet. Edit or add a product to submit one.")} <div className="mt-4">
+        <div className="card p-8 text-center text-on-surface-variant"> {statusFilter ? translate("No change requests match this filter.") : translate("No change requests yet. Edit or add a product to submit one.")} <div className="mt-4">
             <Link to="/products/new" className="btn-primary">{translate("Add product")}</Link>
           </div>
         </div>
@@ -97,7 +97,7 @@ export default function Changes() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <Icon name={ACTION_ICON[c.action] || 'edit'} className="text-[18px] text-on-surface-variant" />
-                  <span className="font-semibold">{c.action}</span>
+                  <span className="font-semibold">{translate({ CREATE: 'Create', UPDATE: 'Update', DELETE: 'Delete' }[c.action] || c.action || '')}</span>
                   {p.name && <span className="text-on-surface-variant">· {p.name}</span>}
                   <StatusBadge status={c.status} />
                 </div>

@@ -15,7 +15,7 @@ export default function KPICard({ label, value, delta, hint, icon, tone = 'prima
   return (
     <div className="bento card-hover relative overflow-hidden">
       <div className="flex items-start justify-between gap-3">
-        <div className="text-label-md font-semibold text-on-surface-variant leading-snug">{label}</div>
+        <div className="text-label-md font-semibold text-on-surface-variant leading-snug min-w-0 break-words">{label}</div>
         <div className={`w-10 h-10 rounded-md flex items-center justify-center shrink-0 ${TONES[tone] || TONES.primary}`}>
           <Icon name={icon} className="text-[20px]" />
         </div>

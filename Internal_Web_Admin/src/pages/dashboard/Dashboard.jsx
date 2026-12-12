@@ -1,10 +1,10 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import KPICard from '../../components/KPICard';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { t as translate, getLocale } from '../../i18n/core';
+import { statusLabel } from '../../components/StatusBadge';
 
 export default function Dashboard() {
   const kpiApi = useApi('/api/admin/kpis');
@@ -67,11 +67,11 @@ export default function Dashboard() {
             ) : series.map((d) => {
               const h = (d.cents / max) * 100;
               return (
-                <div key={d.date} className="flex-1 flex flex-col items-center gap-1">
+                <div key={d.date} className="flex-1 h-full flex flex-col items-center justify-end gap-1">
                   <div
                     className="w-full bg-gradient-to-t from-primary to-primary-container rounded-t-md transition-all"
                     style={{ height: `${Math.max(4, h)}%` }}
-                    title={`$${(d.cents/100).toFixed(2)} on ${d.date}`}
+                    title={translate('{amount} on {date}', { amount: `$${((d.cents || 0)/100).toFixed(2)}`, date: d.date })}
                   />
                 </div>
               );
@@ -94,9 +94,9 @@ export default function Dashboard() {
               { icon: 'pending_actions', label: translate("Changes"), to: '/changes' },
               { icon: 'assignment_return', label: translate("Refunds"), to: '/refunds' },
             ].map((a) => (
-              <Link key={translate(a.label)} to={a.to} className="card p-4 flex flex-col items-center gap-2 hover:shadow-float">
+              <Link key={a.to} to={a.to} className="card p-4 flex flex-col items-center gap-2 hover:shadow-float min-h-[44px]">
                 <Icon name={a.icon} className="text-primary text-[24px]" />
-                <span className="text-label-md font-semibold">{translate(a.label)}</span>
+                <span className="text-label-md font-semibold">{a.label}</span>
               </Link>
             ))}
           </div>
@@ -111,13 +111,13 @@ export default function Dashboard() {
           <ul className="divide-y divide-outline-variant/20">
             {recentOrders.map((o) => (
               <li key={o.id}>
-                <Link to={`/orders/${o.id}/track`} className="flex items-center gap-3 py-3 hover:bg-surface-low">
+                <Link to={`/orders/${o.id}/track`} className="flex items-center gap-3 py-3 min-h-[44px] hover:bg-surface-low">
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-sm">#{o.id.slice(-8).toUpperCase()}</div>
+                    <div className="font-semibold text-sm">#{String(o.id || '').slice(-8).toUpperCase()}</div>
                     <div className="text-label-md text-on-surface-variant">{(o.items || []).length} {translate("items ·")} {new Date(o.createdAt).toLocaleString(getLocale())}</div>
                   </div>
-                  <div className="chip">{o.status}</div>
-                  <div className="font-bold w-20 text-right">${(o.totalCents/100).toFixed(2)}</div>
+                  <div className="chip">{statusLabel(o.status)}</div>
+                  <div className="font-bold w-20 text-right">${((o.totalCents || 0)/100).toFixed(2)}</div>
                 </Link>
               </li>
             ))}

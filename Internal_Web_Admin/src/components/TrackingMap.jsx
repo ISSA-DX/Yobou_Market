@@ -1,4 +1,4 @@
-import { t as translate } from '../i18n/core';
+import { t as translate, getLocale } from '../i18n/core';
 // TrackingMap — small Leaflet + OpenStreetMap wrapper for courier tracking.
 // Kept in sync across Internal_Web_Admin, Partner_Web_Vendor and
 // APP_shopper_and_buyer (copy changes to all three).
@@ -17,11 +17,14 @@ const COLORS = { courier: '#1d4ed8', dropoff: '#16a34a', stale: '#9ca3af' };
 function icon(kind, label) {
   const color = COLORS[kind] || COLORS.courier;
   const glyph = kind === 'dropoff' ? 'flag' : 'two_wheeler';
+  // The label carries a courier name; never interpolate it into HTML
+  // unescaped (a quote in the name would break out of the attribute).
+  const safeLabel = String(label || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   return L.divIcon({
     className: '',
     iconSize: [34, 34],
     iconAnchor: [17, 17],
-    html: `<div title="${label || ''}" style="width:34px;height:34px;border-radius:50%;background:${color};
+    html: `<div title="${safeLabel}" style="width:34px;height:34px;border-radius:50%;background:${color};
       border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;
       color:#fff;"><span class="material-symbols-outlined" style="font-size:18px">${glyph}</span></div>`,
   });
@@ -71,8 +74,10 @@ export default function TrackingMap({ markers = [], route = [], height = 260, fo
 // "2 min ago" style label for a fix timestamp.
 export function ago(at) {
   if (!at) return '';
-  const s = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 1000));
+  const time = new Date(at).getTime();
+  if (Number.isNaN(time)) return '';
+  const s = Math.max(0, Math.round((Date.now() - time) / 1000));
   if (s < 60) return translate('{count}s ago', { count: s });
   if (s < 3600) return translate('{count} min ago', { count: Math.round(s / 60) });
-  return new Date(at).toLocaleTimeString();
+  return new Date(at).toLocaleTimeString(getLocale());
 }

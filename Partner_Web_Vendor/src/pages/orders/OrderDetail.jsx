@@ -1,4 +1,4 @@
-import StatusBadge from '../../components/StatusBadge';
+import StatusBadge, { statusLabel } from '../../components/StatusBadge';
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { api } from '../../api';
@@ -51,7 +51,7 @@ export default function OrderDetail() {
   if (loading && !data) {
     return <div className="p-8 text-center text-on-surface-variant">{translate("Loading order…")}</div>;
   }
-  if (!order) return null;
+  if (!order) return <RetryError message="Couldn't load order." onRetry={refetch} />;
 
   // Orders dispatched to a Yobou courier are shipped/delivered by the
   // courier app; the vendor just prepares the items for pickup.
@@ -76,19 +76,24 @@ export default function OrderDetail() {
       setShipModal(false);
       refetch();
     } catch (e) {
-      setErr(e.data?.error || e.message || 'Could not ship order.');
+      setErr(e.data?.message ? translate(e.data.message) : translate('Could not ship order.'));
     } finally {
       setShipBusy(false);
     }
   }
 
+  const [deliverBusy, setDeliverBusy] = useState(false);
   async function submitDeliver() {
+    if (deliverBusy) return;
+    setDeliverBusy(true);
     try {
       await api(`/api/orders/vendor/${id}/deliver`, { method: 'POST' });
       toast.success(translate("Order marked as delivered"));
       refetch();
     } catch (e) {
-      setErr(e.data?.error || e.message || 'Could not mark delivered.');
+      setErr(e.data?.message ? translate(e.data.message) : translate('Could not mark delivered.'));
+    } finally {
+      setDeliverBusy(false);
     }
   }
 
@@ -108,7 +113,7 @@ export default function OrderDetail() {
       setCancelModal(false);
       refetch();
     } catch (e) {
-      setErr(e.data?.error || e.message || 'Could not cancel order.');
+      setErr(e.data?.message ? translate(e.data.message) : translate('Could not cancel order.'));
     } finally {
       setCancelBusy(false);
     }
@@ -120,11 +125,11 @@ export default function OrderDetail() {
         <div className="flex items-center gap-2 text-label-md text-on-surface-variant mb-1">
           <Link to="/orders" className="hover:text-primary">{translate("Orders")}</Link>
           <Icon name="chevron_right" className="text-[16px]" />
-          <span>#{order.id.slice(-8).toUpperCase()}</span>
+          <span>#{String(order.id || '').slice(-8).toUpperCase()}</span>
         </div>
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="text-headline-lg font-bold">{translate("Order #")}{order.id.slice(-8).toUpperCase()}</h1>
+            <h1 className="text-headline-lg font-bold">{translate("Order #")}{String(order.id || '').slice(-8).toUpperCase()}</h1>
             <p className="text-on-surface-variant text-sm"> {translate("Placed")} {new Date(order.createdAt).toLocaleString(getLocale())}
             </p>
           </div>
@@ -147,7 +152,7 @@ export default function OrderDetail() {
           <div className="card p-5">
             <h2 className="font-bold mb-3">{translate("Items")}</h2>
             <ul className="divide-y divide-outline-variant/20">
-              {(order.items || []).map((it) => (
+              {(Array.isArray(order.items) ? order.items : []).map((it) => (
                 <li key={it.id} className="flex items-center gap-3 py-3">
                   <img
                     src={productImage(it.product || {})}
@@ -171,16 +176,16 @@ export default function OrderDetail() {
           <div className="card p-5">
             <h2 className="font-bold mb-3">{translate("Timeline")}</h2>
             <ol className="space-y-3">
-              {(order.timeline || []).map((e, i) => (
+              {(Array.isArray(order.timeline) ? order.timeline : []).map((e, i) => (
                 <li key={i} className="flex gap-3">
                   <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
                     <Icon name="circle" className="text-[10px]" />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-sm">{e.status || e.event}</span>
+                      <span className="font-semibold text-sm">{e.status ? statusLabel(e.status) : translate(String(e.event || '').replace(/_/g, ' '))}</span>
                       {e.actorRole && (
-                        <span className="chip text-[10px]">{e.actorRole}</span>
+                        <span className="chip text-[10px]">{translate({ VENDOR: 'Vendor', DRIVER: 'Courier', ADMIN: 'Admin', CUSTOMER: 'Customer' }[e.actorRole] || e.actorRole)}</span>
                       )}
                     </div>
                     {e.note && <div className="text-sm text-on-surface-variant">{e.note}</div>}
@@ -204,7 +209,7 @@ export default function OrderDetail() {
                 <Icon name="local_shipping" /> {translate("Mark as shipped")} </button>
             )}
             {canDeliver && (
-              <button onClick={submitDeliver} className="btn-primary w-full">
+              <button onClick={submitDeliver} disabled={deliverBusy} className="btn-primary w-full disabled:opacity-60">
                 <Icon name="task_alt" /> {translate("Mark as delivered")} </button>
             )}
             {canCancel && (
@@ -228,10 +233,9 @@ export default function OrderDetail() {
             <h2 className="font-bold">{translate("Shipping")}</h2>
             {order.shippingAddress ? (
               <div className="text-sm whitespace-pre-line">
-                {order.shippingAddress.line1}
-                {order.shippingAddress.line2 ? `\n${order.shippingAddress.line2}` : ''}
-                {`\n${order.shippingAddress.city}, ${order.shippingAddress.postal || ''}`}
-                {`\n${order.shippingAddress.country}`}
+                {[order.shippingAddress.line1, order.shippingAddress.line2,
+                  [order.shippingAddress.city, order.shippingAddress.postal].filter(Boolean).join(', '),
+                  order.shippingAddress.country].filter(Boolean).join('\n') || '—'}
               </div>
             ) : (
               <div className="text-label-md text-on-surface-variant">—</div>

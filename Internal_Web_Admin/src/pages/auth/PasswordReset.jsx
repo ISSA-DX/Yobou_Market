@@ -11,10 +11,14 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
 import { t as translate } from '../../i18n/core';
+import { LanguageSettings } from '../../i18n/react.jsx';
 
 function Shell({ title, subtitle, children }) {
   return (
-    <div className="w-full max-w-md mx-auto py-6">
+    <div className="w-full max-w-md mx-auto py-6 px-4">
+      <div className="flex justify-end mb-3">
+        <LanguageSettings className="[&_button]:min-h-[44px]" />
+      </div>
       <div className="reveal reveal-zoom card p-6">
         <h1 className="text-headline-lg font-bold">{title}</h1>
         {subtitle && <p className="mt-1 text-on-surface-variant text-sm">{subtitle}</p>}
@@ -62,13 +66,13 @@ export function ForgotPassword() {
       <form onSubmit={submit} className="space-y-4">
         <label className="block">
           <span className="text-label-md text-on-surface-variant">{translate("Email")}</span>
-          <input className="input mt-1" type="email" required autoFocus value={email} onChange={(e) => setEmail(e.target.value)} placeholder={translate("you@example.com")} />
+          <input className="input mt-1 min-h-[52px]" type="email" required autoFocus autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={translate("you@example.com")} />
         </label>
-        {err && <div className="text-error text-sm">{err}</div>}
-        <button type="submit" disabled={busy} className="btn-primary w-full py-3 disabled:opacity-60">
+        {err && <div role="alert" className="text-error text-sm">{err}</div>}
+        <button type="submit" disabled={busy} className="btn-primary w-full min-h-[52px] py-3 disabled:opacity-60">
           {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Send reset link")} </button>
         <div className="text-center">
-          <Link to="/login" className="text-sm text-primary font-medium">{translate("Back to sign in")}</Link>
+          <Link to="/login" className="inline-flex items-center min-h-[44px] px-2 text-sm text-primary font-medium">{translate("Back to sign in")}</Link>
         </div>
       </form>
     </Shell>
@@ -85,18 +89,20 @@ export function ResetPassword() {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [err, setErr] = useState('');
+  const [expired, setExpired] = useState(false);
 
   const mismatch = confirm.length > 0 && confirm !== password;
 
   async function submit(e) {
     e.preventDefault();
     if (password !== confirm) return;
-    setBusy(true); setErr('');
+    setBusy(true); setErr(''); setExpired(false);
     try {
       await api('/api/auth/reset-password', { method: 'POST', body: { token, password }, auth: false });
       setDone(true);
     } catch (e2) {
       const code = e2?.data?.error;
+      setExpired(code === 'RESET_TOKEN_INVALID');
       setErr(code === 'RESET_TOKEN_INVALID'
         ? translate('This link has expired or was already used. Request a new one.')
         : code === 'RATE_LIMITED' ? translate('Too many attempts. Please wait a few minutes.')
@@ -133,7 +139,7 @@ export function ResetPassword() {
           <span className="text-label-md text-on-surface-variant">{translate("New password")}</span>
           <div className="relative mt-1">
             <input
-              className="input pr-10"
+              className="input pr-12 min-h-[52px]"
               type={show ? 'text' : 'password'}
               required
               minLength={8}
@@ -142,7 +148,7 @@ export function ResetPassword() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant" aria-label={translate("Show password")}>
+            <button type="button" onClick={() => setShow((s) => !s)} aria-pressed={show} className="absolute right-1 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-on-surface-variant" aria-label={translate(show ? 'Hide password' : 'Show password')}>
               <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
             </button>
           </div>
@@ -150,7 +156,7 @@ export function ResetPassword() {
         <label className="block">
           <span className="text-label-md text-on-surface-variant">{translate("Confirm new password")}</span>
           <input
-            className="input mt-1"
+            className="input mt-1 min-h-[52px]"
             type={show ? 'text' : 'password'}
             required
             autoComplete="new-password"
@@ -160,12 +166,12 @@ export function ResetPassword() {
         </label>
         {mismatch && <div className="text-error text-sm">{translate("The passwords don't match.")}</div>}
         {err && (
-          <div className="text-error text-sm">
+          <div role="alert" className="text-error text-sm">
             {err}{' '}
-            {err.includes('expired') && <Link to="/forgot-password" className="text-primary font-semibold">{translate("New link")}</Link>}
+            {expired && <Link to="/forgot-password" className="text-primary font-semibold">{translate("New link")}</Link>}
           </div>
         )}
-        <button type="submit" disabled={busy || mismatch || password.length < 8} className="btn-primary w-full py-3 disabled:opacity-60">
+        <button type="submit" disabled={busy || mismatch || password.length < 8} className="btn-primary w-full min-h-[52px] py-3 disabled:opacity-60">
           {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Update password")} </button>
       </form>
     </Shell>

@@ -15,6 +15,7 @@ import { useApi } from '../useApi';
 import Icon from './Icon';
 import { SURFACE_GROUPS, describePlacements, pinLabel, pinsFromProduct } from '../lib/placement';
 import { t as translate } from '../i18n/core';
+import { statusLabel } from './StatusBadge';
 
 const MAX_PINS = 10;
 
@@ -112,7 +113,7 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
                   <li key={pin.name}>
                     <span className="inline-flex items-center gap-1 pl-2.5 pr-1 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
                       {pinLabel(pin)}
-                      <button type="button" onClick={() => removePin(pin.name)} aria-label={`Remove ${pinLabel(pin)}`} className="w-5 h-5 rounded-full flex items-center justify-center hover:bg-primary/20">
+                      <button type="button" onClick={() => removePin(pin.name)} aria-label={translate('Remove {name}', { name: pinLabel(pin) })} className="w-8 h-8 min-w-[32px] min-h-[32px] rounded-full flex items-center justify-center hover:bg-primary/20">
                         <Icon name="close" className="text-[14px]" />
                       </button>
                     </span>
@@ -132,7 +133,7 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
                   {pinSubs.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
                 </select>
                 <button type="button" className="btn-secondary col-span-2 justify-self-start" onClick={addPin} disabled={!pinCat}>
-                  <Icon name="push_pin" /> {pinCat ? `Pin to ${pinSub ? `${pinCat} › ${pinSub}` : pinCat}` : translate("Pin")}
+                  <Icon name="push_pin" /> {pinCat ? translate('Pin to {name}', { name: pinSub ? `${pinCat} › ${pinSub}` : pinCat }) : translate("Pin")}
                 </button>
               </div>
             )}
@@ -141,7 +142,7 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
           </div>
 
           {SURFACE_GROUPS.find((g) => g.key === 'category').items.map((s) => (
-            <Toggle key={s.key} id={`pf-${s.key}`} label={translate(s.label)} helper={s.helper} icon={s.icon} checked={Boolean(form[s.key])} onChange={(v) => update(s.key, v)} />
+            <Toggle key={s.key} id={`pf-${s.key}`} label={translate(s.label)} helper={translate(s.helper)} icon={s.icon} checked={Boolean(form[s.key])} onChange={(v) => update(s.key, v)} />
           ))}
         </div>
       </div>
@@ -152,7 +153,7 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
           <GroupTitle icon={g.icon} title={translate(g.title)} />
           <div className="rounded-xl border border-outline-variant/40 bg-white divide-y divide-outline-variant/30 px-3">
             {g.items.map((s) => (
-              <Toggle key={s.key} id={`pf-${s.key}`} label={translate(s.label)} helper={s.helper} icon={s.icon} checked={Boolean(form[s.key])} onChange={(v) => update(s.key, v)} />
+              <Toggle key={s.key} id={`pf-${s.key}`} label={translate(s.label)} helper={translate(s.helper)} icon={s.icon} checked={Boolean(form[s.key])} onChange={(v) => update(s.key, v)} />
             ))}
           </div>
         </div>
@@ -167,8 +168,8 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
         ) : (
           <ul className="flex flex-wrap gap-1.5">
             {summary.map((s) => (
-              <li key={translate(s.text)} className="inline-flex items-center gap-1 rounded-full bg-white border border-outline-variant/40 px-2.5 py-1 text-xs font-medium">
-                <Icon name={s.icon} className="text-[14px] text-primary" /> {translate(s.text)}
+              <li key={s.text} className="inline-flex items-center gap-1 rounded-full bg-white border border-outline-variant/40 px-2.5 py-1 text-xs font-medium">
+                <Icon name={s.icon} className="text-[14px] text-primary" /> {s.text}
               </li>
             ))}
           </ul>
@@ -177,7 +178,7 @@ export default function PlacementSection({ form, update, errors = {}, reviewNote
           <p className="text-label-sm text-on-surface-variant mt-2">{translate("Deals is on, but it only shows once you set a “was” price above the current price.")}</p>
         )}
         {form.status && form.status !== 'LIVE' && (
-          <p className="text-label-sm text-on-surface-variant mt-2">{translate("Status is")} {form.status.toLowerCase()} {translate("— nothing shows until it is Live.")}</p>
+          <p className="text-label-sm text-on-surface-variant mt-2">{translate('Status is {status} — nothing shows until it is Live.', { status: statusLabel(form.status) })}</p>
         )}
       </div>
     </section>

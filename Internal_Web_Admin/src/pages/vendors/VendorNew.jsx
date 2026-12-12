@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
 import { t as translate } from '../../i18n/core';
+import { statusLabel } from '../../components/StatusBadge';
 
 const CATEGORY_OPTIONS = [
   'Electronics', 'Fashion', 'Home', 'Beauty', 'Gaming', 'Fitness', 'Books', 'Toys',
@@ -42,6 +43,10 @@ export default function VendorNew() {
       setErr(translate("Password must be at least 8 characters."));
       return;
     }
+    if (form.licenseUrl && !/^https?:\/\/\S+$/i.test(form.licenseUrl.trim())) {
+      setErr(translate('Enter a valid licence URL (https://…).'));
+      return;
+    }
     setBusy(true); setErr('');
     try {
       const body = { ...form };
@@ -49,9 +54,9 @@ export default function VendorNew() {
       const res = await api('/api/vendors', { method: 'POST', body });
       setCreated(res.vendor);
     } catch (e) {
-      setErr(e.data?.error === 'EMAIL_TAKEN'
+      setErr(translate(e.data?.error === 'EMAIL_TAKEN'
         ? 'A user with that email already exists.'
-        : (e.data?.error || 'Could not create vendor.'));
+        : 'Could not create vendor.'));
     } finally {
       setBusy(false);
     }
@@ -66,7 +71,7 @@ export default function VendorNew() {
             <h2 className="font-bold text-lg">{translate("Vendor onboarded")}</h2>
           </div>
           <p className="text-sm text-on-surface">
-            <strong>{created.businessName}</strong> {translate("has been created with an APPROVED vendor account. Share the credentials below with them securely — they can log in immediately.")} </p>
+            <strong>{created.businessName}</strong> {translate("has been created with an approved vendor account. Share the credentials below with them securely — they can log in immediately.")} </p>
         </div>
 
         <div className="card p-5 space-y-3">
@@ -75,9 +80,9 @@ export default function VendorNew() {
           <Row label={translate("Email")} value={form.email} />
           <Row label={translate("Initial password")} value={form.password} />
           <Row label={translate("Phone")} value={form.phone} />
-          <Row label={translate("Status")} value={created.status} />
+          <Row label={translate("Status")} value={statusLabel(created.status)} />
           {created.categories?.length > 0 && (
-            <Row label={translate("Categories")} value={created.categories.join(', ')} />
+            <Row label={translate("Categories")} value={(Array.isArray(created.categories) ? created.categories : [created.categories]).map((c) => translate(c)).join(', ')} />
           )}
         </div>
 
@@ -101,30 +106,31 @@ export default function VendorNew() {
           <span>{translate("New")}</span>
         </div>
         <h1 className="text-headline-lg font-bold">{translate("Onboard a vendor")}</h1>
-        <p className="text-on-surface-variant text-sm"> {translate("Create a vendor account directly. The vendor will be APPROVED and can log in immediately with the initial password.")} </p>
+        <p className="text-on-surface-variant text-sm"> {translate("Create a vendor account directly. The vendor will be approved and can log in immediately with the initial password.")} </p>
       </div>
 
       {err && (
-        <div className="card p-4 bg-error/10 text-error text-sm flex items-start gap-2">
+        <div role="alert" className="card p-4 bg-error/10 text-error text-sm flex items-start gap-2">
           <Icon name="error" className="text-[20px] shrink-0" />
           <span>{err}</span>
         </div>
       )}
 
+      <form onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <div className="card p-5 space-y-4">
         <h2 className="font-bold">{translate("Account")}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label={translate("Contact name *")}>
-            <input className="input" value={form.name} onChange={(e) => update('name', e.target.value)} />
+            <input className="input" required autoComplete="name" value={form.name} onChange={(e) => update('name', e.target.value)} />
           </Field>
           <Field label={translate("Email *")}>
-            <input type="email" className="input" value={form.email} onChange={(e) => update('email', e.target.value)} />
+            <input type="email" required autoComplete="email" inputMode="email" className="input" value={form.email} onChange={(e) => update('email', e.target.value)} />
           </Field>
           <Field label={translate("Initial password (min 8) *")}>
-            <input type="text" className="input" value={form.password} onChange={(e) => update('password', e.target.value)} minLength={8} />
+            <input type="password" required autoComplete="new-password" className="input" value={form.password} onChange={(e) => update('password', e.target.value)} minLength={8} />
           </Field>
           <Field label={translate("Phone *")}>
-            <input className="input" value={form.phone} onChange={(e) => update('phone', e.target.value)} />
+            <input type="tel" required autoComplete="tel" inputMode="tel" className="input" value={form.phone} onChange={(e) => update('phone', e.target.value)} />
           </Field>
         </div>
       </div>
@@ -132,10 +138,10 @@ export default function VendorNew() {
       <div className="card p-5 space-y-4">
         <h2 className="font-bold">{translate("Business")}</h2>
         <Field label={translate("Business name *")}>
-          <input className="input" value={form.businessName} onChange={(e) => update('businessName', e.target.value)} />
+          <input className="input" required autoComplete="organization" value={form.businessName} onChange={(e) => update('businessName', e.target.value)} />
         </Field>
         <Field label={translate("License URL (optional)")}>
-          <input className="input" placeholder="https://…" value={form.licenseUrl} onChange={(e) => update('licenseUrl', e.target.value)} />
+          <input type="url" inputMode="url" className="input" placeholder="https://…" value={form.licenseUrl} onChange={(e) => update('licenseUrl', e.target.value)} />
         </Field>
 
         <div>
@@ -147,11 +153,12 @@ export default function VendorNew() {
                 <button
                   key={c}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => toggleCat(c)}
-                  className={`card p-3 text-left text-sm flex items-center gap-2 ${active ? 'border-primary border-2' : ''}`}
+                  className={`card p-3 min-h-[48px] text-left text-sm flex items-center gap-2 ${active ? 'border-primary border-2' : ''}`}
                 >
                   <Icon name={active ? 'check_circle' : 'radio_button_unchecked'} className={active ? 'text-primary' : 'text-on-surface-variant'} />
-                  <span className="font-medium">{c}</span>
+                  <span className="font-medium">{translate(c)}</span>
                 </button>
               );
             })}
@@ -159,21 +166,22 @@ export default function VendorNew() {
         </div>
       </div>
 
-      <div className="flex gap-2 justify-end">
-        <button onClick={() => navigate('/vendors')} className="btn-secondary">{translate("Cancel")}</button>
-        <button onClick={submit} disabled={busy} className="btn-primary">
+      <div className="flex gap-2 justify-end mt-5">
+        <button type="button" onClick={() => navigate('/vendors')} className="btn-secondary">{translate("Cancel")}</button>
+        <button type="submit" disabled={busy} className="btn-primary">
           {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Create vendor")} </button>
       </div>
+      </form>
     </div>
   );
 }
 
 function Field({ label, children }) {
   return (
-    <div>
-      <label className="text-label-md text-on-surface-variant">{label}</label>
-      <div className="mt-1">{children}</div>
-    </div>
+    <label className="block">
+      <span className="text-label-md text-on-surface-variant">{label}</span>
+      <span className="block mt-1">{children}</span>
+    </label>
   );
 }
 

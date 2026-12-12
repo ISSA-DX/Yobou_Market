@@ -7,6 +7,8 @@ import { toast } from '../../lib/toast';
 import { LanguageSettings } from '../../i18n/react.jsx';
 import { storeUrl } from '../../lib/storefront';
 import { t as translate } from '../../i18n/core';
+import { categoryLabel } from '../../lib/categoryName';
+import { statusLabel } from '../../components/StatusBadge';
 
 const SUGGESTED_CATEGORIES = [
   'Electronics', 'Fashion', 'Home', 'Beauty', 'Grocery',
@@ -85,6 +87,7 @@ export default function Profile() {
   }, [profileApi.data, user]);
 
   function update(k, v) {
+    setSaved(false);
     setForm((f) => ({ ...f, [k]: v }));
   }
 
@@ -106,7 +109,7 @@ export default function Profile() {
       setSaved(true);
       profileApi.refetch();
     } catch (e) {
-      setErr(e.data?.error || e.message || 'Could not save profile.');
+      setErr(e.data?.message ? translate(e.data.message) : translate('Could not save profile.'));
     } finally {
       setBusy(false);
     }
@@ -121,10 +124,12 @@ export default function Profile() {
       const res = await apiForm('/api/products/upload', { body: fd });
       if (res?.url) {
         update(kind === 'logo' ? 'logoUrl' : 'bannerUrl', res.url);
-        toast.success(`${kind === 'logo' ? 'Logo' : 'Banner'} uploaded`);
+        toast.success(kind === 'logo' ? translate('Logo uploaded') : translate('Banner uploaded'));
+      } else {
+        toast.error(translate('Could not upload image.'));
       }
     } catch (e) {
-      toast.error(e.data?.error || e.message || 'Could not upload image.');
+      toast.error(e.data?.message ? translate(e.data.message) : translate('Could not upload image.'));
     } finally {
       if (kind === 'logo') setUploadingLogo(false); else setUploadingBanner(false);
     }
@@ -156,7 +161,7 @@ export default function Profile() {
       setPwOk(translate("Password updated."));
       setPw({ current: '', next: '', confirm: '' });
     } catch (e) {
-      setPwErr(e.data?.error || e.message || 'Could not change password.');
+      setPwErr(e.data?.message ? translate(e.data.message) : translate('Could not change password.'));
     } finally {
       setPwBusy(false);
     }
@@ -169,7 +174,7 @@ export default function Profile() {
       if (res?.user) setUser(res.user);
       toast.success(translate("Notification preferences saved"));
     } catch (e) {
-      toast.error(e.data?.error || e.message || 'Could not save preferences.');
+      toast.error(e.data?.message ? translate(e.data.message) : translate('Could not save preferences.'));
     } finally {
       setPrefsBusy(false);
     }
@@ -200,11 +205,11 @@ export default function Profile() {
           </div>
           <div>
             <div className="text-label-md text-on-surface-variant">{translate("Role")}</div>
-            <div className="font-semibold">{user?.role || '—'}</div>
+            <div className="font-semibold">{user?.role ? translate({ VENDOR: 'Vendor', DRIVER: 'Courier', ADMIN: 'Admin', CUSTOMER: 'Customer' }[user.role] || user.role) : '—'}</div>
           </div>
           <div>
             <div className="text-label-md text-on-surface-variant">{translate("Status")}</div>
-            <div className="font-semibold">{user?.vendor?.status || '—'}</div>
+            <div className="font-semibold">{user?.vendor?.status ? statusLabel(user.vendor.status) : '—'}</div>
           </div>
         </div>
       </div>
@@ -241,7 +246,7 @@ export default function Profile() {
               {uploadingBanner ? <Icon name="progress_activity" className="text-[18px] animate-spin" /> : <Icon name="upload" />}
               {form.bannerUrl ? translate("Replace") : translate("Upload")} {translate("banner")} </button>
             {form.bannerUrl && (
-              <button type="button" onClick={() => update('bannerUrl', '')} className="text-label-md text-error hover:underline"> {translate("Remove")} </button>
+              <button type="button" onClick={() => update('bannerUrl', '')} className="text-label-md text-error hover:underline min-h-[40px] px-2"> {translate("Remove")} </button>
             )}
           </div>
         </div>
@@ -252,7 +257,7 @@ export default function Profile() {
           <div className="flex items-center justify-between gap-2">
             <label htmlFor="store-description" className="text-label-md text-on-surface-variant">{translate("Store description")}</label>
             {profileApi.data?.vendor?.id && (
-              <a href={storeUrl(profileApi.data.vendor.id)} target="_blank" rel="noreferrer" className="text-label-md text-primary font-semibold inline-flex items-center gap-1"> {translate("View my store")} <Icon name="open_in_new" className="text-[16px]" />
+              <a href={storeUrl(profileApi.data.vendor.id)} target="_blank" rel="noreferrer" className="text-label-md text-primary font-semibold inline-flex items-center gap-1 min-h-[40px] px-1"> {translate("View my store")} <Icon name="open_in_new" className="text-[16px]" />
               </a>
             )}
           </div>
@@ -264,7 +269,7 @@ export default function Profile() {
             onChange={(e) => update('description', e.target.value)}
             placeholder={translate("What you sell, where you deliver from, and what makes your store special.")}
           />
-          <div className="text-label-sm text-on-surface-variant mt-1">{form.description.length}/600 · Shown on your public store page.</div>
+          <div className="text-label-sm text-on-surface-variant mt-1">{form.description.length}/600 · {translate("Shown on your public store page.")}</div>
         </div>
 
         {/* Logo — square preview */}
@@ -284,7 +289,7 @@ export default function Profile() {
                 {uploadingLogo ? <Icon name="progress_activity" className="text-[18px] animate-spin" /> : <Icon name="upload" />}
                 {form.logoUrl ? translate("Replace") : translate("Upload")} {translate("logo")} </button>
               {form.logoUrl && (
-                <button type="button" onClick={() => update('logoUrl', '')} className="text-label-md text-error hover:underline"> {translate("Remove")} </button>
+                <button type="button" onClick={() => update('logoUrl', '')} className="text-label-md text-error hover:underline min-h-[40px] px-2"> {translate("Remove")} </button>
               )}
             </div>
           </div>
@@ -313,7 +318,7 @@ export default function Profile() {
                   try {
                     await setTheme(t.code, true);
                   } catch (e) {
-                    toast.error(e?.data?.error || e?.message || translate("Could not save theme."));
+                    toast.error(e?.data?.message ? translate(e.data.message) : translate("Could not save theme."));
                   } finally {
                     setThemeSaving(false);
                   }
@@ -383,18 +388,19 @@ export default function Profile() {
         <div>
           <label className="text-label-md text-on-surface-variant">{translate("Categories")}</label>
           <div className="mt-2 flex flex-wrap gap-2">
-            {SUGGESTED_CATEGORIES.map((cat) => {
+            {[...SUGGESTED_CATEGORIES, ...form.categories.filter((c) => !SUGGESTED_CATEGORIES.includes(c))].map((cat) => {
               const on = form.categories.includes(cat);
               return (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => toggleCategory(cat)}
-                  className={`px-3 py-1.5 rounded-full text-label-md ${
+                  aria-pressed={on}
+                  className={`px-3 py-1.5 min-h-[40px] rounded-full text-label-md ${
                     on ? 'bg-primary text-white' : 'bg-surface-low text-on-surface-variant hover:bg-surface-high'
                   }`}
                 >
-                  {cat}
+                  {categoryLabel(cat)}
                 </button>
               );
             })}
@@ -411,7 +417,7 @@ export default function Profile() {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
             <h2 className="font-bold">{translate("Payout details")}</h2>
-            <p className="text-label-md text-on-surface-variant"> {translate("Where Yobou will send your earnings. Real Stripe Connect integration is coming soon.")} </p>
+            <p className="text-label-md text-on-surface-variant"> {translate("Online payout setup is not available yet. Yobou tracks payouts manually each cycle — request a payout from the Payouts page.")} </p>
           </div>
           <span className="chip">
             <Icon name="hourglass_empty" className="text-[14px]" /> {translate("Coming soon")} </span>
@@ -420,9 +426,9 @@ export default function Profile() {
           <div className="p-3 rounded-md bg-surface-low text-label-md text-on-surface-variant flex items-center gap-2">
             <Icon name="account_balance" /> {translate("Bank account · not configured")} </div>
           <div className="p-3 rounded-md bg-surface-low text-label-md text-on-surface-variant flex items-center gap-2">
-            <Icon name="credit_card" /> {translate("Payout method · not configured")} </div>
+            <Icon name="credit_card" /> {translate("Payout method · manual")} </div>
         </div>
-        <div className="text-label-sm text-on-surface-variant"> {translate("Yobou will notify you when Stripe Connect onboarding is available. Until then, payouts are tracked manually each cycle.")} </div>
+        <div className="text-label-sm text-on-surface-variant"> {translate("Online payout setup is not available yet. Yobou tracks payouts manually each cycle — request a payout from the Payouts page.")} </div>
       </div>
 
       {/* Password */}
@@ -438,6 +444,7 @@ export default function Profile() {
           <label className="text-label-md text-on-surface-variant">{translate("Current password")}</label>
           <input
             type="password"
+            autoComplete="current-password"
             value={pw.current}
             onChange={(e) => setPw((p) => ({ ...p, current: e.target.value }))}
             className="input mt-1 w-full"
@@ -448,6 +455,7 @@ export default function Profile() {
             <label className="text-label-md text-on-surface-variant">{translate("New password")}</label>
             <input
               type="password"
+              autoComplete="new-password"
               value={pw.next}
               onChange={(e) => setPw((p) => ({ ...p, next: e.target.value }))}
               className="input mt-1 w-full"
@@ -457,6 +465,7 @@ export default function Profile() {
             <label className="text-label-md text-on-surface-variant">{translate("Confirm new password")}</label>
             <input
               type="password"
+              autoComplete="new-password"
               value={pw.confirm}
               onChange={(e) => setPw((p) => ({ ...p, confirm: e.target.value }))}
               className="input mt-1 w-full"
@@ -477,7 +486,7 @@ export default function Profile() {
           { k: 'notifyShipping', label: translate("Shipping alerts"), desc: translate("Carrier updates, delivery confirmations.") },
           { k: 'notifyPromotions', label: translate("Promotions"), desc: translate("Newsletters, tips, product announcements.") },
         ].map((row) => (
-          <label key={row.k} className="flex items-start gap-3 cursor-pointer">
+          <label key={row.k} className="flex items-start gap-3 cursor-pointer min-h-[44px]">
             <input
               type="checkbox"
               checked={Boolean(prefs[row.k])}
@@ -485,8 +494,8 @@ export default function Profile() {
               className="mt-1"
             />
             <div>
-              <div className="font-semibold text-sm">{translate(row.label)}</div>
-              <div className="text-label-md text-on-surface-variant">{translate(row.desc)}</div>
+              <div className="font-semibold text-sm">{row.label}</div>
+              <div className="text-label-md text-on-surface-variant">{row.desc}</div>
             </div>
           </label>
         ))}

@@ -13,12 +13,6 @@ import { parseCsv } from '../../lib/csv';
 import { SURFACES, pinsFromProduct, pinLabel } from '../../lib/placement';
 import { t as translate } from '../../i18n/core';
 
-const STATUS_STYLES = {
-  LIVE: 'bg-tertiary-container/20 text-tertiary border-0',
-  DRAFT: 'bg-secondary/20 text-secondary border-0',
-  HIDDEN: 'bg-error/10 text-error border-0',
-};
-
 const API_BASE = import.meta.env.VITE_API_BASE || '';
 const EMPTY_FILTERS = { q: '', status: '', vendor: '', stock: '' };
 
@@ -102,18 +96,18 @@ export default function Products() {
   }
 
   async function remove(p) {
-    const ok = window.confirm(`Delete “${p.name}”? This cannot be undone.`);
+    const ok = window.confirm(translate('Delete “{name}”? This cannot be undone.', { name: p.name }));
     if (!ok) return;
     try {
       await api(`/api/products/${p.id}`, { method: 'DELETE' });
-      flash(true, `“${p.name}” deleted.`);
+      flash(true, translate('“{name}” deleted.', { name: p.name }));
       refetch();
     } catch (e) {
       const msg = e.data?.error;
       if (msg === 'PRODUCT_HAS_ORDERS') {
         flash(false, translate('“{name}” has existing orders and cannot be deleted. Set status to HIDDEN instead.', { name: p.name }));
       } else {
-        flash(false, e.data?.error || e.message || 'Could not delete product.');
+        flash(false, translate('Could not delete product.'));
       }
     }
   }
@@ -131,14 +125,14 @@ export default function Products() {
       const r = await api('/api/admin/products/bulk', { method: 'POST', body });
       const parts = [];
       if (r.updated) parts.push(translate('{count} updated', { count: r.updated }));
-      if (r.deleted) parts.push(`${r.deleted} deleted`);
+      if (r.deleted) parts.push(translate('{count} deleted', { count: r.deleted }));
       if (r.hidden) parts.push(translate('{count} hidden (have order history)', { count: r.hidden }));
-      if (r.skipped?.length) parts.push(`${r.skipped.length} skipped`);
-      flash(true, parts.join(' · ') || 'Nothing changed.');
+      if (r.skipped?.length) parts.push(translate('{count} skipped', { count: r.skipped.length }));
+      flash(true, parts.join(' · ') || translate('Nothing changed.'));
       setSelected(new Set());
       refetch();
     } catch (e) {
-      flash(false, e.data?.error || 'Bulk action failed.');
+      flash(false, translate('Bulk action failed.'));
     } finally {
       setBulk(null);
       setBusy(false);
@@ -160,7 +154,7 @@ export default function Products() {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } catch {
-      flash(false, 'Export failed. Try again.');
+      flash(false, translate('Export failed. Try again.'));
     }
   }
 
@@ -174,7 +168,7 @@ export default function Products() {
       setImportResult({ ...r, fileName: file.name });
       refetch();
     } catch (e) {
-      flash(false, e.message === 'EMPTY' ? 'That file has no product rows.' : (e.data?.error || 'Import failed.'));
+      flash(false, translate(e.message === 'EMPTY' ? 'That file has no product rows.' : 'Import failed.'));
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -182,7 +176,7 @@ export default function Products() {
   }
 
   if (error && !data) {
-    return <RetryError message={translate("Couldn't load products.")} onRetry={refetch} />;
+    return <RetryError message="Couldn't load products." onRetry={refetch} />;
   }
 
   const filtered = Object.values(filters).some(Boolean);
@@ -233,22 +227,22 @@ export default function Products() {
           <input
             className="input pl-10"
             placeholder={translate("Search name, category, description or ID")}
-            value={translate(filters.q)}
+            value={filters.q}
             onChange={(e) => setFilter('q', e.target.value)}
           />
         </div>
-        <select className="input w-auto" value={filters.vendor} onChange={(e) => setFilter('vendor', e.target.value)}>
+        <select aria-label={translate("Store")} className="input w-auto min-h-[44px]" value={filters.vendor} onChange={(e) => setFilter('vendor', e.target.value)}>
           <option value="">{translate("All stores")}</option>
           <option value="direct">{translate("Yobou Direct")}</option>
           {vendors.map((v) => <option key={v.vendorId} value={v.vendorId}>{v.businessName}</option>)}
         </select>
-        <select className="input w-auto" value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
+        <select aria-label={translate("Status")} className="input w-auto min-h-[44px]" value={filters.status} onChange={(e) => setFilter('status', e.target.value)}>
           <option value="">{translate("Any status")}</option>
           <option value="LIVE">{translate("Live")}</option>
           <option value="DRAFT">{translate("Draft")}</option>
           <option value="HIDDEN">{translate("Hidden")}</option>
         </select>
-        <select className="input w-auto" value={filters.stock} onChange={(e) => setFilter('stock', e.target.value)}>
+        <select aria-label={translate("Stock")} className="input w-auto min-h-[44px]" value={filters.stock} onChange={(e) => setFilter('stock', e.target.value)}>
           <option value="">{translate("Any stock")}</option>
           <option value="low">{translate("Low (1–5)")}</option>
           <option value="out">{translate("Out of stock")}</option>
@@ -286,7 +280,7 @@ export default function Products() {
       )}
 
       <div className="text-label-md text-on-surface-variant">
-        {loading && !data ? translate("Loading…") : `${products.length} product${products.length === 1 ? '' : 's'}`}
+        {loading && !data ? translate("Loading…") : translate('{count} product(s)', { count: products.length })}
       </div>
 
       <div className="card overflow-x-auto">
@@ -326,7 +320,7 @@ export default function Products() {
             {products.map((p) => (
               <tr key={p.id} className={`border-t border-outline-variant/20 ${selected.has(p.id) ? 'bg-primary/5' : ''}`}>
                 <td className="px-4 py-3">
-                  <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={`Select ${p.name}`} />
+                  <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggle(p.id)} aria-label={translate('Select {name}', { name: p.name })} />
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
@@ -339,9 +333,9 @@ export default function Products() {
                     <div className="min-w-0">
                       <div className="font-semibold line-clamp-1">{p.name}</div>
                       <div className="text-label-md text-on-surface-variant line-clamp-1">
-                        {p.id.slice(-8).toUpperCase()}
+                        {String(p.id || '').slice(-8).toUpperCase()}
                         {p.orderCount > 0 && translate(' · {count} sold', { count: p.orderCount })}
-                        {p.variantCount > 0 && ` · ${p.variantCount} variants`}
+                        {p.variantCount > 0 && ` · ${translate('{count} variants', { count: p.variantCount })}`}
                       </div>
                     </div>
                   </div>
@@ -351,7 +345,7 @@ export default function Products() {
                   <PlacementBadges product={p} />
                 </td>
                 <td className="px-4 py-3">
-                  <div className="font-semibold">${(p.priceCents / 100).toFixed(2)}</div>
+                  <div className="font-semibold">${((p.priceCents || 0) / 100).toFixed(2)}</div>
                   {p.compareAtPriceCents != null && (
                     <div className="text-label-md text-on-surface-variant line-through">${(p.compareAtPriceCents / 100).toFixed(2)}</div>
                   )}
@@ -376,14 +370,14 @@ export default function Products() {
                   <div className="flex items-center justify-end gap-2">
                     <Link
                       to={`/products/${p.id}/edit`}
-                      className="p-2 rounded-md hover:bg-surface-low text-on-surface-variant"
+                      className="p-2 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low text-on-surface-variant" aria-label={translate("Edit")}
                       title={translate("Edit")}
                     >
                       <Icon name="edit" className="text-[20px]" />
                     </Link>
                     <button
                       onClick={() => remove(p)}
-                      className="p-2 rounded-md hover:bg-error/10 text-error"
+                      className="p-2 min-w-[44px] min-h-[44px] rounded-md hover:bg-error/10 text-error" aria-label={translate("Delete")}
                       title={translate("Delete")}
                     >
                       <Icon name="delete" className="text-[20px]" />
@@ -410,13 +404,13 @@ export default function Products() {
             <div className="flex gap-4">
               <div><span className="font-bold text-lg">{importResult.created}</span> {translate("created")}</div>
               <div><span className="font-bold text-lg">{importResult.updated}</span> {translate("updated")}</div>
-              <div className={importResult.errors.length ? 'text-error' : ''}>
-                <span className="font-bold text-lg">{importResult.errors.length}</span> {translate("errors")} </div>
+              <div className={(importResult.errors || []).length ? 'text-error' : ''}>
+                <span className="font-bold text-lg">{(importResult.errors || []).length}</span> {translate("errors")} </div>
             </div>
-            {importResult.errors.length > 0 && (
+            {(importResult.errors || []).length > 0 && (
               <ul className="max-h-60 overflow-y-auto space-y-1 bg-error/5 rounded-md p-3">
-                {importResult.errors.map((e, i) => (
-                  <li key={i}><span className="font-semibold">{translate("Line")} {e.line}:</span> {e.message}</li>
+                {(importResult.errors || []).map((e, i) => (
+                  <li key={i}><span className="font-semibold">{translate("Line")} {e.line}:</span> {translate(e.message || 'Import failed.')}</li>
                 ))}
               </ul>
             )}
@@ -443,7 +437,7 @@ function BulkModal({ bulk, setBulk, count, vendors, busy, onRun }) {
     <Modal
       open
       onClose={() => setBulk(null)}
-      title={`${translate(meta.label)} · ${count} product${count === 1 ? '' : 's'}`}
+      title={`${translate(meta.label)} · ${translate('{count} product(s)', { count })}`}
       footer={(
         <>
           <button onClick={() => setBulk(null)} className="btn-secondary">{translate("Cancel")}</button>
@@ -481,7 +475,7 @@ function BulkModal({ bulk, setBulk, count, vendors, busy, onRun }) {
               <select className="input" value={bulk.value.flag} onChange={(e) => set({ ...bulk.value, flag: e.target.value })}>
                 {SURFACES.map((s) => <option key={s.key} value={s.key}>{translate(s.label)}</option>)}
               </select>
-              <span className="block text-label-sm text-on-surface-variant mt-1">{SURFACES.find((s) => s.key === bulk.value.flag)?.helper}</span>
+              <span className="block text-label-sm text-on-surface-variant mt-1">{translate(SURFACES.find((s) => s.key === bulk.value.flag)?.helper || '')}</span>
             </label>
             <div className="grid grid-cols-2 gap-2">
               {[[true, 'Add to section'], [false, 'Remove from section']].map(([on, label]) => (
@@ -491,7 +485,7 @@ function BulkModal({ bulk, setBulk, count, vendors, busy, onRun }) {
                   onClick={() => set({ ...bulk.value, on })}
                   className={bulk.value.on === on ? 'btn-primary' : 'btn-secondary'}
                 >
-                  {label}
+                  {translate(label)}
                 </button>
               ))}
             </div>
@@ -551,17 +545,17 @@ function PlacementBadges({ product }) {
     <div className="mt-1 flex flex-wrap gap-1 max-w-[220px]">
       {curated.map((s) => (
         <span key={s.key} title={translate(s.label)} className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-semibold">
-          <Icon name={s.icon} className="text-[11px]" />{s.short}
+          <Icon name={s.icon} className="text-[11px]" />{translate(s.short)}
         </span>
       ))}
       {pins.map((pin) => (
-        <span key={pin.name} title={`Pinned to ${pinLabel(pin)}`} className="inline-flex items-center gap-0.5 rounded-full bg-secondary/20 text-on-secondary px-1.5 py-0.5 text-[10px] font-semibold">
+        <span key={pin.name} title={translate('Pinned to {name}', { name: pinLabel(pin) })} className="inline-flex items-center gap-0.5 rounded-full bg-secondary/20 text-on-secondary px-1.5 py-0.5 text-[10px] font-semibold">
           <Icon name="push_pin" className="text-[11px]" />{pinLabel(pin)}
         </span>
       ))}
       {hiddenDefaults.length > 0 && (
-        <span title={hiddenDefaults.map((s) => s.label).join(', ')} className="inline-flex items-center gap-0.5 rounded-full bg-surface-high text-on-surface-variant px-1.5 py-0.5 text-[10px] font-semibold">
-          <Icon name="visibility_off" className="text-[11px]" />{translate("Not on:")} {hiddenDefaults.map((s) => s.short).join(', ')}
+        <span title={hiddenDefaults.map((s) => translate(s.label)).join(', ')} className="inline-flex items-center gap-0.5 rounded-full bg-surface-high text-on-surface-variant px-1.5 py-0.5 text-[10px] font-semibold">
+          <Icon name="visibility_off" className="text-[11px]" />{translate("Not on:")} {hiddenDefaults.map((s) => translate(s.short)).join(', ')}
         </span>
       )}
     </div>

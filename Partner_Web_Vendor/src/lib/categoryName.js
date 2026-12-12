@@ -73,7 +73,7 @@ const FR = {
   'Wallets & Small Goods': 'Portefeuilles et petite maroquinerie', Watches: 'Montres',
   'Watering & Irrigation': 'Arrosage et irrigation', Wearables: 'Objets connectés',
   Women: 'Femmes', 'Women’s Watches': 'Montres femmes', 'Yoga & Pilates': 'Yoga et Pilates',
-  All: 'Tout',
+  All: 'Tout', Auto: 'Automobile',
 };
 
 export function categoryLabel(name) {

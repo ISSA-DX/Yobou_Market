@@ -16,7 +16,7 @@
 //     the cover shown in the catalog grid and on the product detail
 //     page. The UI exposes ↑ / ↓ buttons and a "Set as cover" radio
 //     to reorder without leaving the form.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { apiForm } from '../api';
 import CategoryPicker from './CategoryPicker';
 import SubcategoryPicker from './SubcategoryPicker';
@@ -25,6 +25,42 @@ import Icon from './Icon';
 import PlacementSection from './PlacementSection';
 import { shrinkPhoto } from '../lib/photo';
 import { t as translate } from '../i18n/core';
+
+
+// Money field with local text state. Binding the input straight to
+// (cents/100).toFixed(2) reformatted on every keystroke: the cursor
+// jumped, the field could not be cleared, and a French decimal comma
+// (12,50) was rejected. Text is kept locally while typing, parsed
+// (comma or dot) into cents, and re-synced from props only when the
+// value changes elsewhere (draft restore, edit load).
+function MoneyInput({ id, cents, onCents, emptyMeansNull = false, ...rest }) {
+  const format = (c) => (c == null ? '' : (c / 100).toFixed(2));
+  const [text, setText] = useState(() => format(cents));
+  const focusedRef = useRef(false);
+  useEffect(() => {
+    if (!focusedRef.current) setText(format(cents));
+  }, [cents]);
+  return (
+    <input
+      id={id}
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      value={text}
+      onFocus={() => { focusedRef.current = true; }}
+      onBlur={() => { focusedRef.current = false; setText(format(cents)); }}
+      onChange={(e) => {
+        const raw = e.target.value;
+        setText(raw);
+        const trimmed = raw.trim();
+        if (!trimmed) { onCents(emptyMeansNull ? null : 0); return; }
+        const n = Number(trimmed.replace(',', '.'));
+        if (Number.isFinite(n)) onCents(Math.round(Math.max(0, n) * 100));
+      }}
+      {...rest}
+    />
+  );
+}
 
 export default function ProductFormFields({ form, update, errors = {} }) {
   const fileRef = useRef(null);
@@ -45,7 +81,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
     // Camera shots can exceed the 5 MB upload limit; shrink them first.
     if (fromCamera) images = await Promise.all(images.map((f) => shrinkPhoto(f, 2048)));
     if (!images.length) {
-      setUploadErr('Only image files (PNG, JPG, WEBP) are supported.');
+      setUploadErr(translate('Only image files (PNG, JPG, WEBP) are supported.'));
       return;
     }
     setUploading(true);
@@ -56,8 +92,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
     } catch (e) {
       // Prefer the server's structured message; fall back to the network
       // banner from `apiForm`'s NETWORK_ERROR branch, then to a generic line.
-      const msg = e?.data?.message || e?.message || 'Could not upload image(s).';
-      setUploadErr(msg);
+      setUploadErr(translate('Could not upload image(s).'));
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -186,7 +221,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
         {/* Variants live in the Identity card, collapsed by default, so
             the optional feature is visible without scrolling past the
             rest of the form. */}
-        <VariantsAccordion form={form} update={update} errors={errors.variants || {}} />
+        <VariantsAccordion form={form} update={update} errors={errors} />
       </section>
 
       {/* ───── Pricing ───── */}
@@ -200,14 +235,11 @@ export default function ProductFormFields({ form, update, errors = {} }) {
           </label>
           <div className="mt-1 relative">
             <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">$</span>
-            <input
+            <MoneyInput
               id="pf-price"
-              type="number"
-              min="0"
-              step="0.01"
               className="input pl-7"
-              value={(form.priceCents / 100).toFixed(2)}
-              onChange={(e) => update('priceCents', Math.round(Math.max(0, Number(e.target.value) || 0) * 100))}
+              cents={form.priceCents}
+              onCents={(cents) => update('priceCents', cents)}
               aria-required="true"
               aria-invalid={Boolean(errors.priceCents) || undefined}
               aria-describedby={errors.priceCents ? 'pf-price-err' : 'pf-price-help'}
@@ -230,27 +262,14 @@ export default function ProductFormFields({ form, update, errors = {} }) {
           </label>
           <div className="mt-1 relative">
             <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant">$</span>
-            <input
+            {/* Empty = "no deal" (null), so the storefront deal check
+                (compareAt > price) correctly excludes the product. */}
+            <MoneyInput
               id="pf-compare-at"
-              type="number"
-              min="0"
-              step="0.01"
-              // Empty string → "no deal" (null). Storing null rather than
-              // 0 means the storefront's deal-filter check (`compareAt >
-              // price`) correctly excludes the product and we don't
-              // render a misleading "$0.00 was $X.XX" badge.
-              value={form.compareAtPriceCents == null
-                ? ''
-                : (form.compareAtPriceCents / 100).toFixed(2)}
-              onChange={(e) => {
-                const raw = e.target.value;
-                if (raw === '') {
-                  update('compareAtPriceCents', null);
-                } else {
-                  const cents = Math.round(Math.max(0, Number(raw) || 0) * 100);
-                  update('compareAtPriceCents', cents);
-                }
-              }}
+              className="input pl-7"
+              cents={form.compareAtPriceCents}
+              emptyMeansNull
+              onCents={(cents) => update('compareAtPriceCents', cents)}
               placeholder={translate("No deal")}
               aria-invalid={Boolean(errors.compareAtPriceCents) || undefined}
               aria-describedby={errors.compareAtPriceCents ? 'pf-compare-at-err' : 'pf-compare-at-help'}
@@ -365,7 +384,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                   i === 0 ? 'border-primary' : 'border-transparent'
                 }`}
               >
-                <img src={url} alt={i === 0 ? translate("Cover image") : `Image ${i + 1}`} className="w-full h-full object-cover" onError={onImgError} />
+                <img src={url} alt={i === 0 ? translate("Cover image") : translate('Image {number}', { number: i + 1 })} className="w-full h-full object-cover" onError={onImgError} />
                 {i === 0 && (
                   <span className="absolute top-1 left-1 chip bg-primary text-white text-[11px]">
                     <Icon name="star" className="text-[12px]" /> {translate("Cover")} </span>
@@ -375,8 +394,8 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                     type="button"
                     onClick={() => setAsCover(i)}
                     disabled={i === 0}
-                    className="w-7 h-7 rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
-                    aria-label={`Set image ${i + 1} as cover`}
+                    className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
+                    aria-label={translate('Set image {number} as cover', { number: i + 1 })}
                     title={translate("Set as cover")}
                   >
                     <Icon name="star" className="text-[16px]" />
@@ -384,8 +403,8 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                   <button
                     type="button"
                     onClick={() => removeImage(i)}
-                    className="w-7 h-7 rounded-full bg-white/90 shadow-card text-error"
-                    aria-label={`Remove image ${i + 1}`}
+                    className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/90 shadow-card text-error"
+                    aria-label={translate('Remove image {number}', { number: i + 1 })}
                     title={translate("Remove")}
                   >
                     <Icon name="close" className="text-[16px]" />
@@ -396,8 +415,8 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                     type="button"
                     onClick={() => moveImage(i, -1)}
                     disabled={i === 0}
-                    className="w-7 h-7 rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
-                    aria-label={`Move image ${i + 1} up`}
+                    className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
+                    aria-label={translate('Move image {number} up', { number: i + 1 })}
                     title={translate("Move up")}
                   >
                     <Icon name="arrow_upward" className="text-[16px]" />
@@ -406,8 +425,8 @@ export default function ProductFormFields({ form, update, errors = {} }) {
                     type="button"
                     onClick={() => moveImage(i, 1)}
                     disabled={i === imgs.length - 1}
-                    className="w-7 h-7 rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
-                    aria-label={`Move image ${i + 1} down`}
+                    className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full bg-white/90 shadow-card text-on-surface disabled:opacity-30"
+                    aria-label={translate('Move image {number} down', { number: i + 1 })}
                     title={translate("Move down")}
                   >
                     <Icon name="arrow_downward" className="text-[16px]" />

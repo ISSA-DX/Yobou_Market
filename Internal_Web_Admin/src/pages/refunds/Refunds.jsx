@@ -1,4 +1,4 @@
-import StatusBadge from '../../components/StatusBadge';
+import StatusBadge, { statusLabel } from '../../components/StatusBadge';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
@@ -6,22 +6,15 @@ import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { t as translate, getLocale } from '../../i18n/core';
 
-const STATUS_TONE = {
-  PENDING: 'bg-secondary/20 text-on-secondary',
-  PROCESSED: 'bg-tertiary-container/20 text-tertiary',
-  APPROVED: 'bg-tertiary-container/20 text-tertiary',
-  REJECTED: 'bg-error/10 text-error',
-};
-
 export default function Refunds() {
   const [filter, setFilter] = useState('PENDING');
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
-  const { data, error, loading, refetch } = useApi(
-    `/api/refunds${filter !== 'ALL' ? `?status=${filter}` : ''}`
-  );
+  // Fetch all once: counts computed from a status-filtered response
+  // showed 0 on every other tab.
+  const { data, error, loading, refetch } = useApi('/api/refunds');
 
-  const refunds = data?.refunds || [];
+  const refunds = (data?.refunds || []).filter((r) => filter === 'ALL' || r.status === filter);
   const counts = useMemo(() => {
     const acc = { PENDING: 0, PROCESSED: 0, REJECTED: 0 };
     (data?.refunds || []).forEach((r) => { if (acc[r.status] !== undefined) acc[r.status] += 1; });
@@ -32,10 +25,10 @@ export default function Refunds() {
     setErr(''); setInfo('');
     try {
       await api(`/api/refunds/${r.id}/approve`, { method: 'POST', body: {} });
-      setInfo(`Refund approved for ${r.requestedBy?.name || 'customer'}.`);
+      setInfo(translate('Refund approved for {name}.', { name: r.requestedBy?.name || translate('customer') }));
       refetch();
     } catch (e) {
-      setErr(e.data?.error || 'Could not approve refund.');
+      setErr(translate('Could not approve refund.'));
     }
   }
 
@@ -45,10 +38,10 @@ export default function Refunds() {
     setErr(''); setInfo('');
     try {
       await api(`/api/refunds/${r.id}/reject`, { method: 'POST', body: { adminNote: note.trim() } });
-      setInfo(`Refund rejected.`);
+      setInfo(translate('Refund rejected'));
       refetch();
     } catch (e) {
-      setErr(e.data?.error || 'Could not reject refund.');
+      setErr(translate('Could not reject refund.'));
     }
   }
 
@@ -77,18 +70,14 @@ export default function Refunds() {
       )}
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar">
-        {[
-          { id: 'PENDING', label: `Pending (${counts.PENDING || 0})` },
-          { id: 'PROCESSED', label: `Processed (${counts.PROCESSED || 0})` },
-          { id: 'REJECTED', label: `Rejected (${counts.REJECTED || 0})` },
-          { id: 'ALL', label: translate("All") },
-        ].map((t) => (
+        {['PENDING', 'PROCESSED', 'REJECTED', 'ALL'].map((id) => (
           <button
-            key={t.id}
-            onClick={() => setFilter(t.id)}
-            className={`px-3 py-1.5 rounded-full text-label-md font-semibold whitespace-nowrap ${filter === t.id ? 'bg-primary text-white' : 'bg-surface-high text-on-surface-variant'}`}
+            key={id}
+            onClick={() => setFilter(id)}
+            aria-pressed={filter === id}
+            className={`px-3 py-1.5 min-h-[44px] rounded-full text-label-md font-semibold whitespace-nowrap ${filter === id ? 'bg-primary text-white' : 'bg-surface-high text-on-surface-variant'}`}
           >
-            {translate(t.label)}
+            {id === 'ALL' ? translate("All") : statusLabel(id)}{id !== 'ALL' ? ` (${counts[id] || 0})` : ''}
           </button>
         ))}
       </div>
@@ -117,10 +106,10 @@ export default function Refunds() {
                 </div>
                 <div className="text-label-md text-on-surface-variant"> {translate("Order")}{' '}
                   <Link to={`/orders/${r.orderId}/track`} className="text-primary font-semibold">
-                    #{r.orderId.slice(-6).toUpperCase()}
+                    #{String(r.orderId || '').slice(-6).toUpperCase()}
                   </Link>
                   {' · '}
-                  ${(r.amountCents / 100).toFixed(2)} · {new Date(r.createdAt).toLocaleString(getLocale())}
+                  ${((r.amountCents || 0) / 100).toFixed(2)} · {new Date(r.createdAt).toLocaleString(getLocale())}
                 </div>
               </div>
               <StatusBadge status={r.status} />

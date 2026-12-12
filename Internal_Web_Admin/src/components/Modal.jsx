@@ -1,9 +1,14 @@
 // Simple modal — backdrop + card, dismiss by clicking backdrop or pressing Esc.
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import Icon from './Icon';
 import { t as translate } from '../i18n/core';
 
 export default function Modal({ open, onClose, title, children, footer, size = 'md' }) {
+  const titleId = useId();
+  const panelRef = useRef(null);
+  useEffect(() => {
+    if (open) panelRef.current?.focus();
+  }, [open]);
   useEffect(() => {
     if (!open) return undefined;
     function onKey(e) { if (e.key === 'Escape') onClose?.(); }
@@ -21,14 +26,17 @@ export default function Modal({ open, onClose, title, children, footer, size = '
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" onClick={onClose}>
       <div
-        className={`bg-white rounded-xl shadow-2xl w-full ${widthClass} max-h-[90vh] flex flex-col overflow-hidden`}
+        ref={panelRef}
+        tabIndex={-1}
+        className={`bg-white rounded-xl shadow-2xl w-full ${widthClass} max-h-[90vh] flex flex-col overflow-hidden outline-none`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-outline-variant/30">
-          <h2 className="font-bold text-lg">{title}</h2>
-          <button onClick={onClose} className="p-1 rounded-md hover:bg-surface-low" aria-label={translate("Close")}>
+          <h2 id={titleId} className="font-bold text-lg">{title}</h2>
+          <button onClick={onClose} className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md hover:bg-surface-low" aria-label={translate("Close")}>
             <Icon name="close" />
           </button>
         </div>

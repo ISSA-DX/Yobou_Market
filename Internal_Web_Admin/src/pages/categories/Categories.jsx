@@ -33,7 +33,8 @@ const emptyContent = (c) => ({
   faqs: (c?.faqs || []).map((f) => ({ ...f })),
 });
 
-const errMsg = (e, fallback) => e?.data?.message || e?.data?.error || fallback;
+// Never surface the server's English message/code in the French UI.
+const errMsg = (e, fallback) => translate(fallback || 'Something went wrong.');
 
 export default function Categories() {
   const { data, error, loading, refetch } = useApi('/api/categories?includeInactive=1&curatedOnly=1');
@@ -46,10 +47,10 @@ export default function Categories() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = [...categories].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || a.name.localeCompare(b.name));
+    const list = [...categories].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || String(a.name || '').localeCompare(String(b.name || '')));
     if (!q) return list;
-    return list.filter((c) => c.name.toLowerCase().includes(q)
-      || c.subcategories.some((s) => s.name.toLowerCase().includes(q)));
+    return list.filter((c) => String(c.name || '').toLowerCase().includes(q)
+      || (c.subcategories || []).some((sub) => String(sub.name || '').toLowerCase().includes(q)));
   }, [categories, query]);
 
   useEffect(() => {
@@ -60,14 +61,14 @@ export default function Categories() {
 
   if (error && !data) return <RetryError message="Couldn't load categories." onRetry={refetch} />;
 
-  const totalSubs = categories.reduce((n, c) => n + c.subcategories.length, 0);
+  const totalSubs = categories.reduce((n, c) => n + (c.subcategories || []).length, 0);
 
   return (
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-headline-lg font-bold">{translate("Categories")}</h1>
-          <p className="text-on-surface-variant text-sm"> {translate("The catalogue shoppers browse and partners list into.")} {categories.length > 0 && ` ${categories.length} ${translate('categories')} · ${totalSubs} ${translate('subcategories')}.`}
+          <p className="text-on-surface-variant text-sm"> {translate("The catalogue shoppers browse and partners list into.")} {categories.length > 0 && ` ${translate('{count} categories', { count: categories.length })} · ${translate('{count} subcategories', { count: totalSubs })}.`}
           </p>
         </div>
         <button onClick={() => setCreating(true)} className="btn-primary"><Icon name="add" /> {translate("New category")}</button>
@@ -106,7 +107,7 @@ export default function Categories() {
                         {c.name}
                       </span>
                       <span className="block text-label-sm text-on-surface-variant">
-                        {c.productCount} {translate("product")}{c.productCount === 1 ? '' : 's'} · {c.subcategories.length} {translate("sub")} </span>
+                        {translate('{count} product(s)', { count: c.productCount || 0 })} · {translate('{count} subcategories', { count: (c.subcategories || []).length })} </span>
                     </span>
                     {c.featured && <Icon name="star" fill className="text-[18px] text-secondary" />}
                   </button>
@@ -143,10 +144,16 @@ function CategoryEditor({ category, onChanged }) {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   async function save() {
+    const incomplete = form.guide.some((g) => Boolean((g.title || '').trim()) !== Boolean((g.body || '').trim()))
+      || form.faqs.some((f) => Boolean((f.q || '').trim()) !== Boolean((f.a || '').trim()));
+    if (incomplete) {
+      setMsg({ type: 'err', text: translate('Complete each row (both fields) or remove it before saving.') });
+      return;
+    }
     setSaving(true); setMsg(null);
     try {
-      const guide = form.guide.filter((g) => g.title.trim() && g.body.trim());
-      const faqs = form.faqs.filter((f) => f.q.trim() && f.a.trim());
+      const guide = form.guide.filter((g) => (g.title || '').trim() && (g.body || '').trim());
+      const faqs = form.faqs.filter((f) => (f.q || '').trim() && (f.a || '').trim());
       await api(`/api/categories/${category.id}`, {
         method: 'PATCH',
         body: {
@@ -183,7 +190,7 @@ function CategoryEditor({ category, onChanged }) {
             {category.featured && <span className="chip bg-secondary/20 text-secondary">{translate("Featured")}</span>}
           </div>
           <p className="text-sm text-on-surface-variant">
-            /{category.slug} · {category.productCount} {translate("live product")}{category.productCount === 1 ? '' : 's'}
+            /{category.slug} · {translate('{count} product(s)', { count: category.productCount || 0 })}
           </p>
         </div>
         <a href={shopperCategoryUrl(category.slug)} target="_blank" rel="noreferrer" className="btn-secondary">
@@ -192,7 +199,7 @@ function CategoryEditor({ category, onChanged }) {
 
       {/* Storefront content */}
       <section className="card p-5 space-y-4" aria-labelledby="cat-content-h">
-        <SectionTitle id="cat-content-h" icon="storefront" title={translate("Storefront content")} hint="Shown in the hero and “About” section of the shopper category page." />
+        <SectionTitle id="cat-content-h" icon="storefront" title={translate("Storefront content")} hint={translate("Shown in the hero and “About” section of the shopper category page.")} />
         <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-3">
           <Field label={translate("Icon")} hint={<>A <a className="text-primary underline" href="https://fonts.google.com/icons" target="_blank" rel="noreferrer">{translate("Material Symbols")}</a> {translate("name, e.g.")} <code>{translate("smartphone")}</code>.</>}>
             <input className="input w-full" value={form.icon} onChange={(e) => set('icon', e.target.value)} placeholder={translate("category")} maxLength={60} />
@@ -201,7 +208,7 @@ function CategoryEditor({ category, onChanged }) {
             <input className="input w-full" type="number" min="0" value={form.sortOrder} onChange={(e) => set('sortOrder', e.target.value)} />
           </Field>
         </div>
-        <Field label={translate("Tagline")} hint={`${form.tagline.length}/160 · One line under the category name.`}>
+        <Field label={translate("Tagline")} hint={`${form.tagline.length}/160 · ${translate('One line under the category name.')}`}>
           <input className="input w-full" value={form.tagline} onChange={(e) => set('tagline', e.target.value)} maxLength={160} />
         </Field>
         <Field label={translate("Introduction")} hint={`${form.description.length}/1200`}>
@@ -228,7 +235,7 @@ function CategoryEditor({ category, onChanged }) {
 
       {/* Buying guide */}
       <section className="card p-5 space-y-3" aria-labelledby="cat-guide-h">
-        <SectionTitle id="cat-guide-h" icon="tips_and_updates" title={translate("Buying guide")} hint="Up to 8 short tips. Shown as cards on the category page." />
+        <SectionTitle id="cat-guide-h" icon="tips_and_updates" title={translate("Buying guide")} hint={translate("Up to 8 short tips. Shown as cards on the category page.")} />
         <RowsEditor
           rows={form.guide}
           onChange={(v) => set('guide', v)}
@@ -244,7 +251,7 @@ function CategoryEditor({ category, onChanged }) {
 
       {/* FAQs */}
       <section className="card p-5 space-y-3" aria-labelledby="cat-faq-h">
-        <SectionTitle id="cat-faq-h" icon="quiz" title={translate("Frequently asked questions")} hint="Up to 12. Shown as an accordion at the bottom of the page." />
+        <SectionTitle id="cat-faq-h" icon="quiz" title={translate("Frequently asked questions")} hint={translate("Up to 12. Shown as an accordion at the bottom of the page.")} />
         <RowsEditor
           rows={form.faqs}
           onChange={(v) => set('faqs', v)}
@@ -280,7 +287,7 @@ function SubcategoriesSection({ category, onChanged }) {
   const [editing, setEditing] = useState(null); // sub or {} for new
   const [busy, setBusy] = useState(null);
   const [err, setErr] = useState('');
-  const subs = category.subcategories;
+  const subs = category.subcategories || [];
 
   async function toggle(s) {
     setBusy(s.id); setErr('');
@@ -312,7 +319,7 @@ function SubcategoriesSection({ category, onChanged }) {
   async function remove(s) {
     const msg = s.productCount > 0
       ? translate('{count} product(s) use “{name}”. It will be archived (hidden) instead of deleted. Continue?', { count: s.productCount, name: s.name })
-      : `Delete “${s.name}”?`;
+      : translate('Delete “{name}”?', { name: s.name });
     if (!window.confirm(msg)) return;
     setBusy(s.id); setErr('');
     try {
@@ -326,7 +333,7 @@ function SubcategoriesSection({ category, onChanged }) {
   return (
     <section className="card p-5 space-y-3" aria-labelledby="cat-subs-h">
       <div className="flex items-start justify-between gap-3 flex-wrap">
-        <SectionTitle id="cat-subs-h" icon="account_tree" title={translate("Subcategories")} hint="Partners choose one when listing a product. Changes save immediately." />
+        <SectionTitle id="cat-subs-h" icon="account_tree" title={translate("Subcategories")} hint={translate("Partners choose one when listing a product. Changes save immediately.")} />
         <button type="button" className="btn-secondary" onClick={() => setEditing({})}><Icon name="add" /> {translate("Add subcategory")}</button>
       </div>
       {err && <div role="alert" className="text-error text-sm">{err}</div>}
@@ -395,13 +402,16 @@ function SubcategoryModal({ category, sub, onClose, onSaved }) {
   async function submit(e) {
     e?.preventDefault?.();
     if (!form.name.trim()) { setErr(translate("Name is required.")); return; }
+    const incomplete = form.guide.some((g) => Boolean((g.title || '').trim()) !== Boolean((g.body || '').trim()))
+      || form.faqs.some((f) => Boolean((f.q || '').trim()) !== Boolean((f.a || '').trim()));
+    if (incomplete) { setErr(translate('Complete each row (both fields) or remove it before saving.')); return; }
     setSaving(true); setErr('');
     const body = { name: form.name.trim(), description: form.description.trim(), icon: form.icon.trim() || null };
     const content = {
       heroImageUrl: form.heroImageUrl || null,
       intro: form.intro.trim() || null,
-      guide: form.guide.filter((g) => g.title.trim() && g.body.trim()),
-      faqs: form.faqs.filter((f) => f.q.trim() && f.a.trim()),
+      guide: form.guide.filter((g) => (g.title || '').trim() && (g.body || '').trim()),
+      faqs: form.faqs.filter((f) => (f.q || '').trim() && (f.a || '').trim()),
     };
     try {
       if (isNew) {
@@ -423,7 +433,7 @@ function SubcategoryModal({ category, sub, onClose, onSaved }) {
       open={Boolean(sub)}
       size="lg"
       onClose={onClose}
-      title={isNew ? `New subcategory in ${category.name}` : `Edit ${sub?.name || ''}`}
+      title={isNew ? translate('New subcategory in {name}', { name: category.name }) : translate('Edit {name}', { name: sub?.name || '' })}
       footer={(
         <>
           <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>{translate("Cancel")}</button>
@@ -435,7 +445,7 @@ function SubcategoryModal({ category, sub, onClose, onSaved }) {
         {[['basics', 'Basics'], ['page', 'Department page'], ['guide', 'Buying tips'], ['faqs', 'FAQs']].map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${tab === k ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant'}`}>
-            {label}
+            {translate(label)}
           </button>
         ))}
       </div>
@@ -444,10 +454,10 @@ function SubcategoryModal({ category, sub, onClose, onSaved }) {
           <div>
             <span className="text-label-md text-on-surface-variant">{translate("Hero image")}</span>
             <div className="mt-1">
-              <ImageField value={form.heroImageUrl} onChange={(v) => setForm({ ...form, heroImageUrl: v })} hint="Shown behind the department title. Leave empty to use the category colours." />
+              <ImageField value={form.heroImageUrl} onChange={(v) => setForm({ ...form, heroImageUrl: v })} hint={translate("Shown behind the department title. Leave empty to use the category colours.")} />
             </div>
           </div>
-          <Field label={translate("Introduction")} hint={`${form.intro.length}/1200 · Shown in “About”. Falls back to the category introduction when empty.`}>
+          <Field label={translate("Introduction")} hint={`${form.intro.length}/1200 · ${translate('Shown in “About”. Falls back to the category introduction when empty.')}`}>
             <textarea className="input w-full min-h-[110px]" value={form.intro} maxLength={1200} onChange={(e) => setForm({ ...form, intro: e.target.value })} />
           </Field>
         </div>
@@ -470,10 +480,10 @@ function SubcategoryModal({ category, sub, onClose, onSaved }) {
         <Field label={translate("Name")}>
           <input autoFocus className="input w-full" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={80} placeholder={translate("e.g. Smartphones")} />
         </Field>
-        <Field label={translate("Short description")} hint={`${form.description.length}/240 · One sentence shown on the shopper tile.`}>
+        <Field label={translate("Short description")} hint={`${form.description.length}/240 · ${translate('One sentence shown on the shopper tile.')}`}>
           <textarea className="input w-full min-h-[80px]" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={240} />
         </Field>
-        <Field label={translate("Icon")} hint="Material Symbols name. Leave empty for a generic label icon.">
+        <Field label={translate("Icon")} hint={translate("Material Symbols name. Leave empty for a generic label icon.")}>
           <div className="flex items-center gap-2">
             <span className="w-10 h-10 rounded-lg bg-surface-low text-primary flex items-center justify-center shrink-0">
               <Icon name={form.icon || 'label'} className="text-[22px]" />
@@ -521,7 +531,7 @@ function CreateCategoryModal({ open, onClose, onCreated }) {
       )}
     >
       <form onSubmit={submit} className="space-y-2">
-        <Field label={translate("Category name")} hint="A URL-safe slug is generated automatically. Add content and subcategories after creating it.">
+        <Field label={translate("Category name")} hint={translate("A URL-safe slug is generated automatically. Add content and subcategories after creating it.")}>
           <input autoFocus className="input w-full" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder={translate("e.g. Outdoor Gear")} />
         </Field>
         {err && <div role="alert" className="text-error text-sm">{err}</div>}
@@ -556,18 +566,21 @@ function Field({ label, hint, children }) {
 
 function Toggle({ checked, onChange, label }) {
   return (
-    <label className="inline-flex items-center gap-2 cursor-pointer select-none text-sm">
+    <span className="inline-flex items-center gap-2 select-none text-sm">
       <button
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label}
         onClick={() => onChange(!checked)}
-        className={`relative w-10 h-6 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-outline-variant'}`}
+        className="min-w-[44px] min-h-[44px] flex items-center justify-center"
       >
-        <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-4' : ''}`} />
+        <span className={`relative w-10 h-6 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-outline-variant'}`}>
+          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-4' : ''}`} />
+        </span>
       </button>
       {label}
-    </label>
+    </span>
   );
 }
 
@@ -579,7 +592,7 @@ function IconBtn({ icon, label, onClick, disabled, danger }) {
       disabled={disabled}
       aria-label={label}
       title={label}
-      className={`w-8 h-8 rounded-md flex items-center justify-center disabled:opacity-30 ${danger ? 'text-error hover:bg-error/10' : 'text-on-surface-variant hover:bg-surface-low'}`}
+      className={`w-10 h-10 min-w-[40px] min-h-[40px] rounded-md flex items-center justify-center disabled:opacity-30 ${danger ? 'text-error hover:bg-error/10' : 'text-on-surface-variant hover:bg-surface-low'}`}
     >
       <Icon name={icon} className="text-[18px]" />
     </button>
@@ -597,7 +610,7 @@ function RowsEditor({ rows, onChange, fields, max, addLabel, blank }) {
           <span className="w-7 h-7 rounded-full bg-primary/10 text-primary text-sm font-semibold flex items-center justify-center shrink-0 mt-6">{i + 1}</span>
           <div className="flex-1 space-y-2 min-w-0">
             {fields.map((f) => (
-              <Field key={f.key} label={translate(f.label)}>
+              <Field key={f.key} label={f.label}>
                 {f.multiline
                   ? <textarea className="input w-full min-h-[70px]" value={r[f.key] || ''} maxLength={f.max} onChange={(e) => update(i, f.key, e.target.value)} />
                   : <input className="input w-full" value={r[f.key] || ''} maxLength={f.max} onChange={(e) => update(i, f.key, e.target.value)} />}
@@ -609,7 +622,7 @@ function RowsEditor({ rows, onChange, fields, max, addLabel, blank }) {
       ))}
       {rows.length < max && (
         <button type="button" className="btn-secondary" onClick={() => onChange([...rows, { ...blank }])}>
-          <Icon name="add" /> {addLabel}
+          <Icon name="add" /> {translate(addLabel)}
         </button>
       )}
     </div>

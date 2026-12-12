@@ -1,4 +1,4 @@
-import { t as translate } from '../i18n/core';
+import { t as translate, getLocale } from '../i18n/core';
 // TrackingMap — small Leaflet + OpenStreetMap wrapper for courier tracking.
 // Kept in sync across Internal_Web_Admin, Partner_Web_Vendor and
 // APP_shopper_and_buyer (copy changes to all three).
@@ -14,6 +14,10 @@ import 'leaflet/dist/leaflet.css';
 
 const COLORS = { courier: '#1d4ed8', dropoff: '#16a34a', stale: '#9ca3af' };
 
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function icon(kind, label) {
   const color = COLORS[kind] || COLORS.courier;
   const glyph = kind === 'dropoff' ? 'flag' : 'two_wheeler';
@@ -21,7 +25,7 @@ function icon(kind, label) {
     className: '',
     iconSize: [34, 34],
     iconAnchor: [17, 17],
-    html: `<div title="${label || ''}" style="width:34px;height:34px;border-radius:50%;background:${color};
+    html: `<div title="${escapeHtml(label)}" style="width:34px;height:34px;border-radius:50%;background:${color};
       border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;
       color:#fff;"><span class="material-symbols-outlined" style="font-size:18px">${glyph}</span></div>`,
   });
@@ -47,11 +51,11 @@ export default function TrackingMap({ markers = [], route = [], height = 260, fo
     if (!map.current) return;
     layer.current.clearLayers();
     const points = [];
-    if (route.length > 1) {
+    if (Array.isArray(route) && route.length > 1) {
       L.polyline(route, { color: COLORS.courier, weight: 4, opacity: 0.6 }).addTo(layer.current);
       points.push(...route);
     }
-    for (const m of markers) {
+    for (const m of (Array.isArray(markers) ? markers : [])) {
       if (m.lat == null || m.lng == null) continue;
       const mk = L.marker([m.lat, m.lng], { icon: icon(m.kind, m.label) }).addTo(layer.current);
       if (m.label) mk.bindTooltip(m.label, { direction: 'top', offset: [0, -16] });
@@ -74,5 +78,5 @@ export function ago(at) {
   const s = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 1000));
   if (s < 60) return translate('{count}s ago', { count: s });
   if (s < 3600) return translate('{count} min ago', { count: Math.round(s / 60) });
-  return new Date(at).toLocaleTimeString();
+  return new Date(at).toLocaleTimeString(getLocale());
 }

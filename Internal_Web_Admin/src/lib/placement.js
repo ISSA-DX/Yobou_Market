@@ -4,6 +4,7 @@
 // (PlacementSection), the admin bulk tool and the product list badges.
 //
 // Kept identical in Internal_Web_Admin and Partner_Web_Vendor by copy.
+import { t as translate } from '../i18n/core';
 
 export const SURFACE_GROUPS = [
   {
@@ -62,9 +63,9 @@ export function placementFromProduct(p) {
 
 /** Pins in the shape the form and API use: [{ name, subcategory|null }]. */
 export function pinsFromProduct(p) {
-  return (Array.isArray(p?.extraCategories) ? p.extraCategories : []).map((e) => (
-    typeof e === 'string' ? { name: e, subcategory: null } : { name: e.name, subcategory: e.subcategory || null }
-  ));
+  return (Array.isArray(p?.extraCategories) ? p.extraCategories : [])
+    .map((e) => (typeof e === 'string' ? { name: e, subcategory: null } : { name: e?.name, subcategory: e?.subcategory || null }))
+    .filter((pin) => pin.name);
 }
 
 export const pinLabel = (pin) => (pin.subcategory ? `${pin.name} › ${pin.subcategory}` : pin.name);
@@ -76,14 +77,14 @@ export const pinLabel = (pin) => (pin.subcategory ? `${pin.name} › ${pin.subca
 export function describePlacements(form) {
   const out = [];
   if (form.category) {
-    out.push({ icon: 'category', text: form.subcategory ? `${form.category} › ${form.subcategory} page` : `${form.category} page` });
+    out.push({ icon: 'category', text: translate('{name} page', { name: form.subcategory ? `${form.category} › ${form.subcategory}` : form.category }) });
   }
-  for (const pin of pinsFromProduct(form)) out.push({ icon: 'push_pin', text: `${pinLabel(pin)} page (pinned)` });
+  for (const pin of pinsFromProduct(form)) out.push({ icon: 'push_pin', text: translate('{name} page (pinned)', { name: pinLabel(pin) }) });
   const hasDeal = form.compareAtPriceCents != null && Number(form.compareAtPriceCents) > Number(form.priceCents || 0);
   for (const s of SURFACES) {
     if (!form[s.key]) continue;
     if (s.key === 'showOnDeals' && !hasDeal) continue; // needs a deal price to show
-    out.push({ icon: s.icon, text: s.label });
+    out.push({ icon: s.icon, text: translate(s.label) });
   }
   return out;
 }

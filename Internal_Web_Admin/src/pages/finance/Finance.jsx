@@ -4,7 +4,8 @@
 //   - Payout requests: pay (with transfer reference) or reject (refunds the balance)
 //   - Stores: balance, sales, commission rate (editable per store)
 // Server: routes/finance.js. Courier cash is settled from Deliveries → Couriers.
-import StatusBadge from '../../components/StatusBadge';
+import StatusBadge, { statusLabel } from '../../components/StatusBadge';
+import { payoutMethodLabel } from '../../lib/labels';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
@@ -15,11 +16,6 @@ import { useApi, RetryError } from '../../useApi.jsx';
 import { t as translate, getLocale } from '../../i18n/core';
 
 const money = (c) => `$${((c || 0) / 100).toFixed(2)}`;
-const PAYOUT_STYLES = {
-  REQUESTED: 'bg-secondary/20 text-secondary',
-  PAID: 'bg-tertiary-container/20 text-tertiary',
-  REJECTED: 'bg-error/10 text-error',
-};
 
 export default function Finance() {
   const financeApi = useApi('/api/admin/finance');
@@ -64,6 +60,12 @@ export default function Finance() {
             <option value="">{translate("All")}</option>
           </select>
         </div>
+        {payoutsApi.error && !payoutsApi.data && (
+          <div className="card p-4 bg-error/10 text-error text-sm flex items-center justify-between">
+            <span>{translate("Could not load finance.")}</span>
+            <button onClick={payoutsApi.refetch} className="text-primary font-semibold min-h-[44px] px-2">{translate("Retry")}</button>
+          </div>
+        )}
         <div className="card overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-label-md text-on-surface-variant">
@@ -84,12 +86,12 @@ export default function Finance() {
                 <tr key={p.id} className="border-t border-outline-variant/20">
                   <td className="px-4 py-3 font-semibold">{p.vendor?.businessName}</td>
                   <td className="px-4 py-3 text-on-surface-variant">{new Date(p.requestedAt).toLocaleString(getLocale())}</td>
-                  <td className="px-4 py-3">{p.method}</td>
+                  <td className="px-4 py-3">{payoutMethodLabel(p.method)}</td>
                   <td className="px-4 py-3 text-right font-semibold">{money(p.amountCents)}</td>
                   <td className="px-4 py-3">
                     <StatusBadge status={p.status} />
                     {(p.reference || p.adminNote) && (
-                      <div className="text-label-md text-on-surface-variant mt-1">{p.reference ? `Ref ${p.reference}` : p.adminNote}</div>
+                      <div className="text-label-md text-on-surface-variant mt-1">{p.reference ? translate('Ref {reference}', { reference: p.reference }) : p.adminNote}</div>
                     )}
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
@@ -123,17 +125,17 @@ export default function Finance() {
             </thead>
             <tbody>
               {!f && <tr><td colSpan={6} className="px-4 py-8 text-center text-on-surface-variant">{translate("Loading…")}</td></tr>}
-              {f?.stores.map((s) => (
+              {(f?.stores || []).map((s) => (
                 <tr key={s.vendorId} className="border-t border-outline-variant/20">
                   <td className="px-4 py-3">
                     <div className="font-semibold">{s.businessName}</div>
-                    {s.status !== 'APPROVED' && <div className="text-label-md text-error">{s.status}</div>}
+                    {s.status && s.status !== 'APPROVED' && <div className="text-label-md text-error">{statusLabel(s.status)}</div>}
                   </td>
                   <td className="px-4 py-3 text-right">{money(s.grossSalesCents)}</td>
                   <td className="px-4 py-3 text-right text-tertiary">{money(s.commissionCents)}</td>
                   <td className="px-4 py-3 text-right">
                     <button onClick={() => setCommission(s)} className="font-semibold text-primary hover:underline" title={translate("Change commission rate")}>
-                      {(s.commissionBps / 100).toFixed(1)}%
+                      {((s.commissionBps || 0) / 100).toFixed(1)}%
                     </button>
                   </td>
                   <td className="px-4 py-3 text-right font-semibold">{money(s.balanceCents)}</td>
@@ -155,6 +157,10 @@ function ReviewModal({ review, onClose, onDone }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  // A reference typed for one payout must never carry into the next.
+  const reviewKey = review ? `${review.payout.id}:${review.decision}` : '';
+  const [seenKey, setSeenKey] = useState('');
+  if (reviewKey !== seenKey) { setSeenKey(reviewKey); setText(''); setErr(''); }
   if (!review) return null;
   const pay = review.decision === 'pay';
   const p = review.payout;
@@ -169,7 +175,7 @@ function ReviewModal({ review, onClose, onDone }) {
       setText('');
       onDone();
     } catch (e) {
-      setErr(e?.data?.error === 'ALREADY_REVIEWED' ? 'Someone already handled this payout.' : 'Could not update the payout.');
+      setErr(translate(e?.data?.error === 'ALREADY_REVIEWED' ? 'Someone already handled this payout.' : 'Could not update the payout.'));
     } finally {
       setBusy(false);
     }
@@ -191,7 +197,7 @@ function ReviewModal({ review, onClose, onDone }) {
     >
       <label className="block text-sm">
         <span className="text-label-md text-on-surface-variant">
-          {pay ? `Transfer reference (${p.method})` : translate("Reason (sent to the store; the amount returns to their balance)")}
+          {pay ? translate('Transfer reference ({method})', { method: payoutMethodLabel(p.method) }) : translate("Reason (sent to the store; the amount returns to their balance)")}
         </span>
         <input className="input mt-1" value={text} onChange={(e) => setText(e.target.value)} placeholder={pay ? translate("e.g. OM-2026-10-14-8831") : ''} />
       </label>
@@ -224,7 +230,7 @@ function CommissionModal({ store, onClose, onDone }) {
     <Modal
       open
       onClose={() => { setPct(''); onClose(); }}
-      title={`Commission · ${store.businessName}`}
+      title={translate('Commission · {name}', { name: store.businessName })}
       footer={(
         <>
           <button onClick={() => { setPct(''); onClose(); }} className="btn-secondary">{translate("Cancel")}</button>

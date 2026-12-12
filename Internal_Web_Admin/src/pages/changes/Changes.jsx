@@ -1,4 +1,4 @@
-import StatusBadge from '../../components/StatusBadge';
+import StatusBadge, { statusLabel } from '../../components/StatusBadge';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
@@ -7,12 +7,6 @@ import { pinsFromProduct, pinLabel } from '../../lib/placement';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
 import { t as translate, getLocale } from '../../i18n/core';
-
-const STATUS_TONE = {
-  PENDING: 'bg-secondary/20 text-on-secondary',
-  APPROVED: 'bg-tertiary-container/20 text-tertiary',
-  REJECTED: 'bg-error/10 text-error',
-};
 
 const ACTION_ICON = {
   CREATE: 'add_box',
@@ -30,11 +24,9 @@ export default function Changes() {
   const [filter, setFilter] = useState('PENDING');
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
-  const { data, error, loading, refetch } = useApi(
-    `/api/product-changes${filter !== 'ALL' ? `?status=${filter}` : ''}`
-  );
+  const { data, error, loading, refetch } = useApi('/api/product-changes');
 
-  const changes = data?.changes || [];
+  const changes = (data?.changes || []).filter((c) => filter === 'ALL' || c.status === filter);
   const counts = useMemo(() => {
     const acc = { PENDING: 0, APPROVED: 0, REJECTED: 0 };
     (data?.changes || []).forEach((c) => { if (acc[c.status] !== undefined) acc[c.status] += 1; });
@@ -45,10 +37,13 @@ export default function Changes() {
     setErr(''); setInfo('');
     try {
       await api(`/api/product-changes/${c.id}/approve`, { method: 'POST', body: {} });
-      setInfo(`Approved ${ACTION_LABEL[c.action].toLowerCase()} for ${vendorName(c)}.`);
+      setInfo(translate('Approved {action} for {name}.', {
+        action: translate(ACTION_LABEL[c.action] || 'Edit').toLowerCase(),
+        name: vendorName(c),
+      }));
       refetch();
     } catch (e) {
-      setErr(e.data?.error || 'Could not approve change.');
+      setErr(translate('Could not approve change.'));
     }
   }
 
@@ -58,10 +53,10 @@ export default function Changes() {
     setErr(''); setInfo('');
     try {
       await api(`/api/product-changes/${c.id}/reject`, { method: 'POST', body: { adminNote: note.trim() } });
-      setInfo(`Rejected change for ${vendorName(c)}.`);
+      setInfo(translate('Rejected change for {name}.', { name: vendorName(c) }));
       refetch();
     } catch (e) {
-      setErr(e.data?.error || 'Could not reject change.');
+      setErr(translate('Could not reject change.'));
     }
   }
 
@@ -92,18 +87,14 @@ export default function Changes() {
       )}
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar">
-        {[
-          { id: 'PENDING', label: `Pending (${counts.PENDING || 0})` },
-          { id: 'APPROVED', label: `Approved (${counts.APPROVED || 0})` },
-          { id: 'REJECTED', label: `Rejected (${counts.REJECTED || 0})` },
-          { id: 'ALL', label: translate("All") },
-        ].map((t) => (
+        {['PENDING', 'APPROVED', 'REJECTED', 'ALL'].map((id) => (
           <button
-            key={t.id}
-            onClick={() => setFilter(t.id)}
-            className={`px-3 py-1.5 rounded-full text-label-md font-semibold whitespace-nowrap ${filter === t.id ? 'bg-primary text-white' : 'bg-surface-high text-on-surface-variant'}`}
+            key={id}
+            onClick={() => setFilter(id)}
+            aria-pressed={filter === id}
+            className={`px-3 py-1.5 min-h-[44px] rounded-full text-label-md font-semibold whitespace-nowrap ${filter === id ? 'bg-primary text-white' : 'bg-surface-high text-on-surface-variant'}`}
           >
-            {translate(t.label)}
+            {id === 'ALL' ? translate("All") : statusLabel(id)}{id !== 'ALL' ? ` (${counts[id] || 0})` : ''}
           </button>
         ))}
       </div>
@@ -130,7 +121,7 @@ export default function Changes() {
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold">{ACTION_LABEL[c.action]}</span>
+                    <span className="font-bold">{translate(ACTION_LABEL[c.action] || 'Edit')}</span>
                     <span className="text-on-surface-variant text-sm">·</span>
                     <span className="text-sm text-on-surface-variant">{vendorName(c)}</span>
                     {c.product && (
@@ -190,7 +181,7 @@ function ChangeDiff({ change }) {
   const fields = [];
   if (change.proposedName !== null) fields.push({ label: translate("Name"), value: change.proposedName });
   if (change.proposedDescription !== null && change.action === 'CREATE') {
-    fields.push({ label: translate("Description"), value: change.proposedDescription || '(empty)' });
+    fields.push({ label: translate("Description"), value: change.proposedDescription || translate('(empty)') });
   }
   if (change.proposedDescription !== null && change.action === 'UPDATE' && change.proposedDescription) {
     fields.push({ label: translate("Description"), value: change.proposedDescription });
@@ -199,41 +190,41 @@ function ChangeDiff({ change }) {
     fields.push({ label: translate("Price"), value: `$${(change.proposedPriceCents / 100).toFixed(2)}` });
   }
   if (change.proposedCategory !== null) fields.push({ label: translate("Category"), value: change.proposedCategory });
-  if (change.proposedSubcategory != null) fields.push({ label: translate("Subcategory"), value: change.proposedSubcategory || '— (cleared)' });
+  if (change.proposedSubcategory != null) fields.push({ label: translate("Subcategory"), value: change.proposedSubcategory || translate('— (cleared)') });
   if (change.proposedStock !== null) fields.push({ label: translate("Stock"), value: change.proposedStock });
-  if (change.proposedStatus !== null) fields.push({ label: translate("Visibility"), value: change.proposedStatus });
+  if (change.proposedStatus !== null) fields.push({ label: translate("Visibility"), value: statusLabel(change.proposedStatus) });
   // Placements — only show the row when the vendor touched the flag
   // (null = "leave the existing Product column alone" on UPDATE, the
   // standard proposed* convention). On CREATE any non-null value
   // should render; null falls through to the schema defaults.
   if (change.proposedShowOnHome !== null) {
-    fields.push({ label: translate("Show on Home"), value: change.proposedShowOnHome ? 'On' : 'Off' });
+    fields.push({ label: translate("Show on Home"), value: translate(change.proposedShowOnHome ? 'On' : 'Off') });
   }
   if (change.proposedShowOnDeals !== null) {
-    fields.push({ label: translate("Show on Deals"), value: change.proposedShowOnDeals ? 'On' : 'Off' });
+    fields.push({ label: translate("Show on Deals"), value: translate(change.proposedShowOnDeals ? 'On' : 'Off') });
   }
   if (change.proposedShowOnFlashDeals !== null) {
-    fields.push({ label: translate("Show on Flash"), value: change.proposedShowOnFlashDeals ? 'On' : 'Off' });
+    fields.push({ label: translate("Show on Flash"), value: translate(change.proposedShowOnFlashDeals ? 'On' : 'Off') });
   }
   if (change.proposedShowOnSearch !== null) {
-    fields.push({ label: translate("Show in Search"), value: change.proposedShowOnSearch ? 'On' : 'Off' });
+    fields.push({ label: translate("Show in Search"), value: translate(change.proposedShowOnSearch ? 'On' : 'Off') });
   }
   if (change.proposedShowOnRecentDeals != null) {
-    fields.push({ label: translate("Recent deals"), value: change.proposedShowOnRecentDeals ? 'On' : 'Off' });
+    fields.push({ label: translate("Recent deals"), value: translate(change.proposedShowOnRecentDeals ? 'On' : 'Off') });
   }
   if (change.proposedShowOnNewArrivals != null) {
-    fields.push({ label: translate("New arrivals"), value: change.proposedShowOnNewArrivals ? 'On' : 'Off' });
+    fields.push({ label: translate("New arrivals"), value: translate(change.proposedShowOnNewArrivals ? 'On' : 'Off') });
   }
   if (change.proposedShowOnCategorySpotlight != null) {
-    fields.push({ label: translate("Category spotlight"), value: change.proposedShowOnCategorySpotlight ? 'On' : 'Off' });
+    fields.push({ label: translate("Category spotlight"), value: translate(change.proposedShowOnCategorySpotlight ? 'On' : 'Off') });
   }
 
   return (
     <div className="bg-surface-low rounded-md p-3">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
         {fields.map((f) => (
-          <div key={translate(f.label)}>
-            <span className="text-on-surface-variant">{translate(f.label)}: </span>
+          <div key={f.label}>
+            <span className="text-on-surface-variant">{f.label}: </span>
             <span className="font-semibold">{f.value}</span>
           </div>
         ))}
@@ -290,5 +281,5 @@ function ChangeDiff({ change }) {
 }
 
 function vendorName(change) {
-  return change.vendor?.businessName || 'Unknown vendor';
+  return change.vendor?.businessName || translate('Unknown vendor');
 }
