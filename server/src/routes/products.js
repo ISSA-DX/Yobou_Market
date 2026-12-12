@@ -16,10 +16,15 @@ const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
 
 function parseImageUrls(product) {
   if (!product || typeof product.imageUrls !== 'string') return product;
+  // discountPercent rides along on every serialized product (home
+  // sections, lists, detail) so clients never recompute it differently.
+  const discountPercent = product.compareAtPriceCents > product.priceCents
+    ? Math.round(((product.compareAtPriceCents - product.priceCents) / product.compareAtPriceCents) * 100)
+    : 0;
   try {
-    return { ...product, imageUrls: JSON.parse(product.imageUrls) };
+    return { ...product, imageUrls: JSON.parse(product.imageUrls), discountPercent };
   } catch {
-    return { ...product, imageUrls: [] };
+    return { ...product, imageUrls: [], discountPercent };
   }
 }
 
@@ -320,9 +325,12 @@ async function loadPublicCategories() {
 // `count` is kept alongside `productCount` for older shopper builds.
 function publicSummary(c) {
   return {
+    id: c.id,
     name: c.name,
     slug: c.slug,
     icon: c.icon,
+    imageUrl: c.imageUrl || null,
+    sortOrder: c.sortOrder,
     tagline: c.tagline,
     featured: c.featured,
     count: c.productCount,
@@ -576,6 +584,10 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
         proposedShowOnRecentDeals: rest.showOnRecentDeals ?? null,
         proposedShowOnNewArrivals: rest.showOnNewArrivals ?? null,
         proposedShowOnCategorySpotlight: rest.showOnCategorySpotlight ?? null,
+        proposedShowOnBestSellers: rest.showOnBestSellers ?? null,
+        proposedDealStartsAt: rest.dealStartsAt ? new Date(rest.dealStartsAt) : null,
+        proposedDealEndsAt: rest.dealEndsAt ? new Date(rest.dealEndsAt) : null,
+        proposedHomePinOrder: rest.homePinOrder ?? null,
         proposedExtraCategories:  JSON.stringify(normalizedExtras),
         status: 'PENDING',
       },
@@ -611,7 +623,14 @@ router.post('/admin', requireAuth, requireRole('ADMIN'), async (req, res, next) 
         ? variants.reduce((s, v) => s + (typeof v.stock === 'number' ? v.stock : 0), 0)
         : data.stock;
       const created = await tx.product.create({
-        data: { ...stringifyImageUrls(rest), subcategory: normalizeSubcategory(rest.subcategory), stock },
+        data: {
+          ...stringifyImageUrls(rest),
+          subcategory: normalizeSubcategory(rest.subcategory),
+          dealStartsAt: rest.dealStartsAt ? new Date(rest.dealStartsAt) : null,
+          dealEndsAt: rest.dealEndsAt ? new Date(rest.dealEndsAt) : null,
+          homePinOrder: rest.homePinOrder ?? null,
+          stock,
+        },
       });
       if (Array.isArray(variants) && variants.length > 0) {
         await applyVariants(tx, created.id, variants.map((v) => ({ ...v, id: undefined })));
@@ -668,6 +687,17 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
       }
     }
 
+    // Deal-window cross-check against the live product when only one
+    // bound is being changed.
+    const nextDealStart = data.dealStartsAt !== undefined ? data.dealStartsAt : product.dealStartsAt;
+    const nextDealEnd = data.dealEndsAt !== undefined ? data.dealEndsAt : product.dealEndsAt;
+    if (nextDealStart && nextDealEnd && new Date(nextDealEnd) < new Date(nextDealStart)) {
+      return res.status(400).json({
+        error: 'INVALID_INPUT',
+        issues: [{ path: ['dealEndsAt'], message: 'dealEndsAt must not be before dealStartsAt' }],
+      });
+    }
+
     // Admin updates apply immediately; vendor updates go through approval.
     if (isAdmin) {
       const updated = await prisma.$transaction(async (tx) => {
@@ -679,6 +709,9 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
         const { variants, extraCategories, ...rest } = data;
         const updateData = stringifyImageUrls(rest);
         if (rest.subcategory !== undefined) updateData.subcategory = normalizeSubcategory(rest.subcategory);
+        // Home deal window: explicit null clears the bound, a string sets it.
+        if (rest.dealStartsAt !== undefined) updateData.dealStartsAt = rest.dealStartsAt ? new Date(rest.dealStartsAt) : null;
+        if (rest.dealEndsAt !== undefined) updateData.dealEndsAt = rest.dealEndsAt ? new Date(rest.dealEndsAt) : null;
         // If variants are provided, recompute Product.stock. If variants
         // is an empty array, that's "clear all variants" — stock falls
         // back to the legacy `data.stock` (or stays where it is if the
@@ -754,6 +787,10 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
         proposedShowOnRecentDeals: data.showOnRecentDeals ?? null,
         proposedShowOnNewArrivals: data.showOnNewArrivals ?? null,
         proposedShowOnCategorySpotlight: data.showOnCategorySpotlight ?? null,
+        proposedShowOnBestSellers: data.showOnBestSellers ?? null,
+        proposedDealStartsAt: data.dealStartsAt ? new Date(data.dealStartsAt) : null,
+        proposedDealEndsAt: data.dealEndsAt ? new Date(data.dealEndsAt) : null,
+        proposedHomePinOrder: data.homePinOrder ?? null,
         // Extra categories: normalize then JSON-encode. The change
         // record only carries a JSON snapshot; the approval path
         // reconciles the join table.

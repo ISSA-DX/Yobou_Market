@@ -71,8 +71,8 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
       type="button"
       onClick={handleAdd}
       disabled={outOfStock || adding || !onAdd}
-      aria-label={added ? translate("Added to cart") : `Add ${product.name} to cart`}
-      className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center transition active:scale-90 ${
+      aria-label={added ? translate("Added to cart") : translate('Add {name} to cart', { name: product.name })}
+      className={`shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition active:scale-90 ${
         added
           ? 'bg-emerald-500 text-white'
           : outOfStock || !onAdd
@@ -125,7 +125,7 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
             if (!saved) replayAnimation(e.currentTarget, 'anim-heart');
             toggleWishlist(product.id);
           }}
-          className={`absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center shadow-card transition active:scale-90 ${
+          className={`absolute top-1 right-1 w-11 h-11 rounded-full flex items-center justify-center shadow-card transition active:scale-90 ${
             saved ? 'bg-white text-sale' : 'bg-white/90 text-on-surface-variant hover:text-sale'
           }`}
         >
@@ -164,7 +164,7 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
           <Icon name={lowStock ? 'local_fire_department' : 'local_shipping'} className="text-[14px]" />
           {lowStock
             ? translate('Only {count} left', { count: productStock })
-            : freeDelivery ? translate("Free delivery") : `${formatPrice(499, currency)} delivery`}
+            : freeDelivery ? translate("Free delivery") : translate('Delivery calculated at checkout')}
         </div>
       </div>
     </div>
@@ -180,7 +180,7 @@ export function ProductCardSkeleton() {
         <div className="h-3.5 skeleton w-2/3" />
         <div className="flex items-end justify-between pt-2">
           <div className="h-5 skeleton w-1/3" />
-          <div className="w-10 h-10 skeleton rounded-full" />
+          <div className="w-11 h-11 skeleton rounded-full" />
         </div>
       </div>
     </div>

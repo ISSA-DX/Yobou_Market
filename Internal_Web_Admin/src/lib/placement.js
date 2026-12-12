@@ -2,6 +2,9 @@
 // it lives in the shopper app. Mirrors server/src/lib/placement.js (the
 // flag keys and defaults must match). Used by the product form
 // (PlacementSection), the admin bulk tool and the product list badges.
+// Labels name the shopper home sections (Accueil & sections design):
+// Home, Deals of the day, Best sellers, New arrivals, Flash deals,
+// Recent deals, Category spotlight, Search.
 //
 // Kept identical in Internal_Web_Admin and Partner_Web_Vendor by copy.
 import { t as translate } from '../i18n/core';
@@ -27,7 +30,8 @@ export const SURFACE_GROUPS = [
     title: 'Home page',
     icon: 'home',
     items: [
-      { key: 'showOnHome', label: 'Home feed', short: 'Home', icon: 'grid_view', default: true, helper: 'Appear in the main product feed on Home.' },
+      { key: 'showOnHome', label: 'Home', short: 'Home', icon: 'grid_view', default: true, helper: 'Appear in the main product feed on the home page.' },
+      { key: 'showOnBestSellers', label: 'Best sellers', short: 'Best sellers', icon: 'emoji_events', default: false, helper: 'Eligible for the “Best sellers” section on the home page (ranked by sales).' },
       { key: 'showOnNewArrivals', label: 'New arrivals', short: 'New', icon: 'new_releases', default: true, helper: 'Appear in “New arrivals” on Home and “New in …” on its category page, newest first.' },
       { key: 'showOnRecentDeals', label: 'Recent deals', short: 'Recent deals', icon: 'history', default: false, helper: 'Feature in the Home “Recent deals” rail. Best with a deal price set.' },
     ],
@@ -37,7 +41,7 @@ export const SURFACE_GROUPS = [
     title: 'Deals',
     icon: 'local_offer',
     items: [
-      { key: 'showOnDeals', label: 'Deals', short: 'Deals', icon: 'sell', default: true, helper: 'Allowed in the Deals rails on Home and “Top deals” on category pages — only when it has a deal price.' },
+      { key: 'showOnDeals', label: 'Deals of the day', short: 'Deals', icon: 'sell', default: true, helper: 'Allowed in the Deals rails on Home and “Top deals” on category pages — only when it has a deal price.' },
       { key: 'showOnFlashDeals', label: 'Flash deals', short: 'Flash', icon: 'bolt', default: false, helper: 'Feature in Flash deals (with countdown) on Home and on its category pages.' },
     ],
   },
@@ -46,7 +50,7 @@ export const SURFACE_GROUPS = [
     title: 'Search',
     icon: 'search',
     items: [
-      { key: 'showOnSearch', label: 'Search results', short: 'Search', icon: 'manage_search', default: true, helper: 'Match shoppers’ searches across the app.' },
+      { key: 'showOnSearch', label: 'Search', short: 'Search', icon: 'manage_search', default: true, helper: 'Match shoppers’ searches across the app.' },
     ],
   },
 ];

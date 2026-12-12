@@ -41,7 +41,7 @@ function journeyStep(o) {
 export default function Orders() {
   const navigate = useNavigate();
   const currency = useStore((s) => s.user?.currency || 'USD');
-  const language = useStore((s) => s.user?.language || 'en');
+  const language = useStore((s) => s.language);
   const { data, error, loading, refetch } = useApi('/api/orders');
   const orders = data?.orders || [];
   const [tab, setTab] = useState('all');

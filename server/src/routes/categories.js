@@ -168,6 +168,7 @@ function serializeCategory(c, counts = {}, subCounts = {}, { includeInactiveSubs
     slug: c.slug,
     isActive: c.isActive,
     icon: c.icon,
+    imageUrl: c.imageUrl || null,
     tagline: c.tagline,
     description: c.description,
     featured: c.featured,
@@ -348,7 +349,15 @@ router.post('/', requireAuth, requireRole('ADMIN'), async (req, res, next) => {
     }
     try {
       const created = await prisma.category.create({
-        data: { name: data.name, slug, isActive: true },
+        data: {
+          name: data.name,
+          slug,
+          isActive: true,
+          imageUrl: data.imageUrl || null,
+          icon: data.icon || null,
+          featured: Boolean(data.featured),
+          sortOrder: data.sortOrder ?? 0,
+        },
       });
       await audit(req.user.id, {
         action: 'category.create',
@@ -396,6 +405,7 @@ router.patch('/:id', requireAuth, requireRole('ADMIN'), async (req, res, next) =
     if (data.slug) patch.slug = slugify(data.slug);
     if (typeof data.isActive === 'boolean') patch.isActive = data.isActive;
     if (data.icon !== undefined) patch.icon = data.icon || null;
+    if (data.imageUrl !== undefined) patch.imageUrl = data.imageUrl || null;
     if (data.tagline !== undefined) patch.tagline = data.tagline || null;
     if (data.description !== undefined) patch.description = data.description || null;
     if (typeof data.featured === 'boolean') patch.featured = data.featured;

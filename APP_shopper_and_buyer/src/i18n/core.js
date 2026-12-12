@@ -22,6 +22,12 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'en', name: 'English' },
 ];
 const STORAGE_KEY = 'yobou:language';
+// Set when the user explicitly picks a language (login / onboarding /
+// settings chooser). An explicit choice is the single source of truth:
+// it must never be overwritten by the server profile's stored language
+// on login, boot session restore, or guest-session creation — instead
+// the profile is synced TO the explicit choice (see store.js setUser).
+const EXPLICIT_KEY = 'yobou:language-explicit';
 const catalogues = { en, fr };
 const listeners = new Set();
 
@@ -66,13 +72,25 @@ export function getLocale(language = currentLanguage) {
   return language === 'fr' ? 'fr-FR' : 'en-US';
 }
 
-export function setLanguage(value, { persist = true } = {}) {
+export function hasExplicitLanguageChoice() {
+  try {
+    return localStorage.getItem(EXPLICIT_KEY) === '1'
+      && normalizeLanguage(localStorage.getItem(STORAGE_KEY)) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function setLanguage(value, { persist = true, explicit = false } = {}) {
   const next = normalizeLanguage(value);
   if (!next) return currentLanguage;
   const changed = next !== currentLanguage;
   currentLanguage = next;
   if (persist) {
-    try { localStorage.setItem(STORAGE_KEY, next); } catch { /* ignore */ }
+    try {
+      localStorage.setItem(STORAGE_KEY, next);
+      if (explicit) localStorage.setItem(EXPLICIT_KEY, '1');
+    } catch { /* ignore */ }
   }
   applyDocumentLanguage();
   if (changed) {

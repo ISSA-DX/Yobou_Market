@@ -5,14 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/generate_launcher_icons.mjs",
     "build": "vite build",
+    "prebuild:prod": "node scripts/generate_launcher_icons.mjs",
     "build:prod": "vite build --mode production",
     "preview": "vite preview",
     "cap:sync": "cap sync",
     "cap:open:android": "cap open android",
     "android:build:aab": "cap sync && cd android && .\\gradlew assembleRelease",
     "android:build:apk": "cap sync && cd android && .\\gradlew assembleDebug",
-    "test:i18n": "node --test src/i18n/i18n.test.js"
+    "test:i18n": "node --test src/i18n/i18n.test.js",
+    "test:unit": "node --test src/lib/homeSections.test.js"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.1",
@@ -34,6 +37,7 @@
     "@vitejs/plugin-react": "^4.3.3",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
+    "sharp": "^0.34.5",
     "tailwindcss": "^3.4.14",
     "vite": "^5.4.10"
   }

@@ -102,6 +102,10 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
         proposedShowOnRecentDeals: data.showOnRecentDeals ?? null,
         proposedShowOnNewArrivals: data.showOnNewArrivals ?? null,
         proposedShowOnCategorySpotlight: data.showOnCategorySpotlight ?? null,
+        proposedShowOnBestSellers: data.showOnBestSellers ?? null,
+        proposedDealStartsAt: data.dealStartsAt ? new Date(data.dealStartsAt) : null,
+        proposedDealEndsAt: data.dealEndsAt ? new Date(data.dealEndsAt) : null,
+        proposedHomePinOrder: data.homePinOrder ?? null,
         // Extra categories: JSON snapshot of the normalized list (trim,
         // drop empties, dedupe, cap 10, cap 80 chars each). The approve
         // path reconciles the CategoryExtra join table from this string.
@@ -228,6 +232,10 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
             showOnRecentDeals: change.proposedShowOnRecentDeals ?? false,
             showOnNewArrivals: change.proposedShowOnNewArrivals ?? true,
             showOnCategorySpotlight: change.proposedShowOnCategorySpotlight ?? false,
+            showOnBestSellers: change.proposedShowOnBestSellers ?? true,
+            dealStartsAt: change.proposedDealStartsAt ?? null,
+            dealEndsAt: change.proposedDealEndsAt ?? null,
+            homePinOrder: change.proposedHomePinOrder ?? null,
           },
         });
         if (Array.isArray(proposedVariants) && proposedVariants.length > 0) {
@@ -299,6 +307,10 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
         if (change.proposedShowOnRecentDeals !== null) data.showOnRecentDeals = change.proposedShowOnRecentDeals;
         if (change.proposedShowOnNewArrivals !== null) data.showOnNewArrivals = change.proposedShowOnNewArrivals;
         if (change.proposedShowOnCategorySpotlight !== null) data.showOnCategorySpotlight = change.proposedShowOnCategorySpotlight;
+        if (change.proposedShowOnBestSellers !== null) data.showOnBestSellers = change.proposedShowOnBestSellers;
+        if (change.proposedDealStartsAt !== null) data.dealStartsAt = change.proposedDealStartsAt;
+        if (change.proposedDealEndsAt !== null) data.dealEndsAt = change.proposedDealEndsAt;
+        if (change.proposedHomePinOrder !== null) data.homePinOrder = change.proposedHomePinOrder;
         await tx.product.update({ where: { id: change.productId }, data });
         if (Array.isArray(proposedVariants)) {
           await applyVariants(tx, change.productId, proposedVariants);
