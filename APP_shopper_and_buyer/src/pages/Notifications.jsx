@@ -16,7 +16,7 @@ const KIND = {
 
 function ago(iso) {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return 'Just now';
+  if (s < 60) return translate('Just now');
   if (s < 3600) return translate('{count} min ago', { count: Math.floor(s / 60) });
   if (s < 86400) return translate('{count} h ago', { count: Math.floor(s / 3600) });
   if (s < 7 * 86400) return translate('{count} d ago', { count: Math.floor(s / 86400) });
@@ -27,9 +27,9 @@ function dayGroup(iso) {
   const d = new Date(iso);
   const today = new Date();
   const y = new Date(); y.setDate(today.getDate() - 1);
-  if (d.toDateString() === today.toDateString()) return 'Today';
-  if (d.toDateString() === y.toDateString()) return 'Yesterday';
-  return 'Earlier';
+  if (d.toDateString() === today.toDateString()) return translate('Today');
+  if (d.toDateString() === y.toDateString()) return translate('Yesterday');
+  return translate('Earlier');
 }
 
 export default function Notifications() {

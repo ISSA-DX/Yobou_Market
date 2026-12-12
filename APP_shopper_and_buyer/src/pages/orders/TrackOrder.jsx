@@ -87,7 +87,7 @@ export default function TrackOrder() {
   }, [order]);
 
   if (error && !data) {
-    return <RetryError message="Couldn't load this order." onRetry={refetch} />;
+    return <RetryError message={translate("Couldn't load this order.")} onRetry={refetch} />;
   }
   if (loading && !order) {
     return (
@@ -215,12 +215,12 @@ function StatusHero({ order, eta, locale }) {
   const closed = ['CANCELLED', 'REFUNDED'].includes(order.status);
   const reached = HERO_STEPS.indexOf(order.status);
   const sub = order.status === 'DELIVERED'
-    ? 'Enjoy your purchase — you can rate it or request a refund below.'
+    ? translate('Enjoy your purchase — you can rate it or request a refund below.')
     : closed
-      ? (order.cancelReason ? translate('Reason: {reason}', { reason: order.cancelReason }) : 'This order is closed.')
+      ? (order.cancelReason ? translate('Reason: {reason}', { reason: order.cancelReason }) : translate('This order is closed.'))
       : order.status === 'PLACED'
-        ? (order.paymentMethod === 'COD' ? 'Pay on delivery · the store is getting it ready.' : 'Waiting for payment confirmation.')
-        : `${eta.label === 'ETA' ? 'Arriving' : eta.label} ${eta.value}`;
+        ? (order.paymentMethod === 'COD' ? translate('Pay on delivery · the store is getting it ready.') : translate('Waiting for payment confirmation.'))
+        : `${eta.label === 'ETA' ? translate('Arriving') : eta.label} ${eta.value}`;
 
   return (
     <section className={`reveal reveal-zoom anim-shine relative overflow-hidden rounded-2xl p-5 text-white bg-gradient-to-br ${h.tone} shadow-float`}>
@@ -242,7 +242,7 @@ function StatusHero({ order, eta, locale }) {
           {['Confirmed', 'Preparing', 'On the way', 'Delivered'].map((label, i) => (
             <div key={label}>
               <div className={`h-1.5 rounded-full ${i <= reached ? 'bg-white' : 'bg-white/25'}`} />
-              <div className={`mt-1 text-[10px] font-semibold ${i <= reached ? 'text-white' : 'text-white/60'}`}>{label}</div>
+              <div className={`mt-1 text-[10px] font-semibold ${i <= reached ? 'text-white' : 'text-white/60'}`}>{translate(label)}</div>
             </div>
           ))}
         </div>
@@ -310,9 +310,9 @@ function RefundSection({ order, eligibility, onRefunded }) {
       onRefunded();
     } catch (e) {
       setErr(e.data?.error === 'REFUND_WINDOW_EXPIRED'
-        ? 'Refund window has passed.'
+        ? translate('Refund window has passed.')
         : e.data?.error === 'REFUND_ALREADY_EXISTS'
-        ? 'You already have a refund request for this order.'
+        ? translate('You already have a refund request for this order.')
         : (e.data?.error || 'Could not submit refund request.'));
     } finally {
       setBusy(false);

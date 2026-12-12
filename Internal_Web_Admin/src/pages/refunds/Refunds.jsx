@@ -40,7 +40,7 @@ export default function Refunds() {
   }
 
   async function reject(r) {
-    const note = window.prompt('Rejection note for the customer (required):');
+    const note = window.prompt(translate('Rejection note for the customer (required):'));
     if (!note || !note.trim()) return;
     setErr(''); setInfo('');
     try {

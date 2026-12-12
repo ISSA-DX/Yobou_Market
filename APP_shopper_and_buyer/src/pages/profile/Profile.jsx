@@ -67,7 +67,7 @@ export default function Profile() {
       setEditing(false);
       toast.success(translate("Profile saved"));
     } catch (e) {
-      const msg = e.message === 'EMAIL_TAKEN' ? 'That email is already in use.' : 'Could not save profile.';
+      const msg = e.message === 'EMAIL_TAKEN' ? translate('That email is already in use.') : 'Could not save profile.';
       setErr(msg);
       toast.error(msg);
     } finally {
@@ -81,7 +81,7 @@ export default function Profile() {
   }
 
   if (error && !data) {
-    return <RetryError message="Couldn't load your profile." onRetry={refetch} />;
+    return <RetryError message={translate("Couldn't load your profile.")} onRetry={refetch} />;
   }
 
   return (

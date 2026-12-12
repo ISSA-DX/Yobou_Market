@@ -65,7 +65,7 @@ export default function ProfileCards() {
   }
 
   if (loading && !data) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading…")}</div>;
-  if (error && !data) return <RetryError message="Couldn't load payment methods." onRetry={refetch} />;
+  if (error && !data) return <RetryError message={translate("Couldn't load payment methods.")} onRetry={refetch} />;
 
   return (
     <div className="px-4 pt-4 pb-6 max-w-screen-md mx-auto">
@@ -88,7 +88,7 @@ export default function ProfileCards() {
           {formErr && <div className="text-error text-sm mb-3">{formErr}</div>}
           <CardForm
             onSubmit={addCard}
-            submitLabel="Save card"
+            submitLabel={translate("Save card")}
           />
         </div>
       )}

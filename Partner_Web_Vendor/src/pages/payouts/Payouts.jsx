@@ -39,7 +39,7 @@ export default function Payouts() {
 
   if (error && !data) return <RetryError message="Couldn't load your payouts." onRetry={refetch} />;
   if (loading && !data) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading…")}</div>;
-  const f = data;
+  const f = { balanceCents: 0, pendingCents: 0, commissionBps: 0, minPayoutCents: 0, lifetime: { grossCents: 0, commissionCents: 0 }, ...(data || {}), lifetime: { grossCents: 0, commissionCents: 0, ...(data?.lifetime || {}) }, ledger: data?.ledger || [], payouts: data?.payouts || [] };
 
   return (
     <div className="space-y-5 max-w-5xl">
@@ -66,7 +66,7 @@ export default function Payouts() {
 
       <div className="flex gap-2">
         {[['statement', 'Statement'], ['payouts', 'Payout history']].map(([k, label]) => (
-          <button key={k} onClick={() => setTab(k)} className={tab === k ? 'btn-primary py-2' : 'btn-secondary py-2'}>{label}</button>
+          <button key={k} onClick={() => setTab(k)} className={tab === k ? 'btn-primary py-2' : 'btn-secondary py-2'}>{translate(label)}</button>
         ))}
       </div>
 

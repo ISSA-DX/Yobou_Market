@@ -3,7 +3,7 @@ import Icon from './Icon';
 import { t as translate } from '../i18n/core';
 
 // Reusable card form — used in both "Add to wallet" and "Pay now" flows.
-export default function CardForm({ onSubmit, submitLabel = 'Save Card', ctaSuffix }) {
+export default function CardForm({ onSubmit, submitLabel, ctaSuffix }) {
   const [card, setCard] = useState({ number: '', name: '', expiry: '', cvv: '' });
   const [save, setSave] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ export default function CardForm({ onSubmit, submitLabel = 'Save Card', ctaSuffi
     }
   }
 
-  const cta = ctaSuffix ? `${submitLabel} · ${ctaSuffix}` : submitLabel;
+  const cta = ctaSuffix ? `${submitLabel || translate('Save card')} · ${ctaSuffix}` : (submitLabel || translate('Save card'));
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">

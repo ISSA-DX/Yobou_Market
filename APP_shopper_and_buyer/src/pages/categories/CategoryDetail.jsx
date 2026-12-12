@@ -34,6 +34,7 @@ import { productImage } from '../../lib/productImage';
 import { themeFor, categoryPath } from '../../lib/categoryTheme';
 import { plural, countLabel } from '../../lib/categoryFormat';
 import { Spotlight, FlashShelf, DepartmentShelf, CampaignCarousel, StoresRow, CollectionShelf, priceBands, isDeal, isShownDeal, onPage, dealPercent, RAIL_CARD } from './CategoryShowcase';
+import { categoryLabel, contentLabel } from '../../lib/categoryName';
 import { t as translate } from '../../i18n/core';
 
 const SORTS = [
@@ -149,7 +150,7 @@ export default function CategoryDetail() {
         {/* Campaign banners lead; without any, the automatic spotlight. */}
         {campaigns.length > 0
           ? <CampaignCarousel campaigns={campaigns} theme={t} />
-          : hasProducts && <Spotlight products={merch.spotlight} theme={t} title={activeSub ? `${activeSub.name} deals` : translate("Top deals")} />}
+          : hasProducts && <Spotlight products={merch.spotlight} theme={t} title={activeSub ? `${categoryLabel(activeSub.name)} — ${translate('deals')}` : translate("Top deals")} />}
         {hasProducts && <FlashShelf products={merch.flash} onAdd={addToCart} />}
         {collections.map((c) => <CollectionShelf key={c.id} collection={c} onAdd={addToCart} />)}
 
@@ -159,7 +160,7 @@ export default function CategoryDetail() {
         ))}
         {!activeSub && <StoresRow stores={stores} category={category} />}
         {!activeSub && merch.fresh.length >= 4 && (
-          <ProductRow title={`New in ${category.name}`} icon="new_releases" products={merch.fresh} onAdd={addToCart} cardWidth={RAIL_CARD} />
+          <ProductRow title={`${translate('New in')} ${categoryLabel(category.name)}`} icon="new_releases" products={merch.fresh} onAdd={addToCart} cardWidth={RAIL_CARD} />
         )}
 
         <div ref={gridRef} className="scroll-mt-16 lg:scroll-mt-[220px]">
@@ -170,7 +171,7 @@ export default function CategoryDetail() {
 
         {activeSub && <StoresRow stores={stores} category={category} />}
         {moreInCategory.length > 0 && (
-          <ProductRow title={`More in ${category.name}`} icon="explore" actionTo={categoryPath(category)} products={moreInCategory} onAdd={addToCart} cardWidth={RAIL_CARD} />
+          <ProductRow title={`${translate('More in')} ${categoryLabel(category.name)}`} icon="explore" actionTo={categoryPath(category)} products={moreInCategory} onAdd={addToCart} cardWidth={RAIL_CARD} />
         )}
 
         {category && <GuidePanel category={category} activeSub={activeSub} theme={t} />}
@@ -183,12 +184,12 @@ export default function CategoryDetail() {
 // ---------------------------------------------------------------------------
 
 function Hero({ category, activeSub, theme, slug, peek }) {
-  const title = activeSub?.name || category?.name || slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
-  const subtitle = activeSub ? activeSub.description : category?.tagline;
+  const title = categoryLabel(activeSub?.name || category?.name) || slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  const subtitle = contentLabel(activeSub ? activeSub.description : category?.tagline);
   const count = activeSub ? activeSub.productCount : category?.productCount;
   const deals = peek.filter(isDeal).length;
   const stats = category
-    ? [count > 0 ? plural(count, 'item') : 'Coming soon', !activeSub && category.subcategories.length > 0 ? plural(category.subcategories.length, 'department') : null].filter(Boolean)
+    ? [count > 0 ? plural(count, 'item') : translate('Coming soon'), !activeSub && category.subcategories.length > 0 ? plural(category.subcategories.length, 'department') : null].filter(Boolean)
     : [];
 
   return (
@@ -215,14 +216,14 @@ function Hero({ category, activeSub, theme, slug, peek }) {
             <>
               <Icon name="chevron_right" className="text-[16px] shrink-0" />
               {activeSub
-                ? <Link to={categoryPath(category)} className="hover:text-white truncate">{category.name}</Link>
-                : <span className="text-white font-medium truncate" aria-current="page">{category.name}</span>}
+                ? <Link to={categoryPath(category)} className="hover:text-white truncate">{categoryLabel(category.name)}</Link>
+                : <span className="text-white font-medium truncate" aria-current="page">{categoryLabel(category.name)}</span>}
             </>
           )}
           {activeSub && (
             <>
               <Icon name="chevron_right" className="text-[16px] shrink-0" />
-              <span className="text-white font-medium truncate" aria-current="page">{activeSub.name}</span>
+              <span className="text-white font-medium truncate" aria-current="page">{categoryLabel(activeSub.name)}</span>
             </>
           )}
         </nav>
@@ -233,7 +234,7 @@ function Hero({ category, activeSub, theme, slug, peek }) {
               <span className="w-7 h-7 rounded-full bg-white/25 flex items-center justify-center">
                 <Icon name={activeSub?.icon || theme.icon} className="text-[17px] text-white" />
               </span>
-              <span className="text-label-md font-semibold">{activeSub ? category?.name : translate("Department store")}</span>
+              <span className="text-label-md font-semibold">{activeSub ? categoryLabel(category?.name) : translate("Department store")}</span>
             </div>
             {/* text-white overrides the global brand-blue h1 rule. */}
             <h1 className="reveal reveal-slide-right text-headline-md sm:text-headline-lg lg:text-[2.5rem] font-extrabold text-white leading-tight" style={{ '--reveal-delay': '80ms' }}>{title}</h1>
@@ -294,7 +295,7 @@ function DepartmentBar({ category, subs, activeSub, theme }) {
 
   const items = [{ slug: null, name: 'All', icon: 'apps', productCount: category.productCount }, ...subs];
   return (
-    <nav aria-label={`${category.name} departments`} className="sticky top-0 lg:top-[148px] z-20 bg-white/90 backdrop-blur border-b border-outline-variant/40 lg:mt-4 lg:border lg:rounded-2xl">
+    <nav aria-label={`${categoryLabel(category.name)} ${translate("departments")}`} className="sticky top-0 lg:top-[148px] z-20 bg-white/90 backdrop-blur border-b border-outline-variant/40 lg:mt-4 lg:border lg:rounded-2xl">
       <div ref={scroller} className="flex gap-2 overflow-x-auto no-scrollbar px-4 py-2.5">
         {items.map((s) => {
           const active = s.slug ? activeSub?.slug === s.slug : !activeSub;
@@ -311,7 +312,7 @@ function DepartmentBar({ category, subs, activeSub, theme }) {
               <span className={`w-6 h-6 rounded-full flex items-center justify-center ${active ? 'bg-white/20' : theme.tile}`}>
                 <Icon name={s.icon || theme.icon} className="text-[15px]" />
               </span>
-              {s.name}
+              {categoryLabel(s.name)}
               {s.productCount > 0 && <span className={`text-label-sm ${active ? 'text-white/80' : 'text-on-surface-variant'}`}>{s.productCount}</span>}
             </Link>
           );
@@ -389,9 +390,9 @@ function ProductsSection({ category, activeSub, related, scope }) {
     <section aria-labelledby="products-h" className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
         <div className="min-w-0">
-          <div className="eyebrow">{activeSub ? category.name : translate("Browse everything")}</div>
+          <div className="eyebrow">{activeSub ? categoryLabel(category.name) : translate("Browse everything")}</div>
           <h2 id="products-h" className="text-title-lg font-bold truncate">
-            {activeSub ? `All ${activeSub.name}` : `All ${category.name}`}
+            {activeSub ? `${translate('All')} ${categoryLabel(activeSub.name)}` : `${translate('All')} ${categoryLabel(category.name)}`}
           </h2>
         </div>
         {!loading && !emptyScope && (
@@ -407,10 +408,10 @@ function ProductsSection({ category, activeSub, related, scope }) {
             <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
             <input
               className="input pl-10 pr-9 w-full h-11"
-              placeholder={`Search in ${scopeName}`}
+              placeholder={translate('Search in {name}', { name: categoryLabel(scopeName) })}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              aria-label={`Search in ${scopeName}`}
+              aria-label={translate('Search in {name}', { name: categoryLabel(scopeName) })}
               type="search"
             />
             {input && (
@@ -539,15 +540,19 @@ function ComingSoon({ category, activeSub, related }) {
       <div className="w-16 h-16 rounded-2xl bg-secondary/20 text-on-secondary mx-auto flex items-center justify-center mb-3">
         <Icon name="schedule" className="text-[32px]" />
       </div>
-      <p className="text-title-md font-semibold">{translate("Coming soon to")} {activeSub?.name || category.name}</p>
+      <p className="text-title-md font-semibold">{translate("Coming soon to")} {categoryLabel(activeSub?.name || category.name)}</p>
       <p className="text-sm text-on-surface-variant mt-1 max-w-sm mx-auto"> {translate("Approved sellers are stocking this department now. In the meantime, here’s what’s available nearby.")} </p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {activeSub && <Link to={categoryPath(category)} className="btn-primary px-4 py-2 text-sm">{translate("Back to {name}", { name: categoryLabel(category.name) })}</Link>}
+        <Link to="/categories" className="btn-secondary px-4 py-2 text-sm">{translate("Browse all categories")}</Link>
+      </div>
       {(stocked.length > 0 || stockedCats.length > 0) && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {stocked.map((s) => (
-            <Link key={s.slug} to={categoryPath(category, s)} className="chip hover:bg-primary/10 hover:text-primary">{s.name} · {s.productCount}</Link>
+            <Link key={s.slug} to={categoryPath(category, s)} className="chip hover:bg-primary/10 hover:text-primary">{categoryLabel(s.name)} · {s.productCount}</Link>
           ))}
           {stockedCats.map((c) => (
-            <Link key={c.slug} to={categoryPath(c)} className="chip hover:bg-primary/10 hover:text-primary">{c.name} · {c.productCount}</Link>
+            <Link key={c.slug} to={categoryPath(c)} className="chip hover:bg-primary/10 hover:text-primary">{categoryLabel(c.name)} · {c.productCount}</Link>
           ))}
         </div>
       )}
@@ -589,7 +594,7 @@ function GuidePanel({ category, activeSub, theme }) {
         </span>
         <div className="min-w-0">
           <div className="eyebrow">{translate("Shopping guide")}</div>
-          <h2 id="guide-h" className="text-title-md font-semibold truncate">{translate("Buying")} {activeSub ? activeSub.name : category.name} {translate("with confidence")}</h2>
+          <h2 id="guide-h" className="text-title-md font-semibold truncate">{translate("Buying {name} with confidence", { name: categoryLabel(activeSub ? activeSub.name : category.name) })}</h2>
         </div>
       </div>
 
@@ -613,10 +618,10 @@ function GuidePanel({ category, activeSub, theme }) {
       <div className="p-4" role="tabpanel">
         {current === 'about' && (
           <div className="space-y-2">
-            {activeSub?.description && <p className="text-sm font-medium">{activeSub.description}</p>}
+            {activeSub?.description && <p className="text-sm font-medium">{contentLabel(activeSub.description)}</p>}
             {intro && (
               <>
-                <p className={`text-sm text-on-surface-variant leading-relaxed ${expanded ? '' : 'line-clamp-3'}`}>{intro}</p>
+                <p className={`text-sm text-on-surface-variant leading-relaxed ${expanded ? '' : 'line-clamp-3'}`}>{contentLabel(intro)}</p>
                 {intro.length > 180 && (
                   <button type="button" onClick={() => setExpanded((v) => !v)} className="text-sm text-primary font-semibold">
                     {expanded ? translate("Show less") : translate("Read more")}
@@ -633,8 +638,8 @@ function GuidePanel({ category, activeSub, theme }) {
               <li key={i} className="flex gap-3">
                 <span className="w-7 h-7 rounded-full bg-primary text-white text-sm font-bold flex items-center justify-center shrink-0">{i + 1}</span>
                 <div>
-                  <h3 className="font-semibold text-sm">{translate(g.title)}</h3>
-                  <p className="text-sm text-on-surface-variant leading-relaxed mt-0.5">{translate(g.body)}</p>
+                  <h3 className="font-semibold text-sm">{contentLabel(g.title)}</h3>
+                  <p className="text-sm text-on-surface-variant leading-relaxed mt-0.5">{contentLabel(g.body)}</p>
                 </div>
               </li>
             ))}
@@ -646,10 +651,10 @@ function GuidePanel({ category, activeSub, theme }) {
             {faqs.map((f, i) => (
               <details key={i} className="group" open={i === 0}>
                 <summary className="flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer list-none font-medium text-sm hover:bg-surface-low">
-                  {translate(f.q)}
+                  {contentLabel(f.q)}
                   <Icon name="expand_more" className="text-[22px] text-on-surface-variant transition-transform group-open:rotate-180 shrink-0" />
                 </summary>
-                <p className="px-4 pb-4 text-sm text-on-surface-variant leading-relaxed">{translate(f.a)}</p>
+                <p className="px-4 pb-4 text-sm text-on-surface-variant leading-relaxed">{contentLabel(f.a)}</p>
               </details>
             ))}
           </div>
@@ -680,7 +685,7 @@ function RelatedSection({ related }) {
           const rt = themeFor(c);
           return (
             <Link key={c.slug} to={categoryPath(c)} className={`snap-start shrink-0 w-36 relative overflow-hidden rounded-2xl bg-gradient-to-br ${rt.gradient} text-white p-3 h-28 flex flex-col justify-between`}>
-              <span className="font-semibold text-sm leading-tight relative z-10">{c.name}</span>
+              <span className="font-semibold text-sm leading-tight relative z-10">{categoryLabel(c.name)}</span>
               <span className="text-label-sm text-white/85 relative z-10">{countLabel(c.productCount || 0)}</span>
               <Icon name={rt.icon} className="absolute -right-2 -bottom-3 text-[64px] opacity-25" />
             </Link>

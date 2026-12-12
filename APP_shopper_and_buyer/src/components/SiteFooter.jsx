@@ -5,6 +5,7 @@ import Icon from './Icon';
 import { useApi } from '../useApi.jsx';
 import { categoryPath } from '../lib/categoryTheme';
 import { termsUrl, privacyUrl } from '../lib/legal';
+import { categoryLabel } from '../lib/categoryName';
 import { t as translate } from '../i18n/core';
 
 const PROMISES = [
@@ -26,8 +27,8 @@ export default function SiteFooter() {
                 <Icon name={icon} className="text-[24px]" />
               </span>
               <span>
-                <span className="block font-semibold text-on-surface">{title}</span>
-                <span className="block text-label-md text-on-surface-variant">{sub}</span>
+                <span className="block font-semibold text-on-surface">{translate(title)}</span>
+                <span className="block text-label-md text-on-surface-variant">{translate(sub)}</span>
               </span>
             </li>
           ))}
@@ -42,7 +43,7 @@ export default function SiteFooter() {
             <p className="mt-3 text-on-surface-variant max-w-xs leading-relaxed"> {translate("Everyday essentials and the latest tech from approved local sellers — delivered to your door.")} </p>
           </div>
           <FooterCol title={translate("Shop")}>
-            {cats.slice(0, 6).map((c) => <FooterLink key={c.name} to={categoryPath(c)}>{c.name}</FooterLink>)}
+            {cats.slice(0, 6).map((c) => <FooterLink key={c.name} to={categoryPath(c)}>{categoryLabel(c.name)}</FooterLink>)}
             <FooterLink to="/categories">{translate("All categories")}</FooterLink>
           </FooterCol>
           <FooterCol title={translate("Your account")}>

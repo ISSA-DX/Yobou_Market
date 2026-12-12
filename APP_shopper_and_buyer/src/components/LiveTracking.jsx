@@ -16,22 +16,22 @@ import { t as translate } from '../i18n/core';
 
 const COPY = {
   customer: {
-    ASSIGNED: 'Your courier is collecting your order. The live map appears once it is picked up.',
-    PICKED_UP: 'Your courier is on the way.',
+    ASSIGNED: translate('Your courier is collecting your order. The live map appears once it is picked up.'),
+    PICKED_UP: translate('Your courier is on the way.'),
     DELIVERED: 'Delivered.',
-    FAILED: "We couldn't reach you — we'll try again soon.",
+    FAILED: translate("We couldn't reach you — we'll try again soon."),
   },
   vendor: {
-    ASSIGNED: 'A Yobou courier is on the way to collect this order. Have it packed and ready.',
-    PICKED_UP: 'Collected by the courier. The live position is now only shared with the customer.',
-    DELIVERED: 'Delivered to the customer.',
-    FAILED: 'Delivery attempt failed — the Yobou team will re-dispatch.',
+    ASSIGNED: translate('A Yobou courier is on the way to collect this order. Have it packed and ready.'),
+    PICKED_UP: translate('Collected by the courier. The live position is now only shared with the customer.'),
+    DELIVERED: translate('Delivered to the customer.'),
+    FAILED: translate('Delivery attempt failed — the Yobou team will re-dispatch.'),
   },
   admin: {
-    ASSIGNED: 'Assigned — courier heading to pickup.',
-    PICKED_UP: 'Out for delivery.',
+    ASSIGNED: translate('Assigned — courier heading to pickup.'),
+    PICKED_UP: translate('Out for delivery.'),
     DELIVERED: 'Delivered.',
-    FAILED: 'Delivery attempt failed — re-assign from the courier panel.',
+    FAILED: translate('Delivery attempt failed — re-assign from the courier panel.'),
   },
 };
 

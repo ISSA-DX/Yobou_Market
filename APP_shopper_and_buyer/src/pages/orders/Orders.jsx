@@ -103,7 +103,7 @@ export default function Orders() {
   }
 
   if (error && !data) {
-    return <RetryError message="Couldn't load your orders." onRetry={refetch} />;
+    return <RetryError message={translate("Couldn't load your orders.")} onRetry={refetch} />;
   }
   if (loading && !data) {
     return (

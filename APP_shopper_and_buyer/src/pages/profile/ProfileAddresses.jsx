@@ -56,7 +56,7 @@ export default function ProfileAddresses() {
   }
 
   if (loading && !data) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading…")}</div>;
-  if (error && !data) return <RetryError message="Couldn't load addresses." onRetry={refetch} />;
+  if (error && !data) return <RetryError message={translate("Couldn't load addresses.")} onRetry={refetch} />;
 
   return (
     <div className="px-4 pt-4 pb-6 max-w-screen-md mx-auto">

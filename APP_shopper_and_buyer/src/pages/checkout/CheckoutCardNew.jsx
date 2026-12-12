@@ -47,7 +47,7 @@ export default function CheckoutCardNew() {
         body: { addressId, paymentMethod: 'CARD', card, couponCode },
       });
       if (!payment.ok) {
-        setErr(payment.reason === 'DECLINED' ? 'Card declined. Try again.' : 'Payment failed.');
+        setErr(payment.reason === 'DECLINED' ? translate('Card declined. Try again.') : translate('Payment failed.'));
         return;
       }
       sessionStorage.removeItem(PROMO_KEY);
@@ -72,7 +72,7 @@ export default function CheckoutCardNew() {
 
       {err && <div className="text-error text-sm">{err}</div>}
 
-      <div className="reveal reveal-fade-up" style={{ "--reveal-delay": "120ms" }}><CardForm onSubmit={handleCard} submitLabel="Pay securely" /></div>
+      <div className="reveal reveal-fade-up" style={{ "--reveal-delay": "120ms" }}><CardForm onSubmit={handleCard} submitLabel={translate("Pay securely")} /></div>
 
       <div className="text-center text-label-md text-on-surface-variant flex items-center justify-center gap-3">
         <Icon name="verified" className="text-[16px]" /> {translate("256-bit SSL · PCI-DSS Level 1")} </div>
@@ -82,17 +82,17 @@ export default function CheckoutCardNew() {
 
 function humanizeError(code) {
   switch (code) {
-    case 'ADDRESS_INVALID': return 'Please select a shipping address.';
-    case 'CART_EMPTY': return 'Your cart is empty.';
-    case 'INSUFFICIENT_STOCK': return 'An item is out of stock.';
-    case 'NO_SELECTION': return 'Please select at least one item on the Cart page.';
-    case 'INVALID_INPUT': return 'Please check your card details.';
+    case 'ADDRESS_INVALID': return translate('Please select a shipping address.');
+    case 'CART_EMPTY': return translate('Your cart is empty.');
+    case 'INSUFFICIENT_STOCK': return translate('An item is out of stock.');
+    case 'NO_SELECTION': return translate('Please select at least one item on the Cart page.');
+    case 'INVALID_INPUT': return translate('Please check your card details.');
     case 'COUPON_USED_UP':
     case 'COUPON_EXPIRED':
     case 'COUPON_INACTIVE':
     case 'COUPON_ALREADY_USED':
     case 'COUPON_MIN_SUBTOTAL':
-      return 'Your promo code can no longer be applied. Go back and remove it.';
-    default: return 'Could not place order.';
+      return translate('Your promo code can no longer be applied. Go back and remove it.');
+    default: return translate('Could not place order.');
   }
 }

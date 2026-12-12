@@ -15,6 +15,7 @@ import { useStore } from '../store';
 import { useApi } from '../useApi.jsx';
 import { useNotifications } from '../lib/useNotifications';
 import { categoryPath } from '../lib/categoryTheme';
+import { categoryLabel } from '../lib/categoryName';
 import { t as translate } from '../i18n/core';
 
 export const isGuestUser = (u) => !u || /@guest\.local$/i.test(u.email || '');
@@ -107,7 +108,7 @@ export default function DesktopHeader() {
               to={categoryPath(c)}
               className={({ isActive }) => `shrink-0 min-h-8 py-1 px-3 rounded-full flex items-center font-medium whitespace-nowrap ${isActive ? 'text-primary bg-primary/10' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-low'}`}
             >
-              {c.name}
+              {categoryLabel(c.name)}
             </NavLink>
           ))}
         </div>

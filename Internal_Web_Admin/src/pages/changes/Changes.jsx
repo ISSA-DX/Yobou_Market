@@ -53,7 +53,7 @@ export default function Changes() {
   }
 
   async function reject(c) {
-    const note = window.prompt('Rejection note for the vendor (required):');
+    const note = window.prompt(translate('Rejection note for the vendor (required):'));
     if (!note || !note.trim()) return;
     setErr(''); setInfo('');
     try {

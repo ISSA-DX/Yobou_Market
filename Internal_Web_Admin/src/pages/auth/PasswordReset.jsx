@@ -38,8 +38,8 @@ export function ForgotPassword() {
       setSent(true);
     } catch (e2) {
       setErr(e2?.data?.error === 'RATE_LIMITED'
-        ? 'Too many requests. Please wait a few minutes and try again.'
-        : 'Could not send the email. Check your connection and try again.');
+        ? translate('Too many requests. Please wait a few minutes and try again.')
+        : translate('Could not send the email. Check your connection and try again.'));
     } finally {
       setBusy(false);
     }
@@ -58,7 +58,7 @@ export function ForgotPassword() {
   }
 
   return (
-    <Shell title={translate("Forgot your password?")} subtitle="Enter your account email and we'll send you a reset link.">
+    <Shell title={translate("Forgot your password?")} subtitle={translate("Enter your account email and we'll send you a reset link.")}>
       <form onSubmit={submit} className="space-y-4">
         <label className="block">
           <span className="text-label-md text-on-surface-variant">{translate("Email")}</span>
@@ -98,9 +98,9 @@ export function ResetPassword() {
     } catch (e2) {
       const code = e2?.data?.error;
       setErr(code === 'RESET_TOKEN_INVALID'
-        ? 'This link has expired or was already used. Request a new one.'
-        : code === 'RATE_LIMITED' ? 'Too many attempts. Please wait a few minutes.'
-          : 'Could not reset your password. Try again.');
+        ? translate('This link has expired or was already used. Request a new one.')
+        : code === 'RATE_LIMITED' ? translate('Too many attempts. Please wait a few minutes.')
+          : translate('Could not reset your password. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -108,7 +108,7 @@ export function ResetPassword() {
 
   if (!token) {
     return (
-      <Shell title={translate("Invalid link")} subtitle="This reset link is incomplete.">
+      <Shell title={translate("Invalid link")} subtitle={translate("This reset link is incomplete.")}>
         <Link to="/forgot-password" className="btn-primary w-full py-3">{translate("Request a new link")}</Link>
       </Shell>
     );
@@ -127,7 +127,7 @@ export function ResetPassword() {
   }
 
   return (
-    <Shell title={translate("Choose a new password")} subtitle="At least 8 characters. Mix letters, numbers and symbols for a stronger password.">
+    <Shell title={translate("Choose a new password")} subtitle={translate("At least 8 characters. Mix letters, numbers and symbols for a stronger password.")}>
       <form onSubmit={submit} className="space-y-4">
         <label className="block">
           <span className="text-label-md text-on-surface-variant">{translate("New password")}</span>

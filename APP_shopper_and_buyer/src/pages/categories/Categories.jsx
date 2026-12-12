@@ -22,6 +22,7 @@ import { isShownDeal, onPage, dealPercent } from './CategoryShowcase';
 import { api } from '../../api';
 import { useStore } from '../../store';
 import { toast } from '../../lib/toast';
+import { categoryLabel, contentLabel } from '../../lib/categoryName';
 import { t as translate } from '../../i18n/core';
 
 // Cards in the narrow right-hand pane: two visible on a phone.
@@ -154,7 +155,7 @@ function CategoryRail({ categories, selected, onSelect }) {
                 <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${active ? t.tile : 'bg-white/70'}`}>
                   <Icon name={t.icon} fill={active} className="text-[22px]" />
                 </span>
-                <span className={`text-[11px] md:text-sm leading-tight line-clamp-2 ${active ? 'font-bold' : 'font-medium'}`}>{c.name}</span>
+                <span className={`text-[11px] md:text-sm leading-tight line-clamp-2 ${active ? 'font-bold' : 'font-medium'}`}>{categoryLabel(c.name)}</span>
               </button>
             </li>
           );
@@ -176,8 +177,8 @@ function SelectedPane({ category }) {
             <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide mb-1.5">
               <Icon name="star" fill className="text-[12px]" /> {translate("Featured")} </span>
           )}
-          <h1 id="pane-h" className="text-title-lg lg:text-headline-lg font-bold text-white leading-tight">{category.name}</h1>
-          {category.tagline && <p className="text-label-md text-white/85 mt-1 line-clamp-2">{category.tagline}</p>}
+          <h1 id="pane-h" className="text-title-lg lg:text-headline-lg font-bold text-white leading-tight">{categoryLabel(category.name)}</h1>
+          {category.tagline && <p className="text-label-md text-white/85 mt-1 line-clamp-2">{contentLabel(category.tagline)}</p>}
           <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white text-on-surface px-3 py-1.5 text-label-md font-semibold"> {translate("Shop all")}{category.productCount > 0 ? ` ${category.productCount}` : ''}
             <Icon name="arrow_forward" className="text-[16px] transition-transform group-hover:translate-x-0.5" />
           </span>
@@ -201,14 +202,14 @@ function SelectedPane({ category }) {
                       </span>
                     )}
                   </span>
-                  <span className="text-[12px] font-medium leading-tight line-clamp-2">{s.name}</span>
+                  <span className="text-[12px] font-medium leading-tight line-clamp-2">{categoryLabel(s.name)}</span>
                 </Link>
               </li>
             ))}
           </ul>
         </div>
       ) : (
-        <p className="text-sm text-on-surface-variant">{translate("Browse everything in")} {category.name} {translate("from the banner above.")}</p>
+        <p className="text-sm text-on-surface-variant">{translate("Browse everything in")} {categoryLabel(category.name)} {translate("from the banner above.")}</p>
       )}
 
       <PaneProducts category={category} />
@@ -218,7 +219,7 @@ function SelectedPane({ category }) {
           <Icon name="tips_and_updates" className="text-[22px]" />
         </span>
         <span className="flex-1 min-w-0">
-          <span className="block text-sm font-semibold">{category.name} {translate("buying guide")}</span>
+          <span className="block text-sm font-semibold">{translate("Buying guide: {name}", { name: categoryLabel(category.name) })}</span>
           <span className="block text-label-sm text-on-surface-variant">{translate("Tips and answers before you buy")}</span>
         </span>
         <Icon name="chevron_right" className="text-[20px] text-on-surface-variant" />
@@ -261,7 +262,7 @@ function PaneProducts({ category }) {
       {rails.map(({ sub, items }) => (
         <ProductRow
           key={sub.slug}
-          title={sub.name}
+          title={categoryLabel(sub.name)}
           actionTo={categoryPath(category, sub)}
           products={items}
           onAdd={addToCart}
@@ -295,7 +296,7 @@ function SearchResults({ results, query }) {
       icon: sub.icon || themeFor(category).icon,
       tile: themeFor(category).tile,
       title: sub.name,
-      meta: `${category.name} · ${countLabel(sub.productCount)}`,
+      meta: `${categoryLabel(category.name)} · ${countLabel(sub.productCount)}`,
     })),
   ];
   return (

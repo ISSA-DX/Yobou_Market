@@ -209,7 +209,7 @@ export default function ProductDetails() {
   }, [images]);
 
   if (error && !data) {
-    return <RetryError message="Couldn't load this product." onRetry={refetch} />;
+    return <RetryError message={translate("Couldn't load this product.")} onRetry={refetch} />;
   }
   if (!p) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading…")}</div>;
 
@@ -837,10 +837,10 @@ export default function ProductDetails() {
 
 function humanizeCartError(code) {
   switch (code) {
-    case 'UNAUTHENTICATED': return 'Couldn\u2019t start a guest session \u2014 please try again in a moment.';
-    case 'INSUFFICIENT_STOCK': return 'Not enough stock for the requested quantity.';
-    case 'PRODUCT_NOT_AVAILABLE': return 'This product is no longer available.';
-    case 'INVALID_VARIANT': return 'That color/size combination is no longer available.';
-    default: return 'Could not add to cart.';
+    case 'UNAUTHENTICATED': return translate('Couldn\u2019t start a guest session \u2014 please try again in a moment.');
+    case 'INSUFFICIENT_STOCK': return translate('Not enough stock for the requested quantity.');
+    case 'PRODUCT_NOT_AVAILABLE': return translate('This product is no longer available.');
+    case 'INVALID_VARIANT': return translate('That color/size combination is no longer available.');
+    default: return translate('Could not add to cart.');
   }
 }

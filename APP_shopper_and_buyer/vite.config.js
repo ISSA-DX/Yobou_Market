@@ -10,10 +10,12 @@ import react from '@vitejs/plugin-react';
 //     to the bundled index.html. (Without this, the APK renders a blank
 //     white screen because the absolute /Yobou_Market/ prefix 404s inside
 //     the WebView.)
+// Default '/' so a plain web build/preview resolves assets on deep
+// links (/categories/phones) instead of 404ing relative ./assets.
 // Local dev (`npm run dev`) ignores this and always serves from '/'.
 export default defineConfig({
   plugins: [react()],
-  base: process.env.VITE_BASE_PATH || './',
+  base: process.env.VITE_BASE_PATH || '/',
   server: {
     host: true,
     port: 5173,

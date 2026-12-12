@@ -118,13 +118,13 @@ function humanizeError(e) {
     return msg || "This portal is not allowed to reach the server. The operator must add this origin to CORS_ORIGIN.";
   }
   if (code === 'NETWORK_ERROR') return msg || 'Cannot reach the server. Check your internet connection.';
-  if (code === 'INVALID_CREDENTIALS') return 'Email or password is incorrect.';
-  if (code === 'TOO_MANY_ATTEMPTS') return 'Too many wrong passwords. Wait 15 minutes or reset your password.';
-  if (code === 'RATE_LIMITED') return 'Too many attempts. Please wait a few minutes and try again.';
+  if (code === 'INVALID_CREDENTIALS') return translate('Email or password is incorrect.');
+  if (code === 'TOO_MANY_ATTEMPTS') return translate('Too many wrong passwords. Wait 15 minutes or reset your password.');
+  if (code === 'RATE_LIMITED') return translate('Too many attempts. Please wait a few minutes and try again.');
   if (code === 'VENDOR_PENDING' || code === 'VENDOR_REJECTED') return 'This portal is for administrators only.';
   if (e instanceof TypeError) {
-    return 'Cannot reach the server. Check your internet connection, or contact the operator if this keeps happening.';
+    return translate('Cannot reach the server. Check your internet connection, or contact the operator if this keeps happening.');
   }
   if (msg) return msg;
-  return 'Something went wrong. Try again.';
+  return translate('Something went wrong. Try again.');
 }

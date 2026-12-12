@@ -231,7 +231,7 @@ export default function Cart() {
   }
 
   if (error && !data) {
-    return <RetryError message="Couldn't load your cart." onRetry={refetch} />;
+    return <RetryError message={translate("Couldn't load your cart.")} onRetry={refetch} />;
   }
 
   if (validItems.length === 0) {
@@ -678,8 +678,8 @@ function SummaryRow({ label, value, bold, muted, valueClass = '' }) {
 
 function humanizeError(e) {
   const code = e?.data?.error || e?.message;
-  if (code === 'INSUFFICIENT_STOCK') return 'Not enough stock for this item.';
-  if (code === 'UNAUTHENTICATED' || e?.status === 401) return 'Please sign in again.';
-  if (code === 'CART_EMPTY') return 'Your cart is empty.';
+  if (code === 'INSUFFICIENT_STOCK') return translate('Not enough stock for this item.');
+  if (code === 'UNAUTHENTICATED' || e?.status === 401) return translate('Please sign in again.');
+  if (code === 'CART_EMPTY') return translate('Your cart is empty.');
   return code || 'Something went wrong. Please try again.';
 }

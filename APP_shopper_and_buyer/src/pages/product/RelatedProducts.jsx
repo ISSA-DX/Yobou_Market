@@ -57,7 +57,7 @@ export default function RelatedProducts({ productId, onAdd, excludeId }) {
   if (error && !data) {
     return (
       <section className="pt-2 pb-6">
-        <RetryError message="Couldn't load related products." onRetry={refetch} />
+        <RetryError message={translate("Couldn't load related products.")} onRetry={refetch} />
       </section>
     );
   }

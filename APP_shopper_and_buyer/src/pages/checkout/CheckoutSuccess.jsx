@@ -28,7 +28,7 @@ export default function CheckoutSuccess() {
   useEffect(() => { refreshCart(); }, [refreshCart]);
 
   if (error && !data) {
-    return <RetryError message="Couldn't load your order." onRetry={refetch} />;
+    return <RetryError message={translate("Couldn't load your order.")} onRetry={refetch} />;
   }
   if (!order) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading your order…")}</div>;
 
