@@ -6,7 +6,7 @@
  */
 const { test } = require('node:test');
 const assert = require('node:assert');
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcrypt');
 const { request, resetTestDb, prisma, signAccessFor, getApp } = require('./helper');
 
 let seq = 0;
