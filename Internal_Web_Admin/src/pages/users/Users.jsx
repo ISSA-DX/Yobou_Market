@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
 import { t as translate, getLocale } from '../../i18n/core';
+import { roleLabel } from '../../lib/labels';
+import { statusLabel } from '../../components/StatusBadge';
 
 const ROLES = ['ADMIN', 'VENDOR', 'CUSTOMER', 'DRIVER'];
 
@@ -19,14 +21,14 @@ export default function Users() {
   const [page, setPage] = useState(0);
   const limit = 25;
 
-  async function load() {
+  async function load(nextPage = page, nextFilters = filters) {
     setBusy(true); setError('');
     try {
       const qs = new URLSearchParams();
-      if (filters.role) qs.set('role', filters.role);
-      if (filters.q) qs.set('q', filters.q);
+      if (nextFilters.role) qs.set('role', nextFilters.role);
+      if (nextFilters.q) qs.set('q', nextFilters.q);
       qs.set('limit', String(limit));
-      qs.set('offset', String(page * limit));
+      qs.set('offset', String(nextPage * limit));
       const data = await api(`/api/admin/users?${qs.toString()}`);
       setUsers(data.users || []);
       setTotal(data.total || 0);
@@ -36,44 +38,48 @@ export default function Users() {
       setBusy(false);
     }
   }
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [page]);
+  useEffect(() => { load(page); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [page]);
 
   async function setRole(u, role) {
     if (role === u.role) return;
-    if (!confirm(`Change ${u.email} role to ${role}?`)) return;
+    if (!confirm(translate('Change {email} role to {role}?', { email: u.email, role: roleLabel(role) }))) return;
     try {
       await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body: { role } });
       await load();
     } catch (e) {
       alert(e?.data?.error === 'CANNOT_DEMOTE_SELF'
-        ? 'You cannot demote yourself while you are the only admin.'
-        : 'Could not change role.');
+        ? translate('You cannot demote yourself while you are the only admin.')
+        : translate('Could not change role.'));
     }
   }
 
   async function toggleDisabled(u) {
     const next = !u.disabledAt;
     const action = next ? 'disable' : 'enable';
-    if (!confirm(`${action === 'disable' ? 'Disable' : 'Re-enable'} ${u.email}?`)) return;
+    if (!confirm(translate(action === 'disable' ? 'Disable {email}?' : 'Re-enable {email}?', { email: u.email }))) return;
     try {
       await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body: { disabled: next } });
       await load();
     } catch (e) {
       alert(e?.data?.error === 'CANNOT_DISABLE_ADMIN'
-        ? 'Cannot disable another admin.'
-        : `Could not ${action} user.`);
+        ? translate('Cannot disable another admin.')
+        : translate(action === 'disable' ? 'Could not disable user.' : 'Could not re-enable user.'));
     }
   }
 
   // Support: email the user a reset link and show it so it can be read out.
   async function sendReset(u) {
-    if (!confirm(`Email a password-reset link to ${u.email}?`)) return;
+    if (!confirm(translate('Email a password-reset link to {email}?', { email: u.email }))) return;
     try {
       const r = await api(`/api/admin/users/${u.id}/password-reset`, { method: 'POST' });
-      try { await navigator.clipboard.writeText(r.url); } catch { /* clipboard blocked */ }
-      alert(`Reset link sent to ${u.email} (valid ${r.expiresInMinutes} min).\n\nThe link was also copied to your clipboard:\n${r.url}`);
+      let copied = false;
+      try { await navigator.clipboard.writeText(r.url); copied = true; } catch { /* clipboard blocked */ }
+      alert(
+        `${translate('Reset link sent to {email} (valid {minutes} min).', { email: u.email, minutes: r.expiresInMinutes })}\n\n`
+        + `${translate(copied ? 'The link was also copied to your clipboard:' : 'Copy this link manually:')}\n${r.url}`,
+      );
     } catch (e) {
-      alert(e?.data?.error === 'ACCOUNT_DISABLED' ? 'Re-enable the account first.' : 'Could not send the reset link.');
+      alert(e?.data?.error === 'ACCOUNT_DISABLED' ? translate('Re-enable the account first.') : translate('Could not send the reset link.'));
     }
   }
 
@@ -83,12 +89,12 @@ export default function Users() {
     <div className="space-y-5">
       <h1 className="text-headline-lg font-bold">{translate("Users")}</h1>
 
-      <form onSubmit={(e) => { e.preventDefault(); setPage(0); load(); }} className="card p-4">
+      <form onSubmit={(e) => { e.preventDefault(); setPage(0); load(0); }} className="card p-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="sm:col-span-2">
             <label className="block text-label-md text-on-surface-variant mb-1">{translate("Search")}</label>
             <input
-              value={translate(filters.q)}
+              value={filters.q}
               onChange={(e) => setFilters({ ...filters, q: e.target.value })}
               placeholder={translate("Name or email")}
               className="input"
@@ -102,12 +108,12 @@ export default function Users() {
               className="input"
             >
               <option value="">{translate("All")}</option>
-              {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+              {ROLES.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
             </select>
           </div>
         </div>
         <div className="flex justify-end gap-2 mt-3">
-          <button type="button" onClick={() => { setFilters({ role: '', q: '' }); setPage(0); setTimeout(load, 0); }} className="btn-secondary text-sm">{translate("Reset")}</button>
+          <button type="button" onClick={() => { const empty = { role: '', q: '' }; setFilters(empty); setPage(0); load(0, empty); }} className="btn-secondary text-sm">{translate("Reset")}</button>
           <button type="submit" className="btn-primary text-sm">{translate("Apply")}</button>
         </div>
       </form>
@@ -145,18 +151,19 @@ export default function Users() {
                 </td>
                 <td className="px-4 py-3">
                   <select
+                    aria-label={translate("Role")}
                     value={u.role}
                     onChange={(e) => setRole(u, e.target.value)}
                     className="input py-1.5 text-sm"
-                    disabled={u.disabledAt}
+                    disabled={Boolean(u.disabledAt)}
                   >
-                    {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                    {ROLES.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                   </select>
                 </td>
                 <td className="px-4 py-3 text-on-surface-variant">
                   {u.vendor?.businessName || '—'}
                   {u.vendor?.status && (
-                    <span className="ml-1 text-label-sm">({u.vendor.status})</span>
+                    <span className="ml-1 text-label-sm">({statusLabel(u.vendor.status)})</span>
                   )}
                 </td>
                 <td className="px-4 py-3">
@@ -170,13 +177,13 @@ export default function Users() {
                   {new Date(u.createdAt).toLocaleDateString(getLocale())}
                 </td>
                 <td className="px-4 py-3 text-right whitespace-nowrap">
-                  {!u.disabledAt && !u.email.endsWith('@guest.local') && (
-                    <button onClick={() => sendReset(u)} className="text-primary font-semibold text-sm mr-3" title={translate("Email a password-reset link")}> {translate("Reset password")} </button>
+                  {!u.disabledAt && !String(u.email || '').endsWith('@guest.local') && (
+                    <button onClick={() => sendReset(u)} className="text-primary font-semibold text-sm mr-3 min-h-[44px] px-1" title={translate("Email a password-reset link")}> {translate("Reset password")} </button>
                   )}
                   {u.disabledAt ? (
-                    <button onClick={() => toggleDisabled(u)} className="text-primary font-semibold text-sm">{translate("Enable")}</button>
+                    <button onClick={() => toggleDisabled(u)} className="text-primary font-semibold text-sm min-h-[44px] px-1">{translate("Enable")}</button>
                   ) : (
-                    <button onClick={() => toggleDisabled(u)} className="text-error font-semibold text-sm" disabled={u.role === 'ADMIN'}> {translate("Disable")} </button>
+                    <button onClick={() => toggleDisabled(u)} className="text-error font-semibold text-sm min-h-[44px] px-1 disabled:opacity-50" disabled={u.role === 'ADMIN'}> {translate("Disable")} </button>
                   )}
                 </td>
               </tr>

@@ -8,16 +8,7 @@ import { api } from '../../api';
 import Icon from '../../components/Icon';
 import { t as translate, getLocale } from '../../i18n/core';
 
-const ACTIONS = [
-  'order.cancel', 'order.ship', 'order.status', 'order.edit',
-  'product.create', 'product.update', 'product.delete',
-  'vendor.approve', 'vendor.reject',
-  'user.role', 'user.disable',
-  'refund.approve', 'refund.reject',
-  'broadcast.send',
-];
-
-const ENTITY_TYPES = ['order', 'product', 'vendor', 'user', 'refund', 'broadcast'];
+import { AUDIT_ACTIONS, ENTITY_TYPES, auditActionLabel, entityTypeLabel } from '../../lib/labels';
 
 export default function AuditLog() {
   const [entries, setEntries] = useState([]);
@@ -30,13 +21,16 @@ export default function AuditLog() {
   const [page, setPage] = useState(0);
   const limit = 50;
 
-  async function load() {
+  // Explicit arguments: reading `filters`/`page` from state here raced
+  // with setFilters/setPage in the submit/reset handlers, so Apply and
+  // Reset re-fetched with the PREVIOUS filters.
+  async function load(nextPage = page, nextFilters = filters) {
     setBusy(true); setError('');
     try {
       const qs = new URLSearchParams();
-      for (const [k, v] of Object.entries(filters)) if (v) qs.set(k, v);
+      for (const [k, v] of Object.entries(nextFilters)) if (v) qs.set(k, k === 'to' ? `${v}T23:59:59` : v);
       qs.set('limit', String(limit));
-      qs.set('offset', String(page * limit));
+      qs.set('offset', String(nextPage * limit));
       const data = await api(`/api/admin/audit-log?${qs.toString()}`);
       setEntries(data.entries || []);
       setTotal(data.total || 0);
@@ -46,7 +40,7 @@ export default function AuditLog() {
       setBusy(false);
     }
   }
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [page]);
+  useEffect(() => { load(page); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [page]);
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
@@ -55,7 +49,7 @@ export default function AuditLog() {
       <h1 className="text-headline-lg font-bold">{translate("Audit log")}</h1>
 
       <form
-        onSubmit={(e) => { e.preventDefault(); setPage(0); load(); }}
+        onSubmit={(e) => { e.preventDefault(); setPage(0); load(0); }}
         className="card p-4"
       >
         <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -67,7 +61,7 @@ export default function AuditLog() {
               className="input"
             >
               <option value="">{translate("All")}</option>
-              {ACTIONS.map((a) => <option key={a} value={a}>{a}</option>)}
+              {AUDIT_ACTIONS.map((a) => <option key={a} value={a}>{auditActionLabel(a)}</option>)}
             </select>
           </div>
           <div>
@@ -78,7 +72,7 @@ export default function AuditLog() {
               className="input"
             >
               <option value="">{translate("All")}</option>
-              {ENTITY_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+              {ENTITY_TYPES.map((t) => <option key={t} value={t}>{entityTypeLabel(t)}</option>)}
             </select>
           </div>
           <div>
@@ -111,7 +105,7 @@ export default function AuditLog() {
         <div className="flex justify-end gap-2 mt-3">
           <button
             type="button"
-            onClick={() => { setFilters({ action: '', actorId: '', entityType: '', entityId: '', from: '', to: '' }); setPage(0); setTimeout(load, 0); }}
+            onClick={() => { const empty = { action: '', actorId: '', entityType: '', entityId: '', from: '', to: '' }; setFilters(empty); setPage(0); load(0, empty); }}
             className="btn-secondary text-sm"
           > {translate("Reset")} </button>
           <button type="submit" className="btn-primary text-sm">{translate("Apply")}</button>
@@ -150,11 +144,11 @@ export default function AuditLog() {
                   <div className="text-on-surface-variant text-label-sm">{e.actor?.email}</div>
                 </td>
                 <td className="px-4 py-3">
-                  <span className="font-mono text-label-sm bg-surface-high px-1.5 py-0.5 rounded">{e.action}</span>
+                  <span className="text-label-sm bg-surface-high px-1.5 py-0.5 rounded" title={e.action}>{auditActionLabel(e.action)}</span>
                 </td>
                 <td className="px-4 py-3 text-label-sm">
-                  <div className="font-medium">{e.entityType}</div>
-                  {e.entityId && <div className="text-on-surface-variant font-mono">{e.entityId.slice(-12)}</div>}
+                  <div className="font-medium">{entityTypeLabel(e.entityType)}</div>
+                  {e.entityId && <div className="text-on-surface-variant font-mono">{String(e.entityId).slice(-12)}</div>}
                 </td>
                 <td className="px-4 py-3">
                   {e.meta ? (

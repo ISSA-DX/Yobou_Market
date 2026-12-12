@@ -6,6 +6,7 @@ import { api, getAccessToken as accessToken } from '../api';
 import Modal from './Modal';
 import Icon from './Icon';
 import { t as translate } from '../i18n/core';
+import { categoryLabel } from '../lib/categoryName';
 
 export default function CategoryPicker({ value, onChange, id, error }) {
   const { data, refetch, error: fetchErr } = useApi('/api/categories');
@@ -47,7 +48,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
     return () => { cancelled = true; };
   }, [data, fetchErr, refetch]);
 
-  const all = data?.categories || [];
+  const all = Array.isArray(data?.categories) ? data.categories : [];
   const list = useMemo(() => all.filter((c) => c.isActive !== false), [all]);
 
   // Filtered view. When the user has not opened the filter, `filter` is
@@ -55,7 +56,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
   const filtered = useMemo(() => {
     const q = filter.trim().toLowerCase();
     if (!q) return list;
-    return list.filter((c) => c.name.toLowerCase().includes(q));
+    return list.filter((c) => c.name?.toLowerCase().includes(q) || categoryLabel(c.name)?.toLowerCase().includes(q));
   }, [list, filter]);
 
   // The listbox has [categories..., "Other — Create new"]. Indexing the
@@ -162,22 +163,24 @@ export default function CategoryPicker({ value, onChange, id, error }) {
   async function createCategory(e) {
     e?.preventDefault?.();
     if (!newName.trim()) {
-      setCreatingErr('Name is required.');
+      setCreatingErr(translate('Name is required.'));
       return;
     }
     setSubmitting(true);
     setCreatingErr('');
     try {
-      const { category } = await api('/api/categories', {
+      const res = await api('/api/categories', {
         method: 'POST',
         body: { name: newName.trim() },
       });
+      const category = res?.category;
+      if (!category?.name) throw new Error(translate('Could not create category.'));
       await refetch();
       onChange(category.name);
       setNewName('');
       setCreating(false);
     } catch (err) {
-      setCreatingErr(err?.data?.message || err?.message || 'Could not create category.');
+      setCreatingErr(err?.data?.message ? translate(err.data.message) : translate('Could not create category.'));
     } finally {
       setSubmitting(false);
     }
@@ -216,8 +219,10 @@ export default function CategoryPicker({ value, onChange, id, error }) {
   // obvious. The previous "Select a category…" read like an empty list
   // when the trigger was in its idle state.
   const triggerLabel = selectedCategory
-    ? `${selectedCategory.name}${selectedCategory.productCount != null ? ` (${selectedCategory.productCount})` : ''}`
-    : 'Choose a category…';
+    ? `${categoryLabel(selectedCategory.name)}${selectedCategory.productCount != null ? ` (${selectedCategory.productCount})` : ''}`
+    : selectedName
+      ? categoryLabel(selectedName)
+      : translate('Choose a category…');
 
   const empty = list.length === 0;
 
@@ -256,14 +261,14 @@ export default function CategoryPicker({ value, onChange, id, error }) {
               <span className="text-label-sm text-on-surface-variant">
                 {empty
                   ? translate("No categories yet")
-                  : `${list.length} categor${list.length === 1 ? 'y' : 'ies'}`}
+                  : translate(list.length === 1 ? '{count} category' : '{count} categories', { count: list.length })}
               </span>
               {!empty && (
                 <button
                   ref={filterButtonRef}
                   type="button"
                   onClick={() => setFilterOpen((v) => !v)}
-                  className={`w-8 h-8 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low ${filterOpen ? 'bg-primary/10 text-primary' : ''}`}
+                  className={`w-9 h-9 min-w-[36px] min-h-[36px] rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low ${filterOpen ? 'bg-primary/10 text-primary' : ''}`}
                   aria-label={filterOpen ? translate("Hide filter") : translate("Filter categories")}
                   aria-expanded={filterOpen}
                   title={filterOpen ? translate("Hide filter") : translate("Filter categories")}
@@ -281,7 +286,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
                   onChange={(e) => { setFilter(e.target.value); setHighlight(0); }}
                   onKeyDown={onFilterKeyDown}
                   placeholder={translate("Filter categories…")}
-                  className="w-full px-2 py-1.5 text-sm rounded border border-outline-variant/40 focus:outline-none focus:border-primary"
+                  className="w-full px-2 py-2 min-h-[40px] text-sm rounded border border-outline-variant/40 focus:outline-none focus:border-primary"
                   aria-label={translate("Filter categories")}
                 />
               </div>
@@ -312,10 +317,10 @@ export default function CategoryPicker({ value, onChange, id, error }) {
                     aria-selected={isSelected}
                     onMouseEnter={() => setHighlight(idx)}
                     onClick={() => { onChange(c.name); closePanel(); triggerRef.current?.focus(); }}
-                    className={`flex items-center justify-between gap-2 px-3 py-2 text-sm cursor-pointer ${isHighlight ? 'bg-primary/10' : ''} ${isSelected ? 'font-semibold' : ''}`}
+                    className={`flex items-center justify-between gap-2 px-3 py-2 min-h-[44px] text-sm cursor-pointer ${isHighlight ? 'bg-primary/10' : ''} ${isSelected ? 'font-semibold' : ''}`}
                   >
                     <span className="truncate flex items-center gap-2">
-                      <span className="truncate">{c.name}</span>
+                      <span className="truncate">{categoryLabel(c.name)}</span>
                       {isLive && (
                         <span
                           className="text-[10px] uppercase tracking-wide text-on-surface-variant bg-surface-low rounded-full px-1.5 py-0.5 shrink-0"
@@ -339,7 +344,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
                 aria-selected={false}
                 onMouseEnter={() => setHighlight(filtered.length)}
                 onClick={() => { setCreating(true); closePanel(); }}
-                className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer border-t border-outline-variant/40 text-primary ${highlight === filtered.length ? 'bg-primary/10' : ''}`}
+                className={`flex items-center gap-2 px-3 py-2 min-h-[44px] text-sm cursor-pointer border-t border-outline-variant/40 text-primary ${highlight === filtered.length ? 'bg-primary/10' : ''}`}
               >
                 <Icon name="add" className="text-[18px]" />
                 <span className="font-medium">{translate("Other — Create new category")}</span>
@@ -350,8 +355,10 @@ export default function CategoryPicker({ value, onChange, id, error }) {
       )}
 
       {fetchErr && !data && (
-        <div className="text-error text-sm flex items-center gap-1 mt-2">
-          <Icon name="error" className="text-[18px]" /> {translate("Couldn't load categories.")} </div>
+        <div className="text-error text-sm flex items-center gap-2 mt-2">
+          <Icon name="error" className="text-[18px]" /> {translate("Couldn't load categories.")}
+          <button type="button" onClick={() => refetch()} className="text-primary font-semibold min-h-[36px] px-2">{translate("Try again")}</button>
+        </div>
       )}
 
       <Modal

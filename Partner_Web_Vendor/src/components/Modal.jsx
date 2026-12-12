@@ -25,10 +25,11 @@ export default function Modal({ open, onClose, title, children, footer, size = '
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-label={typeof title === 'string' ? title : undefined}
       >
         <div className="flex items-center justify-between px-5 py-3 border-b border-outline-variant/30">
           <h2 className="font-bold text-lg">{title}</h2>
-          <button onClick={onClose} className="p-1 rounded-md hover:bg-surface-low" aria-label={translate("Close")}>
+          <button onClick={onClose} className="p-1 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low flex items-center justify-center" aria-label={translate("Close")}>
             <Icon name="close" />
           </button>
         </div>

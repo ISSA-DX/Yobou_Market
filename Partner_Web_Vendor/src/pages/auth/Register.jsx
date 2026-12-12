@@ -70,6 +70,10 @@ export default function Register() {
       setErr(translate("Please accept the Terms of Service (seller section) to apply."));
       return;
     }
+    if (form.categories.length === 0) {
+      setErr(translate('Please choose at least one category you sell.'));
+      return;
+    }
     setErr(''); setBusy(true);
     try {
       await api('/api/vendors/register', { method: 'POST', body: { ...form, acceptTerms: true }, auth: false });
@@ -84,7 +88,7 @@ export default function Register() {
   }
 
   const strength = passwordStrength(form.password);
-  const strengthLabel = ['Too short', 'Weak', 'Fair', 'Good', 'Strong'][strength];
+  const strengthLabel = translate(['Too short', 'Weak', 'Fair', 'Good', 'Strong'][strength]);
   const strengthColor = ['bg-outline', 'bg-error', 'bg-secondary', 'bg-tertiary-container', 'bg-tertiary'][strength];
 
   if (submitted) {
@@ -122,12 +126,12 @@ export default function Register() {
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <div>
               <label className="text-label-md text-on-surface-variant">{translate("Your full name *")}</label>
-              <input className="input mt-1" required value={form.name} onChange={(e) => update('name', e.target.value)} placeholder={translate("Jane Doe")} />
+              <input className="input mt-1" required autoComplete="name" value={form.name} onChange={(e) => update('name', e.target.value)} placeholder={translate("Jane Doe")} />
             </div>
 
             <div>
               <label className="text-label-md text-on-surface-variant">{translate("Email *")}</label>
-              <input className="input mt-1" type="email" required value={form.email} onChange={(e) => update('email', e.target.value)} placeholder={translate("you@example.com")} />
+              <input className="input mt-1" type="email" required autoComplete="email" value={form.email} onChange={(e) => update('email', e.target.value)} placeholder={translate("you@example.com")} />
             </div>
 
             <div>
@@ -145,8 +149,9 @@ export default function Register() {
                 <button
                   type="button"
                   onClick={() => setShow((s) => !s)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant"
-                  aria-label={translate("Show password")}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 p-2 min-w-[44px] min-h-[44px] text-on-surface-variant"
+                  aria-label={show ? translate("Hide password") : translate("Show password")}
+                  aria-pressed={show}
                 >
                   <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
                 </button>
@@ -167,12 +172,12 @@ export default function Register() {
 
             <div>
               <label className="text-label-md text-on-surface-variant">{translate("Business name *")}</label>
-              <input className="input mt-1" required value={form.businessName} onChange={(e) => update('businessName', e.target.value)} placeholder={translate("Acme Goods LLC")} />
+              <input className="input mt-1" required autoComplete="organization" value={form.businessName} onChange={(e) => update('businessName', e.target.value)} placeholder={translate("Acme Goods LLC")} />
             </div>
 
             <div>
               <label className="text-label-md text-on-surface-variant">{translate("Phone *")}</label>
-              <input className="input mt-1" required value={form.phone} onChange={(e) => update('phone', e.target.value)} placeholder="+1 555 123 4567" />
+              <input className="input mt-1" required type="tel" autoComplete="tel" value={form.phone} onChange={(e) => update('phone', e.target.value)} placeholder={translate("Phone number")} />
             </div>
 
             <div>
@@ -203,7 +208,7 @@ export default function Register() {
                   {form.categories.map((c) => (
                     <span key={c} className="chip">
                       {categoryLabel(c)}
-                      <button type="button" onClick={() => removeCategory(c)} className="ml-1 text-on-surface-variant hover:text-error" aria-label={`${translate('Remove')} ${categoryLabel(c)}`}>
+                      <button type="button" onClick={() => removeCategory(c)} className="ml-1 min-w-[36px] min-h-[36px] inline-flex items-center justify-center text-on-surface-variant hover:text-error" aria-label={`${translate('Remove')} ${categoryLabel(c)}`}>
                         <Icon name="close" className="text-[14px]" />
                       </button>
                     </span>
@@ -218,7 +223,7 @@ export default function Register() {
                     type="button"
                     onClick={() => fillSuggested(c)}
                     disabled={form.categories.includes(c)}
-                    className="text-label-sm px-2 py-1 rounded-full bg-surface-low text-primary hover:bg-surface-high disabled:opacity-40"
+                    className="text-label-sm px-3 py-1 min-h-[44px] rounded-full bg-surface-low text-primary hover:bg-surface-high disabled:opacity-40"
                   >
                     + {categoryLabel(c)}
                   </button>
@@ -235,14 +240,14 @@ export default function Register() {
               </span>
             </label>
 
-            {err && <div className="text-error text-sm">{err}</div>}
+            {err && <div role="alert" className="text-error text-sm">{err}</div>}
 
             <button type="submit" disabled={busy || !acceptTerms} className="btn-primary w-full py-3 disabled:opacity-60">
               {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Submit application")} </button>
           </form>
 
           <div className="mt-6 text-center text-sm text-on-surface-variant"> {translate("Already have an account?")}{' '}
-            <Link to="/login" className="text-primary font-semibold">{translate("Sign in")}</Link>
+            <Link to="/login" className="text-primary font-semibold inline-flex items-center min-h-[40px] px-1">{translate("Sign in")}</Link>
           </div>
         </div>
       </div>

@@ -20,8 +20,9 @@ export default function ImageField({ value, onChange, aspect = 'aspect-[16/7]', 
       fd.append('image', file);
       const res = await apiForm('/api/products/upload', { body: fd });
       if (res?.url) onChange(res.url);
+      else setErr(translate('Could not upload the image.'));
     } catch (e) {
-      setErr(e?.data?.error || e?.message || 'Could not upload the image.');
+      setErr(e?.data?.message ? translate(e.data.message) : translate('Could not upload the image.'));
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -57,7 +58,7 @@ export default function ImageField({ value, onChange, aspect = 'aspect-[16/7]', 
           aria-label={translate("Image URL")}
         />
       </div>
-      {hint && <p className="text-label-sm text-on-surface-variant">{hint}</p>}
+      {hint && <p className="text-label-sm text-on-surface-variant">{translate(hint)}</p>}
       {err && <p role="alert" className="text-error text-sm">{err}</p>}
     </div>
   );

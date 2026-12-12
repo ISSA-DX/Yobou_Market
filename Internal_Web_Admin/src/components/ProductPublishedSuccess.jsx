@@ -23,6 +23,7 @@ import ProductPreviewCard from './ProductPreviewCard';
 import { api } from '../api';
 import { config, shopperProductUrl, shopperHomeUrl, partnerProductUrl, partnerProductsUrl } from '../lib/config';
 import { t as translate } from '../i18n/core';
+import { statusLabel } from './StatusBadge';
 
 const DEFAULT_MESSAGE =
   'Just published on the storefront — feel free to share with your audience. Let me know if you want to coordinate a launch promo.';
@@ -30,7 +31,7 @@ const DEFAULT_MESSAGE =
 export default function ProductPublishedSuccess({ product, action }) {
   const [vendors, setVendors] = useState(null);
   const [selected, setSelected] = useState(new Set());
-  const [message, setMessage] = useState(DEFAULT_MESSAGE);
+  const [message, setMessage] = useState(() => translate(DEFAULT_MESSAGE));
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [err, setErr] = useState('');
@@ -49,7 +50,7 @@ export default function ProductPublishedSuccess({ product, action }) {
       const { vendors: rows } = await api('/api/admin/vendors');
       setVendors(rows);
     } catch (e) {
-      setErr(e.data?.error || e.message || 'Could not load vendors.');
+      setErr(translate('Could not load vendors.'));
     }
   }
 
@@ -90,7 +91,7 @@ export default function ProductPublishedSuccess({ product, action }) {
       setResult(res);
       setSelected(new Set()); // clear so the admin sees the success state cleanly
     } catch (e) {
-      setErr(e.data?.error || e.message || 'Could not send notifications.');
+      setErr(translate('Could not send notifications.'));
     } finally {
       setBusy(false);
     }
@@ -110,7 +111,7 @@ export default function ProductPublishedSuccess({ product, action }) {
           {isEdit ? translate("Changes saved") : translate("Product published")}
         </h1>
         <p className="mt-2 text-on-surface-variant max-w-xl mx-auto">
-          <strong>{product.name}</strong> {translate("is")} {product.status === 'LIVE' ? translate("live on the storefront") : `set to ${product.status}`}{translate(". Shoppers see it the next time they refresh — no deploy required.")} </p>
+          <strong>{product.name}</strong> {product.status === 'LIVE' ? `${translate("is")} ${translate("live on the storefront")}` : translate('is set to {status}', { status: statusLabel(product.status) })}{translate(". Shoppers see it the next time they refresh — no deploy required.")} </p>
 
         <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto">
           <a
@@ -162,9 +163,9 @@ export default function ProductPublishedSuccess({ product, action }) {
           <div className="mt-4 card p-4 bg-tertiary/15 text-on-surface flex items-start gap-3" role="status">
             <Icon name="check_circle" className="text-tertiary text-[22px] shrink-0" />
             <div className="flex-1 text-sm">
-              <div className="font-semibold"> {translate("Sent to")} {result.sent} {translate("vendor")}{result.sent === 1 ? '' : 's'}
+              <div className="font-semibold"> {translate('Sent to {count} vendor(s)', { count: result.sent || 0 })}
                 {result.skipped > 0 && (
-                  <span className="text-on-surface-variant font-normal"> ({result.skipped} {translate("skipped — not approved yet)")}</span>
+                  <span className="text-on-surface-variant font-normal"> {translate('({count} skipped — not approved yet)', { count: result.skipped })}</span>
                 )}
                 .
               </div>
@@ -215,7 +216,7 @@ export default function ProductPublishedSuccess({ product, action }) {
                   </ul>
                 )}
                 <div className="text-label-sm text-on-surface-variant mt-1">
-                  {selected.size} {translate("selected")} </div>
+                  {translate('{count} selected', { count: selected.size })} </div>
               </div>
 
               <div>
@@ -228,7 +229,7 @@ export default function ProductPublishedSuccess({ product, action }) {
                   maxLength={1000}
                 />
                 <div className="text-label-sm text-on-surface-variant mt-1">
-                  {message.length}/1000 — sent verbatim to each vendor's inbox.
+                  {message.length}/1000 — {translate('sent verbatim to each vendor’s inbox.')}
                 </div>
                 {product.vendor?.userId && (
                   <div className="text-label-sm text-on-surface-variant mt-2"> {translate("Tip: the owning vendor's deep-link is")}{' '}
@@ -268,14 +269,14 @@ export default function ProductPublishedSuccess({ product, action }) {
                 className="btn-primary"
               >
                 {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-                <Icon name="send" className="text-[18px]" /> {translate("Send to")} {selected.size || 0} {translate("vendor")}{selected.size === 1 ? '' : 's'}
+                <Icon name="send" className="text-[18px]" /> {translate('Send to {count} vendor(s)', { count: selected.size || 0 })}
               </button>
             </div>
           </>
         )}
       </section>
 
-      <div className="text-label-sm text-on-surface-variant text-center"> {translate("API:")} <code className="px-1 bg-surface-low rounded">{config.apiBase || 'same-origin'}</code> {translate("· Shopper:")} <code className="px-1 bg-surface-low rounded break-all">{config.shopperBase}</code>
+      <div className="text-label-sm text-on-surface-variant text-center"> {translate("API:")} <code className="px-1 bg-surface-low rounded">{config.apiBase || translate('same-origin')}</code> {translate("· Shopper:")} <code className="px-1 bg-surface-low rounded break-all">{config.shopperBase}</code>
       </div>
     </div>
   );

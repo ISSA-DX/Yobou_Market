@@ -21,7 +21,7 @@ export default function ImageField({ value, onChange, aspect = 'aspect-[16/7]', 
       const res = await apiForm('/api/products/upload', { body: fd });
       if (res?.url) onChange(res.url);
     } catch (e) {
-      setErr(e?.data?.error || e?.message || 'Could not upload the image.');
+      setErr(translate('Could not upload the image.'));
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = '';

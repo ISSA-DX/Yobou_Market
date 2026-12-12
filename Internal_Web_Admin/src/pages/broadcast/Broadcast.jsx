@@ -28,14 +28,20 @@ export default function Broadcast() {
 
   useEffect(() => {
     let alive = true;
-    api('/api/admin/users?limit=200').then((d) => {
+    // True totals per role (limit=1 + server `total`), not a count of
+    // the first 200 users, which understated every audience past 200.
+    Promise.all([
+      api('/api/admin/users?limit=1'),
+      api('/api/admin/users?limit=1&role=CUSTOMER'),
+      api('/api/admin/users?limit=1&role=VENDOR'),
+      api('/api/admin/users?limit=1&role=ADMIN'),
+    ]).then(([all, customers, vendors, admins]) => {
       if (!alive) return;
-      const all = d.users || [];
       setCounts({
-        all: all.length,
-        customers: all.filter((u) => u.role === 'CUSTOMER').length,
-        vendors: all.filter((u) => u.role === 'VENDOR').length,
-        admins: all.filter((u) => u.role === 'ADMIN').length,
+        all: all.total || 0,
+        customers: customers.total || 0,
+        vendors: vendors.total || 0,
+        admins: admins.total || 0,
       });
     }).catch(() => { /* ignore */ });
     return () => { alive = false; };
@@ -47,7 +53,12 @@ export default function Broadcast() {
       setError(translate("Title and body are required."));
       return;
     }
-    if (!confirm(`Send to ${audience}? This delivers immediately to ${counts?.[audience] ?? '—'} users.`)) return;
+    if (link.trim() && (!link.trim().startsWith('/') || link.trim().startsWith('//'))) {
+      setError(translate("Banners can only open pages inside the app."));
+      return;
+    }
+    const audienceLabel = translate(AUDIENCES.find((a) => a.value === audience)?.label || 'Everyone');
+    if (!confirm(translate('Send to {audience}? This delivers immediately to {count} users.', { audience: audienceLabel, count: counts?.[audience] ?? '—' }))) return;
     setBusy(true); setError(''); setSuccess(null);
     try {
       const res = await api('/api/admin/broadcast', {
@@ -62,7 +73,7 @@ export default function Broadcast() {
       setSuccess({ recipientCount: res.recipientCount, created: res.created });
       setTitle(''); setBody(''); setLink('');
     } catch (e2) {
-      setError(e2?.data?.error === 'INVALID_INPUT' ? 'Check title/body/audience.' : 'Could not send broadcast.');
+      setError(translate(e2?.data?.error === 'INVALID_INPUT' ? 'Check title/body/audience.' : 'Could not send broadcast.'));
     } finally {
       setBusy(false);
     }
@@ -87,6 +98,7 @@ export default function Broadcast() {
               <button
                 type="button"
                 key={a.value}
+                aria-pressed={audience === a.value}
                 onClick={() => setAudience(a.value)}
                 className={`p-3 rounded-md border text-left ${
                   audience === a.value
@@ -99,7 +111,7 @@ export default function Broadcast() {
                   <span className="font-medium text-sm">{translate(a.label)}</span>
                 </div>
                 <div className="text-label-sm text-on-surface-variant mt-1">
-                  {counts ? `${counts[a.value]} users` : '…'}
+                  {counts ? translate('{count} users', { count: counts[a.value] }) : '…'}
                 </div>
               </button>
             ))}
@@ -107,8 +119,9 @@ export default function Broadcast() {
         </div>
 
         <div>
-          <label className="block text-label-md text-on-surface-variant mb-1">{translate("Title")}</label>
+          <label htmlFor="broadcast-title" className="block text-label-md text-on-surface-variant mb-1">{translate("Title")}</label>
           <input
+            id="broadcast-title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             className="input"
@@ -118,8 +131,9 @@ export default function Broadcast() {
         </div>
 
         <div>
-          <label className="block text-label-md text-on-surface-variant mb-1">{translate("Body")}</label>
+          <label htmlFor="broadcast-body" className="block text-label-md text-on-surface-variant mb-1">{translate("Body")}</label>
           <textarea
+            id="broadcast-body"
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={4}
@@ -130,8 +144,9 @@ export default function Broadcast() {
         </div>
 
         <div>
-          <label className="block text-label-md text-on-surface-variant mb-1">{translate("Link (optional)")}</label>
+          <label htmlFor="broadcast-link" className="block text-label-md text-on-surface-variant mb-1">{translate("Link (optional)")}</label>
           <input
+            id="broadcast-link"
             value={link}
             onChange={(e) => setLink(e.target.value)}
             className="input"

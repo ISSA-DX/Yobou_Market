@@ -128,8 +128,8 @@ function NotificationBell() {
     <div className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="relative p-2 rounded-md hover:bg-surface-low"
-        aria-label={`Notifications (${unreadCount} unread)`}
+        className="relative p-2.5 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low"
+        aria-label={translate('Notifications ({count} unread)', { count: unreadCount })}
       >
         <Icon name="notifications" className="text-[22px]" />
         {unreadCount > 0 && (
@@ -141,13 +141,13 @@ function NotificationBell() {
       {open && (
         <>
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-lg shadow-xl border border-outline-variant/30 z-30 overflow-hidden">
+          <div className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] sm:w-96 bg-white rounded-lg shadow-xl border border-outline-variant/30 z-30 overflow-hidden">
             <div className="flex items-center justify-between px-4 py-2 border-b border-outline-variant/30">
               <div className="font-semibold text-sm">{translate("Notifications")}</div>
               {unreadCount > 0 && (
                 <button
                   onClick={(e) => { e.stopPropagation(); markAllRead(); }}
-                  className="text-xs text-primary hover:underline"
+                  className="text-xs text-primary hover:underline min-h-[44px] px-2"
                 > {translate("Mark all read")} </button>
               )}
             </div>
@@ -179,6 +179,41 @@ function NotificationBell() {
             </div>
           </div>
         </>
+      )}
+    </div>
+  );
+}
+
+function MobileNav({ counts, onLogout }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="md:hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label={open ? translate("Close menu") : translate("Menu")}
+        className="p-2.5 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low"
+      >
+        <Icon name={open ? 'close' : 'menu'} className="text-[22px]" />
+      </button>
+      {open && (
+        <nav className="absolute left-0 right-0 top-full bg-white border-b border-outline-variant/30 shadow-lg p-3 grid grid-cols-2 gap-1 z-20" aria-label={translate("Menu")}>
+          {NAV_ITEMS.map((it) => (
+            <span key={it.to} onClick={() => setOpen(false)}>
+              <NavItem to={it.to} label={translate(it.label)} icon={it.icon} badge={it.badgeKey ? counts[it.badgeKey] : 0} />
+            </span>
+          ))}
+          <span onClick={() => setOpen(false)}>
+            <NavItem to="/preferences/appearance" label={translate("Appearance")} icon="palette" />
+          </span>
+          <span onClick={() => setOpen(false)}>
+            <NavItem to="/preferences/notifications" label={translate("Notifications")} icon="notifications" />
+          </span>
+          <button type="button" onClick={() => { setOpen(false); onLogout(); }} className="flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-md text-sm text-on-surface-variant font-medium hover:bg-surface-low text-left">
+            <Icon name="logout" className="text-[20px]" /> {translate("Logout")}
+          </button>
+        </nav>
       )}
     </div>
   );
@@ -226,7 +261,7 @@ export default function AdminShell() {
           <button
             onClick={toggleDark}
             className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-on-surface-variant hover:bg-surface-low"
-            aria-label={`Switch to ${dark ? 'light' : 'dark'} mode`}
+            aria-label={dark ? translate("Switch to light mode") : translate("Switch to dark mode")}
           >
             <Icon name={dark ? 'light_mode' : 'dark_mode'} className="text-[20px]" />
             {dark ? translate("Light") : translate("Dark")} {translate("mode")} <span className="ml-auto text-label-sm text-on-surface-variant">{translate("quick")}</span>
@@ -242,19 +277,20 @@ export default function AdminShell() {
       {/* Main column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top bar */}
-        <header className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b border-outline-variant/30">
+        <header className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b border-outline-variant/30 relative">
           <div className="flex items-center justify-between px-4 md:px-8 h-16">
-            <div className="md:hidden flex items-center gap-2">
-              <img src={yobouMark} alt="" className="w-8 h-8 rounded-md shadow-pop" />
-              <div className="font-bold">{translate("Yobou")} <span className="text-on-surface-variant text-xs font-normal">/ Admin</span></div>
+            <div className="md:hidden flex items-center gap-1 min-w-0">
+              <MobileNav counts={counts} onLogout={handleLogout} />
+              <img src={yobouMark} alt="" className="w-8 h-8 rounded-md shadow-pop shrink-0" />
+              <div className="font-bold truncate">{translate("Yobou")} <span className="hidden min-[420px]:inline text-on-surface-variant text-xs font-normal">/ {translate("Admin portal")}</span></div>
             </div>
             <div className="hidden md:flex items-center gap-2 text-on-surface-variant text-sm">
               <Icon name="admin_panel_settings" className="text-[20px]" />
               <span>{translate("Management portal")}</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 shrink-0">
               <NotificationBell />
-              <button onClick={toggleDark} className="md:hidden p-2 rounded-md hover:bg-surface-low">
+              <button onClick={toggleDark} aria-label={dark ? translate("Switch to light mode") : translate("Switch to dark mode")} className="md:hidden p-2.5 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low">
                 <Icon name={dark ? 'light_mode' : 'dark_mode'} className="text-[20px]" />
               </button>
               <div className="hidden md:flex items-center gap-3 pl-2">

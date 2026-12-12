@@ -43,7 +43,7 @@ export default function Appearance() {
       setSaved(true);
       setTimeout(() => setSaved(false), 1500);
     } catch (e) {
-      setErr(e.data?.error || e.message || 'Could not save theme.');
+      setErr(translate('Could not save theme.'));
     } finally {
       setSaving(false);
     }
@@ -57,7 +57,7 @@ export default function Appearance() {
       </div>
 
       {err && (
-        <div className="card p-3 bg-error/10 text-error text-sm flex items-start gap-2">
+        <div role="alert" className="card p-3 bg-error/10 text-error text-sm flex items-start gap-2">
           <Icon name="error" className="text-[18px] shrink-0" />
           <span>{err}</span>
         </div>
@@ -65,7 +65,7 @@ export default function Appearance() {
       {saved && (
         <div className="card p-3 bg-tertiary/10 text-tertiary text-sm flex items-center gap-2">
           <Icon name="check_circle" className="text-[18px]" />
-          <span>{translate("Saved. Theme is now")} {theme === 'system' ? `system (currently ${dark ? 'dark' : 'light'})` : theme}.</span>
+          <span>{translate('Saved. Theme is now {theme}.', { theme: theme === 'system' ? translate('System default (currently {look})', { look: translate(dark ? 'Dark' : 'Light') }) : translate(theme === 'dark' ? 'Dark' : 'Light') })}</span>
         </div>
       )}
 

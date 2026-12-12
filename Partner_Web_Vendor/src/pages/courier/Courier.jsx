@@ -20,15 +20,15 @@ import { t as translate, getLocale } from '../../i18n/core';
 
 const STATUS = {
   ASSIGNED: { label: 'Ready for pickup', cls: 'bg-secondary/20 text-secondary' },
-  PICKED_UP: { label: translate('Out for delivery'), cls: 'bg-primary/10 text-primary' },
+  PICKED_UP: { label: 'Out for delivery', cls: 'bg-primary/10 text-primary' },
   DELIVERED: { label: 'Delivered', cls: 'bg-tertiary-container/20 text-tertiary' },
   FAILED: { label: 'Not delivered', cls: 'bg-error/10 text-error' },
 };
 
-const shortId = (id) => `#${id.slice(-6).toUpperCase()}`;
+const shortId = (id) => `#${String(id || '').slice(-6).toUpperCase()}`;
 
 function mapsUrl(a) {
-  const q = [a.line1, a.city, a.state, a.postal].filter(Boolean).join(', ');
+  const q = [a?.line1, a?.city, a?.state, a?.postal].filter(Boolean).join(', ');
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 }
 
@@ -68,7 +68,7 @@ export default function Courier() {
     try {
       await api('/api/driver/duty', { method: 'POST', body: { onDuty: next } });
       setOnDuty(next);
-      toast.info(next ? 'You are on duty — sharing your location.' : 'Off duty — location sharing stopped.');
+      toast.info(next ? translate('You are on duty — sharing your location.') : translate('Off duty — location sharing stopped.'));
     } catch {
       toast.error(translate("Could not change duty status."));
     } finally {
@@ -83,14 +83,14 @@ export default function Courier() {
       toast.success(translate('Order {id} picked up', { id: shortId(job.order.id) }));
       refetch();
     } catch (e) {
-      toast.error(e.data?.error === 'ORDER_ALREADY_FINAL' ? 'This order was cancelled.' : 'Could not update the job.');
+      toast.error(e.data?.error === 'ORDER_ALREADY_FINAL' ? translate('This order was cancelled.') : translate('Could not update the job.'));
     } finally {
       setBusyId(null);
     }
   }
 
   if (error && !data) return <RetryError message="Couldn't load your deliveries." onRetry={refetch} />;
-  const jobs = data?.deliveries || [];
+  const jobs = Array.isArray(data?.deliveries) ? data.deliveries : [];
   const stats = data?.stats;
 
   return (
@@ -104,10 +104,10 @@ export default function Courier() {
             <div className="font-bold leading-tight">{translate("Yobou Courier")}</div>
             <div className="text-label-md text-on-surface-variant truncate">{user?.name}</div>
           </div>
-          <button onClick={refetch} className="p-2 rounded-md hover:bg-surface-low" aria-label={translate("Refresh")}>
+          <button onClick={refetch} className="p-2 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low" aria-label={translate("Refresh")}>
             <Icon name="refresh" className={loading ? 'animate-spin' : ''} />
           </button>
-          <button onClick={() => navigate('/logout')} className="p-2 rounded-md hover:bg-surface-low" aria-label={translate("Sign out")}>
+          <button onClick={() => navigate('/logout')} className="p-2 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low" aria-label={translate("Sign out")}>
             <Icon name="logout" />
           </button>
         </div>
@@ -124,7 +124,7 @@ export default function Courier() {
                 {onDuty && gpsError}
                 {onDuty && !gpsError && !position && translate("Getting your GPS position…")}
                 {onDuty && !gpsError && position && (
-                  <>{translate("Sharing location")}{position.accuracy ? ` (±${Math.round(position.accuracy)} m)` : ''}{lastSentAt ? ` · sent ${ago(lastSentAt)}` : ''}</>
+                  <>{translate("Sharing location")}{position.accuracy ? ` (±${Math.round(position.accuracy)} m)` : ''}{lastSentAt ? ` · ${translate('sent {time}', { time: ago(lastSentAt) })}` : ''}</>
                 )}
               </div>
             </div>
@@ -133,9 +133,10 @@ export default function Courier() {
               disabled={dutyBusy}
               role="switch"
               aria-checked={onDuty}
-              className={`relative w-14 h-8 rounded-full transition-colors disabled:opacity-60 ${onDuty ? 'bg-primary' : 'bg-outline-variant'}`}
+              className="relative w-14 h-11 min-h-[44px] disabled:opacity-60"
             >
-              <span className={`absolute top-1 w-6 h-6 rounded-full bg-white shadow transition-all ${onDuty ? 'left-7' : 'left-1'}`} />
+              <span className={`absolute inset-x-0 top-1/2 -translate-y-1/2 h-8 rounded-full transition-colors ${onDuty ? 'bg-primary' : 'bg-outline-variant'}`} aria-hidden="true" />
+              <span className={`absolute top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white shadow transition-all ${onDuty ? 'left-7' : 'left-1'}`} aria-hidden="true" />
             </button>
           </div>
           {onDuty && position && (
@@ -163,7 +164,7 @@ export default function Courier() {
             <div className="card p-4">
               <div className="text-label-md text-on-surface-variant">{translate("Your rating")}</div>
               <div className="text-headline-lg font-bold flex items-center gap-1">
-                {stats.avgRating != null ? stats.avgRating.toFixed(1) : '—'}
+                {stats.avgRating != null && Number.isFinite(Number(stats.avgRating)) ? Number(stats.avgRating).toFixed(1) : '—'}
                 <Icon name="star" className="text-secondary text-[22px]" />
                 <span className="text-label-md text-on-surface-variant font-normal">({stats.ratingCount || 0})</span>
               </div>
@@ -173,8 +174,8 @@ export default function Courier() {
 
         <div className="flex gap-2">
           {[['active', 'My jobs'], ['done', 'Completed']].map(([k, label]) => (
-            <button key={k} onClick={() => setScope(k)} className={`flex-1 ${scope === k ? 'btn-primary' : 'btn-secondary'}`}>
-              {label}
+            <button key={k} onClick={() => setScope(k)} aria-pressed={scope === k} className={`flex-1 min-h-[44px] ${scope === k ? 'btn-primary' : 'btn-secondary'}`}>
+              {translate(label)}
             </button>
           ))}
         </div>
@@ -188,16 +189,18 @@ export default function Courier() {
         )}
 
         {jobs.map((job) => {
-          const st = STATUS[job.status] || { label: job.status, cls: '' };
-          const a = job.order.address;
-          const pickups = [...new Set(job.order.items.map((i) => i.pickupFrom))];
+          const st = STATUS[job.status] || { label: 'Assigned', cls: '' };
+          const order = job.order || {};
+          const items = Array.isArray(order.items) ? order.items : [];
+          const a = order.address || {};
+          const pickups = [...new Set(items.map((i) => i.pickupFrom).filter(Boolean))];
           return (
             <article key={job.id} className="card p-4 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <div className="font-bold">{translate("Order")} {shortId(job.order.id)}</div>
+                  <div className="font-bold">{translate("Order")} {shortId(order.id)}</div>
                   <div className="text-label-md text-on-surface-variant">
-                    {job.order.items.reduce((s, i) => s + i.quantity, 0)} {translate("item(s) · assigned")} {new Date(job.assignedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {items.reduce((s, i) => s + (Number(i.quantity) || 0), 0)} {translate("item(s) · assigned")} {job.assignedAt ? new Date(job.assignedAt).toLocaleTimeString(getLocale(), { hour: '2-digit', minute: '2-digit' }) : ''}
                   </div>
                 </div>
                 <StatusBadge status={job.status} label={translate(st.label)} />
@@ -217,7 +220,7 @@ export default function Courier() {
                     <div className="eyebrow">{translate("Pick up")}</div>
                     <div className="font-semibold">{pickups.join(', ')}</div>
                     <ul className="mt-1 space-y-0.5 text-on-surface-variant">
-                      {job.order.items.map((i) => (
+                      {items.map((i) => (
                         <li key={i.id}><span className="font-semibold text-on-surface">{i.quantity}×</span> {i.name}</li>
                       ))}
                     </ul>
@@ -232,9 +235,9 @@ export default function Courier() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="eyebrow">{translate("Drop off")}</div>
-                    <div className="font-semibold">{job.order.customerName || translate("Customer")}</div>
-                    <div className="text-on-surface-variant">{a.line1}, {a.city} {a.state} {a.postal}</div>
-                    <a href={mapsUrl(a)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-primary font-semibold text-label-md">
+                    <div className="font-semibold">{order.customerName || translate("Customer")}</div>
+                    <div className="text-on-surface-variant">{[a.line1, a.city, a.state, a.postal].filter(Boolean).join(', ') || '—'}</div>
+                    <a href={mapsUrl(a)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-primary font-semibold text-label-md min-h-[40px] px-1">
                       <Icon name="directions" className="text-[16px]" /> {translate("Directions")} </a>
                   </div>
                 </li>
@@ -244,15 +247,15 @@ export default function Courier() {
                 <Icon name={job.codAmountCents > 0 ? 'payments' : 'credit_score'} className="text-[20px]" />
                 {job.codAmountCents > 0
                   ? <span>{translate("Collect")} <strong className="text-base">{formatPrice(job.codAmountCents, currency)}</strong> {translate("in cash")}</span>
-                  : <span className="font-semibold">{translate("Prepaid — nothing to collect")}</span>}
+                  : <span className="font-semibold">{translate("Nothing to collect in cash")}</span>}
               </div>
 
               {job.status === 'FAILED' && job.failReason && (
-                <div className="text-sm text-error">{translate("Reason:")} {job.failReason}</div>
+                <div className="text-sm text-error">{translate("Reason:")} {translate(job.failReason)}</div>
               )}
               {job.status === 'DELIVERED' && (
                 <div className="text-label-md text-on-surface-variant">
-                  {job.recipientName ? `Received by ${job.recipientName} · ` : ''}
+                  {job.recipientName ? `${translate('Received by {name}', { name: job.recipientName })} · ` : ''}
                   {job.deliveredAt && new Date(job.deliveredAt).toLocaleString(getLocale())}
                 </div>
               )}
@@ -289,7 +292,7 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
   const [err, setErr] = useState('');
 
   useEffect(() => {
-    setRecipientName(job?.order.customerName || '');
+    setRecipientName(job?.order?.customerName || '');
     setProofNote('');
     setCode('');
     setCash(job?.codAmountCents ? String(job.codAmountCents / 100) : '');
@@ -312,10 +315,10 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
     } catch (e) {
       const codeErr = e.data?.error;
       setErr(codeErr === 'INVALID_DELIVERY_CODE'
-        ? 'Wrong delivery code. Ask the customer for the 4-digit code shown in their Yobou app.'
+        ? translate('Wrong delivery code. Ask the customer for the 4-digit code shown in their Yobou app.')
         : codeErr === 'COD_AMOUNT_SHORT'
-          ? `Collect the full ${formatPrice(job.codAmountCents, currency)} before completing.`
-          : 'Could not complete the delivery.');
+          ? translate('Collect the full {amount} before completing.', { amount: formatPrice(job.codAmountCents, currency) })
+          : translate('Could not complete the delivery.'));
     } finally {
       setBusy(false);
     }
@@ -325,7 +328,7 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
     <Modal
       open
       onClose={onClose}
-      title={translate('Deliver {id}', { id: shortId(job.order.id) })}
+      title={translate('Deliver {id}', { id: shortId(job.order?.id) })}
       footer={(
         <>
           <button onClick={onClose} className="btn-secondary">{translate("Back")}</button>
@@ -360,7 +363,7 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
           <span className="text-label-md text-on-surface-variant">{translate("Note (optional)")}</span>
           <input className="input mt-1" placeholder={translate("e.g. Left with the guard")} value={proofNote} onChange={(e) => setProofNote(e.target.value)} />
         </label>
-        {err && <div className="text-error">{err}</div>}
+        {err && <div role="alert" className="text-error">{err}</div>}
       </div>
     </Modal>
   );
@@ -401,8 +404,8 @@ function FailModal({ job, onClose, onDone }) {
     >
       <div className="space-y-2 text-sm">
         {FAIL_REASONS.map((r) => (
-          <label key={r} className="flex items-center gap-2">
-            <input type="radio" name="fail-reason" checked={reason === r} onChange={() => setReason(r)} /> {r}
+          <label key={r} className="flex items-center gap-2 min-h-[44px] cursor-pointer">
+            <input type="radio" name="fail-reason" checked={reason === r} onChange={() => setReason(r)} /> {translate(r)}
           </label>
         ))}
         <input className="input" placeholder={translate("Other reason")} value={FAIL_REASONS.includes(reason) ? '' : reason} onChange={(e) => setReason(e.target.value)} />

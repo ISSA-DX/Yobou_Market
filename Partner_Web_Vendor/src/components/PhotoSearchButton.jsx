@@ -13,7 +13,7 @@ function message(e) {
   if (e?.code === 'NETWORK_ERROR') return translate('No connection — try again.');
   if (e?.status === 429) return translate('Too many photo searches. Wait a minute.');
   if (e?.status === 413) return translate('That photo is too large.');
-  return e?.data?.message || 'Photo search failed.';
+  return e?.data?.message ? translate(e.data.message) : translate('Photo search failed.');
 }
 
 export default function PhotoSearchButton({ endpoint, onResult }) {
@@ -40,7 +40,7 @@ export default function PhotoSearchButton({ endpoint, onResult }) {
       const fd = new FormData();
       fd.append('image', await shrinkPhoto(file), 'photo.jpg');
       const r = await apiForm(endpoint, { body: fd });
-      onResult({ previewUrl: URL.createObjectURL(file), matches: r.matches || [], detected: r.detected || null });
+      onResult({ previewUrl: URL.createObjectURL(file), matches: Array.isArray(r?.matches) ? r.matches : [], detected: r?.detected || null });
     } catch (ex) {
       setErr(message(ex));
     } finally {
@@ -58,9 +58,9 @@ export default function PhotoSearchButton({ endpoint, onResult }) {
       </button>
       {menu && (
         <div role="menu" className="absolute right-0 top-full mt-1 z-30 w-52 card p-1 shadow-lg">
-          <button role="menuitem" type="button" onClick={() => cameraRef.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-surface-low">
+          <button role="menuitem" type="button" onClick={() => cameraRef.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-md text-sm hover:bg-surface-low">
             <Icon name="photo_camera" className="text-[20px]" /> {translate("Take a photo")} </button>
-          <button role="menuitem" type="button" onClick={() => fileRef.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm hover:bg-surface-low">
+          <button role="menuitem" type="button" onClick={() => fileRef.current?.click()} className="w-full flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-md text-sm hover:bg-surface-low">
             <Icon name="image" className="text-[20px]" /> {translate("Upload a photo")} </button>
         </div>
       )}
@@ -76,13 +76,13 @@ export function PhotoFilterBanner({ photo, count, onClear }) {
       <img src={photo.previewUrl} alt={translate("Your photo")} className="w-12 h-12 rounded-md object-cover bg-surface-low" />
       <div className="flex-1 min-w-0 text-sm">
         <div className="font-semibold">
-          {count ? `${count} product${count === 1 ? '' : 's'} match your photo` : translate("No products match your photo")}
+          {count ? translate('{count} product(s) match your photo', { count }) : translate("No products match your photo")}
         </div>
         <div className="text-label-md text-on-surface-variant truncate">
-          {photo.detected ? `Looks like: ${photo.detected.label}` : translate("Closest matches first")}
+          {photo.detected?.label ? translate('Looks like: {label}', { label: translate(photo.detected.label) }) : translate("Closest matches first")}
         </div>
       </div>
-      <button type="button" onClick={onClear} className="btn-secondary py-1.5 px-3 text-sm">
+      <button type="button" onClick={onClear} className="btn-secondary py-1.5 px-3 text-sm min-h-[40px]">
         <Icon name="close" className="text-[18px]" /> {translate("Clear")} </button>
     </div>
   );

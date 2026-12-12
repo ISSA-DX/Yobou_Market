@@ -11,7 +11,8 @@
 //   - Refund button → existing /api/refunds flow
 //
 // URL: /orders/:id/track  (was referenced in Orders.jsx but never registered).
-import StatusBadge from '../../components/StatusBadge';
+import StatusBadge, { statusLabel } from '../../components/StatusBadge';
+import { paymentMethodLabel, roleLabel } from '../../lib/labels';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api';
@@ -20,16 +21,6 @@ import Modal from '../../components/Modal';
 import { productImage } from '../../lib/productImage';
 import LiveTracking from '../../components/LiveTracking';
 import { t as translate, getLocale } from '../../i18n/core';
-
-const STATUS_COLORS = {
-  PLACED: 'bg-surface-high text-on-surface',
-  PAID: 'bg-primary/10 text-primary',
-  PROCESSING: 'bg-secondary/20 text-on-surface',
-  SHIPPED: 'bg-tertiary/20 text-on-surface',
-  DELIVERED: 'bg-tertiary text-on-secondary',
-  CANCELLED: 'bg-error/10 text-error',
-  REFUNDED: 'bg-error/20 text-error',
-};
 
 const CARRIERS = ['DHL', 'FedEx', 'UPS', 'USPS', 'YobouDirect', 'Other'];
 
@@ -43,15 +34,7 @@ const TIMELINE_ICON = {
   REFUNDED: 'currency_exchange',
 };
 
-function StatusPill({ status }) {
-  return (
-    <span className={`px-2.5 py-1 rounded-full text-label-md font-bold ${STATUS_COLORS[status] || 'bg-surface-high'}`}>
-      {status}
-    </span>
-  );
-}
-
-function fmtMoney(cents) { return `$${(cents / 100).toFixed(2)}`; }
+function fmtMoney(cents) { return `$${((Number(cents) || 0) / 100).toFixed(2)}`; }
 function fmtDate(iso) { if (!iso) return '—'; return new Date(iso).toLocaleString(getLocale()); }
 
 export default function OrderDetail() {
@@ -69,7 +52,7 @@ export default function OrderDetail() {
       const res = await api(`/api/admin/orders/${id}`);
       setOrder(res.order);
     } catch (e) {
-      setError(e?.data?.error === 'NOT_FOUND' ? 'Order not found.' : 'Could not load order.');
+      setError(translate(e?.data?.error === 'NOT_FOUND' ? 'Order not found.' : 'Could not load order.'));
     } finally {
       setBusy(false);
     }
@@ -108,7 +91,7 @@ export default function OrderDetail() {
           <div className="text-label-md text-on-surface-variant">
             <Link to="/orders" className="hover:underline">{translate("← All orders")}</Link>
           </div>
-          <h1 className="text-headline-lg font-bold"> {translate("Order #")}{order.id.slice(-6).toUpperCase()}
+          <h1 className="text-headline-lg font-bold"> {translate("Order #")}{String(order.id || '').slice(-6).toUpperCase()}
           </h1>
           <div className="text-sm text-on-surface-variant">{translate("Placed")} {fmtDate(order.createdAt)}</div>
         </div>
@@ -124,7 +107,7 @@ export default function OrderDetail() {
           )}
           {canRefund && (
             <Link to="/refunds" className="btn-secondary">
-              <Icon name="undo" className="text-[18px]" /> {translate("Issue refund")} </Link>
+              <Icon name="undo" className="text-[18px]" /> {translate("View refunds")} </Link>
           )}
         </div>
       </div>
@@ -140,7 +123,7 @@ export default function OrderDetail() {
           <section className="card p-5">
             <h2 className="font-bold text-lg mb-3">{translate("Items")}</h2>
             <div className="divide-y divide-outline-variant/20">
-              {order.items.map((it) => (
+              {(order.items || []).map((it) => (
                 <div key={it.id} className="flex items-center gap-4 py-3">
                   <div className="w-16 h-16 rounded-md bg-surface-low overflow-hidden flex-shrink-0">
                     {it.product ? (
@@ -173,7 +156,7 @@ export default function OrderDetail() {
               <div className="text-on-surface-variant">{translate("Subtotal")}</div>
               {/* Older orders stored 0 — fall back to the line items. */}
               <div className="font-semibold">
-                {fmtMoney(order.subtotalCents || order.items.reduce((s, it) => s + it.priceCents * it.quantity, 0))}
+                {fmtMoney(order.subtotalCents || (order.items || []).reduce((s, it) => s + (it.priceCents || 0) * (it.quantity || 0), 0))}
               </div>
             </div>
             {order.discountCents > 0 && (
@@ -218,7 +201,7 @@ export default function OrderDetail() {
                       <StatusBadge status={ev.status} />
                       <span className="text-on-surface-variant">{fmtDate(ev.at)}</span>
                       {ev.actorRole && (
-                        <span className="text-label-sm font-semibold text-on-surface-variant"> {translate("by")} {ev.actorRole.toLowerCase()}
+                        <span className="text-label-sm font-semibold text-on-surface-variant"> {translate("by")} {roleLabel(ev.actorRole)}
                         </span>
                       )}
                     </div>
@@ -262,7 +245,7 @@ export default function OrderDetail() {
           {/* Payment */}
           <section className="card p-5">
             <h2 className="font-bold text-lg mb-2">{translate("Payment")}</h2>
-            <div className="text-sm">{translate("Method:")} <span className="font-medium">{order.paymentMethod}</span></div>
+            <div className="text-sm">{translate("Method:")} <span className="font-medium">{paymentMethodLabel(order.paymentMethod)}</span></div>
             <div className="text-sm"> {translate("Status:")}{' '}
               <span className="font-medium">
                 {order.paymentTxnId ? translate("Paid") : order.paymentMethod === 'COD' ? translate("Due on delivery") : translate("Unpaid")}
@@ -298,7 +281,7 @@ export default function OrderDetail() {
 // ---------------------------------------------------------------------------
 const DELIVERY_LABEL = {
   ASSIGNED: 'Assigned — waiting for pickup',
-  PICKED_UP: translate('Out for delivery'),
+  PICKED_UP: 'Out for delivery',
   DELIVERED: 'Delivered',
   FAILED: 'Delivery attempt failed',
 };
@@ -329,7 +312,7 @@ function CourierSection({ order, onUpdated }) {
       setDriverId('');
       onUpdated();
     } catch (e) {
-      setErr(e?.data?.error || 'Could not assign courier.');
+      setErr(translate('Could not assign courier.'));
     } finally {
       setBusy(false);
     }
@@ -344,11 +327,11 @@ function CourierSection({ order, onUpdated }) {
       {d && (
         <div className="text-sm space-y-1 mb-3">
           <div>{translate("Courier:")} <span className="font-medium">{d.driver?.name || translate("Unassigned")}</span>{d.driver?.phone ? ` · ${d.driver.phone}` : ''}</div>
-          <div>{translate("Status:")} <span className="font-medium">{DELIVERY_LABEL[d.status] || d.status}</span>{d.attempts ? ` · ${d.attempts} failed attempt(s)` : ''}</div>
+          <div>{translate("Status:")} <span className="font-medium">{translate(DELIVERY_LABEL[d.status] || statusLabel(d.status))}</span>{d.attempts ? ` · ${translate('{count} failed attempt(s)', { count: d.attempts })}` : ''}</div>
           {d.failReason && <div className="text-error">{translate("Last failure:")} {d.failReason}</div>}
           {d.codAmountCents > 0 && (
             <div> {translate("Cash on delivery:")} <span className="font-medium">{fmtMoney(d.codAmountCents)}</span>
-              {d.codCollectedCents != null && ` · collected ${fmtMoney(d.codCollectedCents)}`}
+              {d.codCollectedCents != null && ` · ${translate('collected {amount}', { amount: fmtMoney(d.codCollectedCents) })}`}
             </div>
           )}
           {d.recipientName && <div>{translate("Received by:")} <span className="font-medium">{d.recipientName}</span></div>}
@@ -408,7 +391,7 @@ function TrackingSection({ order, onUpdated }) {
       setEditing(false);
       onUpdated();
     } catch (e) {
-      setError(e?.data?.error === 'NO_CHANGES' ? 'Change something to save.' : 'Could not save tracking.');
+      setError(translate(e?.data?.error === 'NO_CHANGES' ? 'Change something to save.' : 'Could not save tracking.'));
     } finally {
       setBusy(false);
     }
@@ -431,7 +414,7 @@ function TrackingSection({ order, onUpdated }) {
             <label className="block text-label-md text-on-surface-variant mb-1">{translate("Carrier")}</label>
             <select value={carrier} onChange={(e) => setCarrier(e.target.value)} className="input">
               <option value="">—</option>
-              {CARRIERS.map((c) => <option key={c} value={c}>{c}</option>)}
+              {CARRIERS.map((c) => <option key={c} value={c}>{c === 'Other' ? translate('Other') : c}</option>)}
             </select>
           </div>
           <div>
@@ -457,7 +440,7 @@ function TrackingSection({ order, onUpdated }) {
         </div>
       ) : (
         <div className="space-y-1 text-sm">
-          <div>{translate("Carrier:")} <span className="font-medium">{order.carrier || '—'}</span></div>
+          <div>{translate("Carrier:")} <span className="font-medium">{order.carrier === 'Other' ? translate('Other') : order.carrier || '—'}</span></div>
           <div> {translate("Tracking #:")}{' '}
             {order.trackingNumber ? (
               carrierUrl ? (
@@ -504,7 +487,7 @@ function CancelModal({ open, order, onClose, onDone }) {
       });
       onDone();
     } catch (e) {
-      setError(e?.data?.error === 'INVALID_INPUT' ? 'Reason must be 3-500 characters.' : 'Could not cancel order.');
+      setError(translate(e?.data?.error === 'INVALID_INPUT' ? 'Reason must be 3-500 characters.' : 'Could not cancel order.'));
     } finally {
       setBusy(false);
     }
@@ -591,11 +574,11 @@ function ShipModal({ open, order, onClose, onDone }) {
       onDone();
     } catch (e) {
       const code = e?.data?.error;
-      setError(
+      setError(translate(
         code === 'INVALID_INPUT' ? 'Check the tracking fields.' :
         code === 'BAD_STATE' ? 'Order is not in a state that can be shipped.' :
         'Could not ship order.'
-      );
+      ));
     } finally {
       setBusy(false);
     }
@@ -619,7 +602,7 @@ function ShipModal({ open, order, onClose, onDone }) {
         <div>
           <label className="block text-label-md text-on-surface-variant mb-1">{translate("Carrier")}</label>
           <select value={carrier} onChange={(e) => setCarrier(e.target.value)} className="input">
-            {CARRIERS.map((c) => <option key={c} value={c}>{c}</option>)}
+            {CARRIERS.map((c) => <option key={c} value={c}>{c === 'Other' ? translate('Other') : c}</option>)}
           </select>
         </div>
         <div>

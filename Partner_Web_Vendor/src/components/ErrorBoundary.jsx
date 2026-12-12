@@ -22,8 +22,8 @@ export default class ErrorBoundary extends Component {
       return (
         <div className="p-6 text-red-600 bg-red-50 min-h-screen">
           <h1 className="font-bold text-lg mb-2">{translate("Something went wrong")}</h1>
-          <pre className="whitespace-pre-wrap text-sm font-mono">{this.state.error?.toString?.()}</pre>
-          <pre className="whitespace-pre-wrap text-xs font-mono mt-4 text-red-500">{this.state.info?.componentStack}</pre>
+          <p className="text-sm">{translate("The page hit an unexpected error. Reload to continue.")}</p>
+          <button type="button" onClick={() => window.location.reload()} className="btn-primary mt-4 min-h-[44px] px-5">{translate("Reload")}</button>
         </div>
       );
     }

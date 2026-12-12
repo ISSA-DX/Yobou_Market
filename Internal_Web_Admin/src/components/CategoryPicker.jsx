@@ -79,7 +79,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
   const filtered = useMemo(() => {
     const q = filter.trim().toLowerCase();
     if (!q) return list;
-    return list.filter((c) => c.name.toLowerCase().includes(q));
+    return list.filter((c) => String(c.name || '').toLowerCase().includes(q));
   }, [list, filter]);
 
   // The listbox has [categories..., "Other — Create new"]. Indexing the
@@ -186,7 +186,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
   async function createCategory(e) {
     e?.preventDefault?.();
     if (!newName.trim()) {
-      setCreatingErr('Name is required.');
+      setCreatingErr(translate('Name is required.'));
       return;
     }
     setSubmitting(true);
@@ -201,7 +201,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
       setNewName('');
       setCreating(false);
     } catch (err) {
-      setCreatingErr(err?.data?.message || err?.message || 'Could not create category.');
+      setCreatingErr(translate('Could not create category.'));
     } finally {
       setSubmitting(false);
     }
@@ -241,7 +241,9 @@ export default function CategoryPicker({ value, onChange, id, error }) {
   // when the trigger was in its idle state.
   const triggerLabel = selectedCategory
     ? `${selectedCategory.name}${selectedCategory.productCount != null ? ` (${selectedCategory.productCount})` : ''}`
-    : 'Choose a category…';
+    : selectedName
+      ? translate('{name} (archived)', { name: selectedName })
+      : translate('Choose a category…');
 
   const empty = list.length === 0;
 
@@ -257,7 +259,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
         aria-expanded={open}
         aria-invalid={Boolean(error) || undefined}
         aria-describedby={error ? `${id || 'cat'}-err` : undefined}
-        className={`mt-1 w-full flex items-center justify-between gap-2 px-3 py-2 rounded-md border bg-white text-left ${error ? 'border-error' : 'border-outline-variant'} ${selectedCategory ? 'text-on-surface' : 'text-on-surface-variant'}`}
+        className={`mt-1 w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 rounded-md border bg-white text-left ${error ? 'border-error' : 'border-outline-variant'} ${selectedName ? 'text-on-surface' : 'text-on-surface-variant'}`}
       >
         <span className="truncate">{triggerLabel}</span>
         <Icon name={open ? 'expand_less' : 'expand_more'} className="text-[20px] shrink-0" />
@@ -280,14 +282,14 @@ export default function CategoryPicker({ value, onChange, id, error }) {
               <span className="text-label-sm text-on-surface-variant">
                 {empty
                   ? translate("No categories yet")
-                  : `${list.length} categor${list.length === 1 ? 'y' : 'ies'}`}
+                  : translate('{count} categories', { count: list.length })}
               </span>
               {!empty && (
                 <button
                   ref={filterButtonRef}
                   type="button"
                   onClick={() => setFilterOpen((v) => !v)}
-                  className={`w-8 h-8 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low ${filterOpen ? 'bg-primary/10 text-primary' : ''}`}
+                  className={`w-10 h-10 min-w-[40px] min-h-[40px] rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-low ${filterOpen ? 'bg-primary/10 text-primary' : ''}`}
                   aria-label={filterOpen ? translate("Hide filter") : translate("Filter categories")}
                   aria-expanded={filterOpen}
                   title={filterOpen ? translate("Hide filter") : translate("Filter categories")}
@@ -336,7 +338,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
                     aria-selected={isSelected}
                     onMouseEnter={() => setHighlight(idx)}
                     onClick={() => { onChange(c.name); closePanel(); triggerRef.current?.focus(); }}
-                    className={`flex items-center justify-between gap-2 px-3 py-2 text-sm cursor-pointer ${isHighlight ? 'bg-primary/10' : ''} ${isSelected ? 'font-semibold' : ''}`}
+                    className={`flex items-center justify-between gap-2 px-3 py-2 min-h-[44px] text-sm cursor-pointer ${isHighlight ? 'bg-primary/10' : ''} ${isSelected ? 'font-semibold' : ''}`}
                   >
                     <span className="truncate flex items-center gap-2">
                       <span className="truncate">{c.name}</span>
@@ -363,7 +365,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
                 aria-selected={false}
                 onMouseEnter={() => setHighlight(filtered.length)}
                 onClick={() => { setCreating(true); closePanel(); }}
-                className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer border-t border-outline-variant/40 text-primary ${highlight === filtered.length ? 'bg-primary/10' : ''}`}
+                className={`flex items-center gap-2 px-3 py-2 min-h-[44px] text-sm cursor-pointer border-t border-outline-variant/40 text-primary ${highlight === filtered.length ? 'bg-primary/10' : ''}`}
               >
                 <Icon name="add" className="text-[18px]" />
                 <span className="font-medium">{translate("Other — Create new category")}</span>
@@ -413,7 +415,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
           />
           <p className="text-label-sm text-on-surface-variant mt-2"> {translate("A URL-safe slug is generated automatically from the name.")} </p>
           {creatingErr && (
-            <div className="text-error text-sm mt-3">{creatingErr}</div>
+            <div role="alert" className="text-error text-sm mt-3">{creatingErr}</div>
           )}
         </form>
       </Modal>

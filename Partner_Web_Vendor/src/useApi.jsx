@@ -65,7 +65,7 @@ export function RetryError({ message, onRetry }) {
       <div className="text-on-surface-variant text-sm">
         {message ? translate(message) : translate("Couldn't load this page.")}
       </div>
-      <button type="button" onClick={onRetry} className="btn-primary mt-4 px-5 py-2"> {translate("Try again")} </button>
+      <button type="button" onClick={onRetry} className="btn-primary mt-4 px-5 py-2 min-h-[44px]"> {translate("Try again")} </button>
     </div>
   );
 }

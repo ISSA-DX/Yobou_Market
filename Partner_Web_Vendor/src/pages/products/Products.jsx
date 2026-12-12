@@ -13,6 +13,7 @@ import { toast } from '../../lib/toast';
 import { useProductLiveSync } from '../../lib/useProductLiveSync';
 import { SURFACES, pinsFromProduct, pinLabel } from '../../lib/placement';
 import { t as translate } from '../../i18n/core';
+import { categoryLabel } from '../../lib/categoryName';
 
 const STATUS_STYLES = {
   LIVE: 'bg-tertiary-container/20 text-tertiary border-0',
@@ -57,40 +58,49 @@ export default function Products() {
     setPhoto(next);
   }
 
-  const all = data?.products || [];
+  const all = Array.isArray(data?.products) ? data.products : [];
   const products = useMemo(() => {
     if (!photo) return all;
     const byId = new Map(all.map((p) => [p.id, p]));
-    return photo.matches.map((m) => byId.get(m.id)).filter(Boolean);
+    return (Array.isArray(photo.matches) ? photo.matches : []).map((m) => byId.get(m?.id)).filter(Boolean);
   }, [all, photo]);
 
   async function saveStock() {
+    const stock = Number(stockValue);
+    if (stockValue.trim() === '' || !Number.isInteger(stock) || stock < 0) {
+      setActionErr(translate('New stock level must be a whole number, zero or more.'));
+      return;
+    }
     setStockBusy(true);
     setActionErr('');
     try {
       await api(`/api/products/vendor/${stockModal.id}/stock`, {
         method: 'PATCH',
-        body: { stock: Math.max(0, Number(stockValue) || 0) },
+        body: { stock },
       });
       toast.success(translate("Stock change submitted for review"));
       setStockModal(null);
       refetch();
     } catch (e) {
-      setActionErr(e.data?.error || e.message || 'Could not save stock.');
+      setActionErr(e.data?.message ? translate(e.data.message) : translate('Could not save stock.'));
     } finally {
       setStockBusy(false);
     }
   }
 
+  const [deleteBusy, setDeleteBusy] = useState(false);
   async function confirmDelete() {
-    if (!deleteTarget) return;
+    if (!deleteTarget || deleteBusy) return;
+    setDeleteBusy(true);
     try {
       await api(`/api/products/${deleteTarget.id}`, { method: 'DELETE' });
       toast.success(translate("Delete request submitted"));
       setDeleteTarget(null);
       refetch();
     } catch (e) {
-      setActionErr(e.data?.error || e.message || 'Could not request delete.');
+      setActionErr(e.data?.message ? translate(e.data.message) : translate('Could not request delete.'));
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -122,6 +132,7 @@ export default function Products() {
           <input
             className="input pl-10"
             placeholder={translate("Search by name, category, or description")}
+            aria-label={translate("Search by name, category, or description")}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
@@ -131,11 +142,11 @@ export default function Products() {
             <button
               key={s.v}
               onClick={() => setStatusFilter(s.v)}
-              className={`px-3 py-1.5 rounded-full text-label-md ${
+              className={`px-3 py-1.5 min-h-[40px] rounded-full text-label-md ${
                 statusFilter === s.v ? 'bg-primary text-white' : 'bg-surface-low text-on-surface-variant hover:bg-surface-high'
               }`}
             >
-              {translate(s.label)}
+              {s.label}
             </button>
           ))}
         </div>
@@ -169,7 +180,7 @@ export default function Products() {
             {!loading && products.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-8 text-center text-on-surface-variant">
-                  {photo ? translate("None of your products look like that photo.") : q ? `No products match “${q}”.` : translate("No products yet. Add your first product to get started.")}
+                  {photo ? translate("None of your products look like that photo.") : q ? translate('No products match “{query}”.', { query: q }) : translate("No products yet. Add your first product to get started.")}
                 </td>
               </tr>
             )}
@@ -188,19 +199,19 @@ export default function Products() {
                     />
                     <div className="min-w-0">
                       <div className="font-semibold line-clamp-1">{p.name}</div>
-                      <div className="text-label-md text-on-surface-variant line-clamp-1">{p.id.slice(-8).toUpperCase()}</div>
+                      <div className="text-label-md text-on-surface-variant line-clamp-1">{String(p.id || '').slice(-8).toUpperCase()}</div>
                     </div>
                   </div>
                 </td>
                 <td className="px-4 py-3 text-on-surface-variant">
-                  {p.category}{p.subcategory && <div className="text-label-sm">{p.subcategory}</div>}
+                  {categoryLabel(p.category)}{p.subcategory && <div className="text-label-sm">{categoryLabel(p.subcategory)}</div>}
                   <PlacementBadges product={p} />
                 </td>
                 <td className="px-4 py-3 font-semibold">{formatPrice(p.priceCents, currency)}</td>
                 <td className="px-4 py-3">
                   <button
                     onClick={() => { setStockModal(p); setStockValue(String(p.stock)); }}
-                    className="font-semibold hover:bg-surface-low px-2 py-1 rounded-md"
+                    className="font-semibold hover:bg-surface-low px-2 py-1 min-h-[40px] min-w-[44px] rounded-md"
                     title={translate("Quick edit stock")}
                   >
                     {p.stock}
@@ -213,14 +224,14 @@ export default function Products() {
                   <div className="flex items-center justify-end gap-1">
                     <Link
                       to={`/products/${p.id}/edit`}
-                      className="p-2 rounded-md hover:bg-surface-low text-on-surface-variant"
+                      className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md hover:bg-surface-low text-on-surface-variant"
                       title={translate("Edit (requires approval)")}
                     >
                       <Icon name="edit" className="text-[20px]" />
                     </Link>
                     <button
                       onClick={() => setDeleteTarget(p)}
-                      className="p-2 rounded-md hover:bg-error/10 text-error"
+                      className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-md hover:bg-error/10 text-error"
                       title={translate("Request delete")}
                     >
                       <Icon name="delete" className="text-[20px]" />
@@ -264,7 +275,7 @@ export default function Products() {
         footer={
           <>
             <button onClick={() => setDeleteTarget(null)} className="btn-secondary">{translate("Cancel")}</button>
-            <button onClick={confirmDelete} className="btn-danger"> {translate("Submit delete request")} </button>
+            <button onClick={confirmDelete} disabled={deleteBusy} className="btn-danger disabled:opacity-60"> {translate("Submit delete request")} </button>
           </>
         }
       >
@@ -288,17 +299,17 @@ function PlacementBadges({ product }) {
     <div className="mt-1 flex flex-wrap gap-1 max-w-[220px]">
       {curated.map((s) => (
         <span key={s.key} title={translate(s.label)} className="inline-flex items-center gap-0.5 rounded-full bg-primary/10 text-primary px-1.5 py-0.5 text-[10px] font-semibold">
-          <Icon name={s.icon} className="text-[11px]" />{s.short}
+          <Icon name={s.icon} className="text-[11px]" />{translate(s.short)}
         </span>
       ))}
       {pins.map((pin) => (
-        <span key={pin.name} title={`Pinned to ${pinLabel(pin)}`} className="inline-flex items-center gap-0.5 rounded-full bg-secondary/20 text-on-secondary px-1.5 py-0.5 text-[10px] font-semibold">
+        <span key={pin.name} title={translate('Pinned to {page}', { page: pinLabel(pin) })} className="inline-flex items-center gap-0.5 rounded-full bg-secondary/20 text-on-secondary px-1.5 py-0.5 text-[10px] font-semibold">
           <Icon name="push_pin" className="text-[11px]" />{pinLabel(pin)}
         </span>
       ))}
       {hiddenDefaults.length > 0 && (
-        <span title={hiddenDefaults.map((s) => s.label).join(', ')} className="inline-flex items-center gap-0.5 rounded-full bg-surface-high text-on-surface-variant px-1.5 py-0.5 text-[10px] font-semibold">
-          <Icon name="visibility_off" className="text-[11px]" />{translate("Not on:")} {hiddenDefaults.map((s) => s.short).join(', ')}
+        <span title={hiddenDefaults.map((s) => translate(s.label)).join(', ')} className="inline-flex items-center gap-0.5 rounded-full bg-surface-high text-on-surface-variant px-1.5 py-0.5 text-[10px] font-semibold">
+          <Icon name="visibility_off" className="text-[11px]" />{translate('Not on: {surfaces}', { surfaces: hiddenDefaults.map((s) => translate(s.short)).join(', ') })}
         </span>
       )}
     </div>

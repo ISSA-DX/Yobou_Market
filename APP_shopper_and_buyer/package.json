@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/generate_launcher_icons.mjs",
     "build": "vite build",
+    "prebuild:prod": "node scripts/generate_launcher_icons.mjs",
     "build:prod": "vite build --mode production",
     "preview": "vite preview",
     "cap:sync": "cap sync",
@@ -35,6 +37,7 @@
     "@vitejs/plugin-react": "^4.3.3",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
+    "sharp": "^0.34.5",
     "tailwindcss": "^3.4.14",
     "vite": "^5.4.10"
   }

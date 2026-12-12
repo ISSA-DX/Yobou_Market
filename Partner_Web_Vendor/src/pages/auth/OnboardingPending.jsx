@@ -12,7 +12,6 @@ import { t as translate } from '../../i18n/core';
 export default function OnboardingPending() {
   const navigate = useNavigate();
   const user = useStore((s) => s.user);
-  const refresh = useStore((s) => s.refresh);
   const logout = useStore((s) => s.logout);
   const [error, setError] = useState('');
 
@@ -37,14 +36,17 @@ export default function OnboardingPending() {
     return () => { alive = false; clearInterval(t); };
   }, [navigate, logout]);
 
+  const [checking, setChecking] = useState(false);
   async function checkNow() {
+    if (checking) return;
+    setChecking(true);
     setError('');
     try {
-      await refresh();
-      const fresh = useStore.getState().user;
+      const { user: fresh } = await api('/api/auth/me');
       if (fresh?.vendor?.status === 'APPROVED') {
+        useStore.setState({ user: fresh });
         navigate('/dashboard', { replace: true });
-      } else if (fresh?.vendor?.status === 'REJECTED') {
+      } else if (fresh?.vendor?.status === 'REJECTED' || fresh?.vendor?.status === 'SUSPENDED') {
         await logout();
         navigate('/login', { replace: true });
       } else {
@@ -52,6 +54,8 @@ export default function OnboardingPending() {
       }
     } catch {
       setError(translate("Could not check status right now. Try again in a moment."));
+    } finally {
+      setChecking(false);
     }
   }
 
@@ -66,13 +70,13 @@ export default function OnboardingPending() {
         <p className="mt-1 text-on-surface-variant text-sm"> {translate("We'll email")} <span className="font-semibold text-on-surface">{user?.email}</span> {translate("once your account is approved.")} </p>
 
         <div className="mt-8 space-y-3">
-          <button onClick={checkNow} className="btn-primary w-full py-3">
+          <button onClick={checkNow} disabled={checking} className="btn-primary w-full py-3 disabled:opacity-60">
             <Icon name="refresh" className="text-[18px]" /> {translate("Check status now")} </button>
           <button onClick={() => { logout(); navigate('/login'); }} className="btn-secondary w-full py-3"> {translate("Sign out")} </button>
         </div>
 
         {error && (
-          <div className="mt-4 p-3 rounded-md bg-surface-low text-on-surface-variant text-sm">
+          <div role="status" className="mt-4 p-3 rounded-md bg-surface-low text-on-surface-variant text-sm">
             {error}
           </div>
         )}
