@@ -31,10 +31,35 @@ const vendorRegister = z.object({
 // empty array means "fall back to the product-level imageUrls" on the
 // storefront; populated array swaps the carousel when the shopper picks
 // this color.
+const PRODUCT_KINDS = ['STANDARD', 'READY_MADE', 'FABRIC'];
+const productKind = z.enum(PRODUCT_KINDS);
+// Clothes demographics; '' = unspecified (non-clothing products).
+const AUDIENCES = ['', 'adult', 'teenager', 'children'];
+const GENDERS = ['', 'male', 'female', 'unisex'];
+const audience = z.enum(AUDIENCES);
+const gender = z.enum(GENDERS);
+
+// Duplicate key for a variant row: colour + size + material + quality
+// (case/space-insensitive), mirroring the DB @@unique.
+const variantKey = (v) => [v.color, v.size, v.material || '', v.quality || '']
+  .map((s) => String(s).trim().toLowerCase()).join('|');
+const noDuplicateVariants = (rows) => !rows
+  || new Set(rows.map(variantKey)).size === rows.length;
+
 const variantInput = z.object({
   id: z.string().optional(),
-  color: z.string().min(1).max(40),
-  size: z.string().min(1).max(40),
+  color: z.string().trim().min(1).max(40),
+  size: z.string().trim().min(1).max(40),
+  // Clothes dimensions; empty for ordinary variants. Quality is a free
+  // tier label ("standard" | "medium" | "premium" in the UI) — only its
+  // length is validated so shops can name their own tiers.
+  material: z.string().trim().max(60).default(''),
+  quality: z.string().trim().max(40).default(''),
+  // Per-variant price in whole FCFA; null/omitted = product price.
+  priceCents: z.number().int().nonnegative().nullable().optional().default(null),
+  active: z.boolean().default(true),
+  sku: z.string().trim().max(64).nullable().optional()
+    .transform((v) => (v ? v : null)),
   stock: z.number().int().nonnegative().default(0),
   imageUrls: z.array(z.string()).max(10).default([]),
 });
@@ -59,6 +84,10 @@ const productUpsertBase = z.object({
   category: z.string().min(1).max(80),
   // Optional subcategory within `category`. Empty string / null = none.
   subcategory: z.string().max(80).nullable().optional(),
+  // STANDARD | READY_MADE (finished clothes) | FABRIC (sold by length).
+  productKind: productKind.default('STANDARD'),
+  audience: audience.default(''),
+  gender: gender.default(''),
   imageUrls: z.array(z.string()).default([]),
   stock: z.number().int().nonnegative().default(0),
   status: z.enum(['LIVE', 'DRAFT', 'HIDDEN']).default('LIVE'),
@@ -67,8 +96,8 @@ const productUpsertBase = z.object({
   // the legacy single stock value is used. Capped at 200 rows per
   // product to guard against oversize bodies.
   variants: z.array(variantInput).max(200).default([])
-    .refine((rows) => new Set(rows.map((v) => `${v.color.toLowerCase()}|${v.size.toLowerCase()}`)).size === rows.length,
-      { message: 'Duplicate variant color/size combination' }),
+    .refine(noDuplicateVariants,
+      { message: 'Duplicate variant color/size/material/quality combination' }),
   // Placement flags — which shopper surfaces this product should
   // appear on. Defaults: home/deals/search ON, flash OFF. The route
   // handlers (admin POST/PATCH, change approve) write these to the
@@ -215,14 +244,17 @@ const productChangeCreate = z.object({
   compareAtPriceCents: z.number().int().nonnegative().nullable().optional(),
   category: z.string().min(1).max(80).optional(),
   subcategory: z.string().max(80).nullable().optional(),
+  productKind: productKind.optional(),
+  audience: audience.optional(),
+  gender: gender.optional(),
   imageUrls: z.array(z.string()).optional(),
   stock: z.number().int().nonnegative().optional(),
   status: z.enum(['LIVE', 'DRAFT', 'HIDDEN']).optional(),
   // Vendor's proposed variant snapshot. When present, admin approval
   // applies it; when absent, existing variants (if any) are left alone.
   variants: z.array(variantInput).max(200).optional()
-    .refine((rows) => !rows || new Set(rows.map((v) => `${v.color.toLowerCase()}|${v.size.toLowerCase()}`)).size === rows.length,
-      { message: 'Duplicate variant color/size combination' }),
+    .refine(noDuplicateVariants,
+      { message: 'Duplicate variant color/size/material/quality combination' }),
   // Placement flags. Same null-vs-explicit convention as the other
   // proposed* fields on UPDATE (null = "leave the existing Product
   // value alone"). On CREATE the approve path falls through to the
@@ -470,6 +502,8 @@ const productListQuery = z.object({
   category: z.string().min(1).max(80).optional(),
   subcategory: z.string().min(1).max(80).optional(),
   vendor: z.string().min(1).max(80).optional(),
+  audience: z.enum(['adult', 'teenager', 'children']).optional(),
+  gender: z.enum(['male', 'female', 'unisex']).optional(),
   minPrice: z.coerce.number().int().min(0).max(100000000).optional(),
   maxPrice: z.coerce.number().int().min(0).max(100000000).optional(),
   inStock: queryBool.optional(),
@@ -600,6 +634,9 @@ module.exports = {
   productUpsertPartial,
   productChangeCreate,
   variantInput,
+  PRODUCT_KINDS,
+  AUDIENCES,
+  GENDERS,
   adminReview,
   refundCreate,
   adminVendorCreate,

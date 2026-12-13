@@ -5,8 +5,9 @@ import { useStore } from '../../store';
 import Icon from '../../components/Icon';
 import PaymentMethodPicker from '../../components/PaymentMethodPicker';
 import { useApi, RetryError } from '../../useApi.jsx';
-import { productImage } from '../../lib/productImage';
+import { productImage, imageUrlsOf } from '../../lib/productImage';
 import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
+import { lineUnitPriceCents, variantLabel, isFabric } from '../../lib/variant';
 import { t as translate } from '../../i18n/core';
 
 // Delivery fee is undecided (lib/currency.js STANDARD_SHIPPING_FCFA is
@@ -85,7 +86,7 @@ export default function CheckoutPayment() {
   // "what you'll pay" number honest.
   const allItems = Array.isArray(data?.items) ? data.items : [];
   const selectedItems = allItems.filter((i) => i?.product && i.selectedForCheckout);
-  const subtotal = selectedItems.reduce((s, i) => s + i.product.priceCents * i.quantity, 0);
+  const subtotal = selectedItems.reduce((s, i) => s + lineUnitPriceCents(i) * i.quantity, 0);
   const itemCount = selectedItems.reduce((s, i) => s + i.quantity, 0);
   const shipping = SHIPPING_FCFA;
   const discount = promo && selectedItems.length > 0 ? Math.min(promo.discountCents, subtotal) : 0;
@@ -208,7 +209,7 @@ export default function CheckoutPayment() {
             {selectedItems.slice(0, 5).map((it) => (
               <div key={it.id} className="flex items-center gap-2 min-w-0">
                 <img
-                  src={productImage(it.product)}
+                  src={imageUrlsOf(it.variant?.imageUrls)[0] || productImage(it.product)}
                   alt={it.product.name}
                   loading="lazy"
                   className="w-10 h-10 rounded object-cover bg-surface-low"
@@ -216,10 +217,16 @@ export default function CheckoutPayment() {
                 />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium line-clamp-1">{it.product.name}</div>
-                  <div className="text-label-md text-on-surface-variant">{translate("Qty")} {it.quantity}</div>
+                  {variantLabel(it, translate) && (
+                    <div className="text-label-md text-on-surface-variant line-clamp-1">{variantLabel(it, translate)}</div>
+                  )}
+                  <div className="text-label-md text-on-surface-variant">
+                    {isFabric(it.product) ? translate("Length") : translate("Qty")} {it.quantity}{isFabric(it.product) ? ` ${translate("m")}` : ''}
+                    {' · '}{formatPrice(lineUnitPriceCents(it), currency)} {isFabric(it.product) ? translate("per metre / unit") : translate("each")}
+                  </div>
                 </div>
                 <div className="text-sm font-semibold shrink-0">
-                  {formatPrice(it.product.priceCents * it.quantity, currency)}
+                  {formatPrice(lineUnitPriceCents(it) * it.quantity, currency)}
                 </div>
               </div>
             ))}

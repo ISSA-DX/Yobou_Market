@@ -149,6 +149,15 @@ model Product {
   // "Smartphones"). Free-text like `category`, matched against the
   // curated Subcategory rows of that category. Null = category only.
   subcategory String?
+  // STANDARD (ordinary product) | READY_MADE (finished traditional
+  // clothing: size/colour/material/quality variants) | FABRIC (bazin /
+  // tissu sold by length — variant `size` carries the length, e.g. "3m").
+  productKind String           @default("STANDARD")
+  // Clothes demographics (empty = unspecified / not clothing):
+  // audience 'adult' | 'teenager' | 'children'; gender 'male' |
+  // 'female' | 'unisex'. Validated in validators.js.
+  audience    String           @default("")
+  gender      String           @default("")
   imageUrls   String           @default("[]") // JSON array
   // `stock` is the canonical available-quantity count for the storefront:
   // when the product has variants, it's the SUM(variants.stock); when no
@@ -227,7 +236,19 @@ model ProductVariant {
   productId String
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
   color     String // free-text: "Black", "Dark Red", or anything the admin typed
-  size      String // free-text: "S", "XL", "42", "One Size"
+  size      String // free-text: "S", "XL", "42", "One Size"; fabric length ("3m") for FABRIC
+  // Clothes dimensions (empty for ordinary variants): fabric/material
+  // (e.g. "Bazin riche") and quality tier ("standard"|"medium"|"premium",
+  // free text validated by length in validators.js).
+  material  String   @default("")
+  quality   String   @default("")
+  // Per-variant price in whole FCFA (priceCents holds whole XOF units,
+  // see lib/currency.js). Null = fall back to Product.priceCents.
+  priceCents Int?
+  // Inactive variants stay listed for the admin but cannot be carted
+  // or ordered, and their stock is excluded from Product.stock.
+  active    Boolean  @default(true)
+  sku       String?
   stock     Int      @default(0)
   // Per-color photo gallery override. Empty array = fall back to the
   // product-level imageUrls on the storefront. Each row is an absolute
@@ -241,7 +262,7 @@ model ProductVariant {
   cartItems CartItem[]
   orderItems OrderItem[]
 
-  @@unique([productId, color, size]) // prevent duplicate variant rows for the same combo
+  @@unique([productId, color, size, material, quality]) // one row per colour/size/material/quality combo
 }
 
 // Curated catalogue of product categories. Replaces the free-form
@@ -585,7 +606,13 @@ model OrderItem {
   productId  String
   variantId  String?
   quantity   Int
+  // Snapshot of the unit price actually charged (variant price when
+  // set, else product price) — later price edits never rewrite orders.
   priceCents Int
+  // Snapshot label of the chosen variant (colour/size/material/quality)
+  // so the order stays readable if the variant row is later deleted
+  // (variantId is SetNull then). Null for non-variant products.
+  variantLabel String?
   order      Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   product    Product @relation(fields: [productId], references: [id])
   variant    ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
@@ -628,12 +655,16 @@ model ProductChange {
   // now this is intentionally write-only.
   proposedCompareAtPriceCents Int?
   proposedCategory    String?
+  proposedProductKind String? // STANDARD | READY_MADE | FABRIC; null = leave alone
+  proposedAudience    String? // '' | adult | teenager | children; null = leave alone
+  proposedGender      String? // '' | male | female | unisex; null = leave alone
   // null = leave alone (UPDATE); "" = clear the subcategory.
   proposedSubcategory String?
   proposedImageUrls   String? // JSON array
   proposedStock       Int?
   proposedStatus      String?
-  // JSON snapshot of proposed variants [{color, size, stock}] — vendor
+  // JSON snapshot of proposed variants [{color, size, material, quality,
+  // priceCents, active, sku, stock, imageUrls}] — vendor
   // proposals go through this column and the admin-approval path applies
   // them in a transaction alongside Product.stock. `variantsAction`
   // distinguishes "replace all variants" (the default for any UPDATE

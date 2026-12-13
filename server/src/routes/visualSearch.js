@@ -12,7 +12,7 @@ const { prisma } = require('../prisma');
 const { requireAuth, requireRole, requireApprovedVendor } = require('../auth/middleware');
 const { rateLimit } = require('../lib/rateLimit');
 const { searchByImage } = require('../lib/visualSearch');
-const { formatProduct } = require('../lib/merch');
+const { formatProduct, PRODUCT_INCLUDE } = require('../lib/merch');
 
 const MAX_PHOTO_MB = 10;
 
@@ -61,11 +61,7 @@ publicRouter.post('/search/image', photoRateLimit, receivePhoto, async (req, res
     const rows = r.ranked.length
       ? await prisma.product.findMany({
         where: { id: { in: r.ranked.map((x) => x.id) }, status: 'LIVE' },
-        include: {
-          vendor: { select: { id: true, businessName: true } },
-          variants: { select: { id: true, color: true, size: true, stock: true, imageUrls: true } },
-          extraCategories: { select: { id: true, name: true, subcategory: true } },
-        },
+        include: PRODUCT_INCLUDE,
       })
       : [];
     const byId = new Map(rows.map((p) => [p.id, p]));

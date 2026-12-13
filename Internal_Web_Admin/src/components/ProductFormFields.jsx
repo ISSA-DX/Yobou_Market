@@ -61,6 +61,75 @@ function MoneyInput({ id, cents, onCents, emptyMeansNull = false, ...rest }) {
   );
 }
 
+
+// Product kind (backend: product.productKind). READY_MADE = finished
+// traditional clothing, FABRIC = tissu sold by the metre/coupon; both
+// unlock the material/quality/format presets in VariantsEditor.
+const PRODUCT_KINDS = [
+  {
+    value: 'STANDARD',
+    icon: 'inventory_2',
+    labelKey: 'Standard product',
+    descKey: 'Any other product, with optional color/size variants.',
+  },
+  {
+    value: 'READY_MADE',
+    icon: 'checkroom',
+    labelKey: 'Ready-to-wear',
+    descKey: 'Finished clothing: sizes, materials and quality levels.',
+  },
+  {
+    value: 'FABRIC',
+    icon: 'texture',
+    labelKey: 'Fabric by the metre / coupon',
+    descKey: 'Bazin, wax and other fabrics sold by length or coupon.',
+  },
+];
+
+// Demographics (backend: product.audience / product.gender). Shown for
+// clothing/fabric kinds; values are the backend enums, labels via i18n
+// (FR: Adulte/Adolescent/Enfant, Homme/Femme/Unisexe).
+const AUDIENCES = [
+  { value: 'adult', labelKey: 'Adult' },
+  { value: 'teenager', labelKey: 'Teenager' },
+  { value: 'children', labelKey: 'Children' },
+];
+const GENDERS = [
+  { value: 'male', labelKey: 'Male' },
+  { value: 'female', labelKey: 'Female' },
+  { value: 'unisex', labelKey: 'Unisex' },
+];
+
+function OptionChips({ label, options, value, onChange, error }) {
+  return (
+    <fieldset>
+      <legend className="text-label-md text-on-surface-variant">{label}</legend>
+      <div className="flex flex-wrap gap-1.5 mt-1" role="group" aria-label={label}>
+        {options.map((opt) => {
+          const selected = value === opt.value;
+          return (
+            <button
+              key={opt.value}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onChange(opt.value)}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 min-h-[44px] text-label-md transition-colors ${
+                selected
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-surface-low text-on-surface border-outline-variant/50 hover:border-primary/60'
+              }`}
+            >
+              {selected && <Icon name="check" className="text-[16px]" />}
+              {translate(opt.labelKey)}
+            </button>
+          );
+        })}
+      </div>
+      {error && <div role="alert" className="text-error text-sm mt-1">{translate(error)}</div>}
+    </fieldset>
+  );
+}
+
 export default function ProductFormFields({ form, update, errors = {} }) {
   const fileRef = useRef(null);
   const cameraRef = useRef(null);
@@ -160,6 +229,69 @@ export default function ProductFormFields({ form, update, errors = {} }) {
             <div id="pf-name-help" className="text-label-sm text-on-surface-variant mt-1"> {translate("Use the brand name shoppers search for (e.g. “Anker Soundcore Life P3”).")} </div>
           )}
         </div>
+
+        <fieldset>
+          <legend className="text-label-md text-on-surface-variant">{translate('Product type')}</legend>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-1" role="group" aria-label={translate('Product type')}>
+            {PRODUCT_KINDS.map((kind) => {
+              const selected = (form.productKind || 'STANDARD') === kind.value;
+              return (
+                <button
+                  key={kind.value}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    update('productKind', kind.value);
+                    if (kind.value !== 'STANDARD') {
+                      if (!form.audience) update('audience', 'adult');
+                      if (!form.gender) update('gender', 'unisex');
+                    }
+                  }}
+                  className={`rounded-md border p-3 text-left min-h-[44px] transition-colors ${
+                    selected
+                      ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                      : 'border-outline-variant/50 bg-white hover:border-primary/60'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 font-semibold text-sm">
+                    <Icon name={kind.icon} className="text-[20px] text-primary" />
+                    {translate(kind.labelKey)}
+                    {selected && <Icon name="check_circle" className="text-[18px] text-primary ml-auto" />}
+                  </span>
+                  <span className="block text-label-sm text-on-surface-variant mt-1">
+                    {translate(kind.descKey)}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {errors.productKind ? (
+            <div role="alert" className="text-error text-sm mt-1">{translate(errors.productKind)}</div>
+          ) : (
+            <div className="text-label-sm text-on-surface-variant mt-1">
+              {translate('For clothing and fabric, use the Variants section below to add colors, sizes, materials, qualities and prices.')}
+            </div>
+          )}
+        </fieldset>
+
+        {(form.productKind === 'READY_MADE' || form.productKind === 'FABRIC') && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <OptionChips
+              label={translate('Audience')}
+              options={AUDIENCES}
+              value={form.audience || 'adult'}
+              onChange={(v) => update('audience', v)}
+              error={errors.audience}
+            />
+            <OptionChips
+              label={translate('Gender')}
+              options={GENDERS}
+              value={form.gender || 'unisex'}
+              onChange={(v) => update('gender', v)}
+              error={errors.gender}
+            />
+          </div>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>

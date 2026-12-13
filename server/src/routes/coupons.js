@@ -27,9 +27,13 @@ router.post('/preview', requireAuth, previewLimiter, async (req, res, next) => {
     const { code } = z.object({ code: z.string().trim().min(1).max(40) }).parse(req.body || {});
     const items = await prisma.cartItem.findMany({
       where: { userId: req.user.id, selectedForCheckout: true },
-      include: { product: { select: { priceCents: true } } },
+      include: {
+        product: { select: { priceCents: true } },
+        variant: { select: { priceCents: true } },
+      },
     });
-    const subtotalCents = items.reduce((s, i) => s + i.product.priceCents * i.quantity, 0);
+    const subtotalCents = items.reduce(
+      (s, i) => s + (i.variant?.priceCents ?? i.product.priceCents) * i.quantity, 0);
     const { coupon, discountCents } = await evaluateCoupon(prisma, { code, userId: req.user.id, subtotalCents });
     res.json({
       code: coupon.code,

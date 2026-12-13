@@ -8,6 +8,10 @@ import CameraSearchButton from '../../components/CameraSearchButton';
 import FilterSections, { SearchSidebar } from './FilterSections';
 import { useCatalogStream } from '../../lib/useSse';
 import { toast } from '../../lib/toast';
+import {
+  audienceLabel, genderLabel, productHasColor, colorFacetsFromProducts,
+} from '../../lib/variant';
+import { colorToHex } from '../../lib/colorSwatch';
 import { t as translate } from '../../i18n/core';
 
 // URL ↔ UI naming for the sort dropdown. `featured` is the server alias
@@ -37,6 +41,9 @@ function paramsToState(p) {
     q: p.get('q') || '',
     category: p.getAll('category'),
     vendor: p.getAll('vendor'),
+    audience: p.get('audience') || '',
+    gender: p.get('gender') || '',
+    color: p.getAll('color'),
     minPrice: p.get('minPrice') || '',
     maxPrice: p.get('maxPrice') || '',
     inStock: p.get('inStock') === 'true',
@@ -57,6 +64,11 @@ function buildQueryString(state) {
   if (state.q.trim()) p.set('q', state.q.trim());
   state.category.forEach((c) => p.append('category', c));
   state.vendor.forEach((v) => p.append('vendor', v));
+  if (state.audience) p.set('audience', state.audience);
+  if (state.gender) p.set('gender', state.gender);
+  // Colour: sent for when the API supports it; until then the grid
+  // also filters the fetched page client-side (see displayProducts).
+  (state.color || []).forEach((c) => p.append('color', c));
   if (state.minPrice !== '') p.set('minPrice', String(state.minPrice));
   if (state.maxPrice !== '') p.set('maxPrice', String(state.maxPrice));
   if (state.inStock) p.set('inStock', 'true');
@@ -78,6 +90,9 @@ function serializeState(state) {
     state.q,
     state.category.join(','),
     state.vendor.join(','),
+    state.audience,
+    state.gender,
+    (state.color || []).join(','),
     state.minPrice,
     state.maxPrice,
     String(state.inStock),
@@ -155,6 +170,9 @@ export default function Search() {
     let n = 0;
     if (draft.category.length > 0) n += 1;
     if (draft.vendor.length > 0) n += 1;
+    if (draft.audience) n += 1;
+    if (draft.gender) n += 1;
+    if ((draft.color || []).length > 0) n += 1;
     if (draft.minPrice !== '') n += 1;
     if (draft.maxPrice !== '') n += 1;
     if (draft.inStock) n += 1;
@@ -185,7 +203,8 @@ export default function Search() {
   function clearAllFilters() {
     setDraft({
       ...draft,
-      category: [], vendor: [], minPrice: '', maxPrice: '', inStock: false, page: 1,
+      category: [], vendor: [], audience: '', gender: '', color: [],
+      minPrice: '', maxPrice: '', inStock: false, page: 1,
     });
   }
 
@@ -193,7 +212,8 @@ export default function Search() {
   // through setParams so the URL clears too, not just the chips.
   function wipeAll() {
     setParams({
-      q: '', category: [], vendor: [], minPrice: '', maxPrice: '',
+      q: '', category: [], vendor: [], audience: '', gender: '', color: [],
+      minPrice: '', maxPrice: '',
       inStock: false, sort: 'featured', page: 1,
     });
   }
@@ -228,15 +248,34 @@ export default function Search() {
   }
   function applySidebarPrice() { setParams({ ...draft, page: 1 }); }
   function clearSidebar() {
-    setParams({ ...state, category: [], vendor: [], minPrice: '', maxPrice: '', inStock: false, page: 1 });
+    setParams({
+      ...state, category: [], vendor: [], audience: '', gender: '', color: [],
+      minPrice: '', maxPrice: '', inStock: false, page: 1,
+    });
   }
+  // Colour facet: prefer an API facet when it ships one, else derive
+  // from the fetched products' variants so the filter exists today.
+  const facets = useMemo(() => {
+    if (!data.facets) return data.facets;
+    if (Array.isArray(data.facets.colors) && data.facets.colors.length > 0) return data.facets;
+    const colors = colorFacetsFromProducts(data.products);
+    // Keep selected colours listed even if this page has none left.
+    for (const c of state.color || []) {
+      if (!colors.some((x) => x.name === c)) colors.push({ name: c, count: 0 });
+    }
+    return { ...data.facets, colors };
+  }, [data.facets, data.products, state.color]);
+  const displayProducts = useMemo(
+    () => data.products.filter((prod) => productHasColor(prod, state.color)),
+    [data.products, state.color],
+  );
   const heading = state.showOnNewArrivals ? translate('New arrivals')
     : state.showOnRecentDeals ? translate('Recent deals')
       : state.q ? translate('Results for "{query}"', { query: state.q }) : translate('All products');
 
   return (
     <div className="px-4 pt-4 pb-6 lg:pt-8 lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-8 lg:items-start">
-      <SearchSidebar facets={data.facets} draft={draft} activeFilterCount={activeFilterCount} onChange={sidebarSet} onApplyPrice={applySidebarPrice} onClear={clearSidebar} />
+      <SearchSidebar facets={facets} draft={draft} activeFilterCount={activeFilterCount} onChange={sidebarSet} onApplyPrice={applySidebarPrice} onClear={clearSidebar} />
     <div className="space-y-4 min-w-0">
       <h1 className="hidden lg:block text-headline-lg font-bold text-on-surface">{heading}</h1>
       {/* Search input — primary surface */}
@@ -362,6 +401,36 @@ export default function Search() {
               </button>
             );
           })}
+          {draft.audience && (
+            <button
+              onClick={() => setDraft({ ...draft, audience: '' })}
+              className="chip flex items-center gap-1"
+            >
+              {audienceLabel(draft.audience, translate)} <Icon name="close" className="text-[16px]" />
+            </button>
+          )}
+          {draft.gender && (
+            <button
+              onClick={() => setDraft({ ...draft, gender: '' })}
+              className="chip flex items-center gap-1"
+            >
+              {genderLabel(draft.gender, translate)} <Icon name="close" className="text-[16px]" />
+            </button>
+          )}
+          {(draft.color || []).map((c) => (
+            <button
+              key={`color-${c}`}
+              onClick={() => setDraft({ ...draft, color: draft.color.filter((x) => x !== c) })}
+              className="chip flex items-center gap-1"
+            >
+              <span
+                className="w-3.5 h-3.5 rounded-full border border-outline-variant/50 shrink-0"
+                style={{ background: colorToHex(c) }}
+                aria-hidden="true"
+              />
+              {c} <Icon name="close" className="text-[16px]" />
+            </button>
+          ))}
           {(draft.minPrice !== '' || draft.maxPrice !== '') && (
             <button
               onClick={() => setDraft({ ...draft, minPrice: '', maxPrice: '' })}
@@ -403,7 +472,7 @@ export default function Search() {
       {/* Empty state — different microcopy based on whether the user
           typed something vs. only had filters active. Both paths offer
           a one-tap escape from the dead end. */}
-      {!loading && !error && data.products.length === 0 && (
+      {!loading && !error && displayProducts.length === 0 && (
         <div className="text-center py-16 text-on-surface-variant">
           <div className="w-16 h-16 rounded-full bg-surface-low mx-auto flex items-center justify-center mb-3">
             <Icon name={state.q ? 'search_off' : 'filter_alt_off'} className="text-[28px]" />
@@ -430,10 +499,10 @@ export default function Search() {
       )}
 
       {/* Results grid + page paginator */}
-      {!loading && !error && data.products.length > 0 && (
+      {!loading && !error && displayProducts.length > 0 && (
         <>
           <div className="reveal-stagger stagger-zoom grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-            {data.products.map((p) => <ProductCard key={p.id} product={p} onAdd={quickAdd} />)}
+            {displayProducts.map((p) => <ProductCard key={p.id} product={p} onAdd={quickAdd} />)}
           </div>
 
           {data.pagination && data.pagination.totalPages > 1 && (
@@ -461,9 +530,9 @@ export default function Search() {
           cheap to render when the sheet isn't open. Renders nothing
           before facets are loaded (first-render window). */}
     </div>
-      {showFilterSheet && data.facets && (
+      {showFilterSheet && facets && (
         <FilterSheet
-          facets={data.facets}
+          facets={facets}
           draft={draft}
           setDraft={setDraft}
           onApply={commitDraft}

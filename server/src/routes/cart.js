@@ -15,8 +15,21 @@ function parseImageUrls(product) {
   }
 }
 
+// Effective unit price: the variant's own price when set, else the
+// product price (whole FCFA either way).
+function unitPriceCents(item) {
+  return item.variant?.priceCents ?? item.product.priceCents;
+}
+
 function parseCartItem(item) {
-  return { ...item, product: parseImageUrls(item.product) };
+  const variant = item.variant
+    ? { ...item.variant, imageUrls: (() => { try { return JSON.parse(item.variant.imageUrls); } catch { return []; } })() }
+    : item.variant;
+  return { ...item, variant, unitPriceCents: unitPriceCents(item), product: parseImageUrls(item.product) };
+}
+
+function cartSubtotal(items) {
+  return items.reduce((s, i) => s + unitPriceCents(i) * i.quantity, 0);
 }
 
 router.use(requireAuth);
@@ -31,7 +44,7 @@ router.get('/', async (req, res, next) => {
       },
       orderBy: { id: 'asc' },
     });
-    const subtotal = items.reduce((s, i) => s + i.product.priceCents * i.quantity, 0);
+    const subtotal = cartSubtotal(items);
     res.json({ items: items.map(parseCartItem), subtotalCents: subtotal });
   } catch (err) { next(err); }
 });
@@ -56,6 +69,9 @@ router.post('/', async (req, res, next) => {
       variant = await prisma.productVariant.findUnique({ where: { id: data.variantId } });
       if (!variant || variant.productId !== product.id) {
         return res.status(400).json({ error: 'INVALID_VARIANT' });
+      }
+      if (variant.active === false) {
+        return res.status(400).json({ error: 'VARIANT_NOT_AVAILABLE', variantId: variant.id });
       }
       stockAvailable = variant.stock;
     }
@@ -186,7 +202,7 @@ router.patch('/selection', async (req, res, next) => {
       },
       orderBy: { id: 'asc' },
     });
-    const subtotal = items.reduce((s, i) => s + i.product.priceCents * i.quantity, 0);
+    const subtotal = cartSubtotal(items);
     res.json({ items: items.map(parseCartItem), subtotalCents: subtotal });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
@@ -224,6 +240,9 @@ router.patch('/:productId', async (req, res, next) => {
       const variant = await prisma.productVariant.findUnique({ where: { id: variantId } });
       if (!variant || variant.productId !== product.id) {
         return res.status(400).json({ error: 'INVALID_VARIANT' });
+      }
+      if (variant.active === false) {
+        return res.status(400).json({ error: 'VARIANT_NOT_AVAILABLE', variantId: variant.id });
       }
       stockAvailable = variant.stock;
     }

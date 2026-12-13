@@ -35,6 +35,9 @@ const EMPTY_FORM = {
   compareAtPriceCents: null,
   stock: 0,
   imageUrls: [],
+  productKind: 'STANDARD',
+  audience: '', // '' = unspecified (non-clothing); clothing defaults set on kind pick
+  gender: '',
   variants: [],
   status: 'LIVE',
   showOnHome: true,
@@ -62,6 +65,49 @@ function sumVariantStock(variants = []) {
   return variants.reduce((sum, variant) => sum + (Number(variant?.stock) || 0), 0);
 }
 
+const PRODUCT_KINDS = ['STANDARD', 'READY_MADE', 'FABRIC'];
+const VARIANT_QUALITIES = ['standard', 'medium', 'premium'];
+const AUDIENCES = ['', 'adult', 'teenager', 'children'];
+const GENDERS = ['', 'male', 'female', 'unisex'];
+
+// API → form state: unset material/quality/sku become '' for the inputs,
+// empty variant price stays null (= use the product price).
+function variantFromApi(v) {
+  return {
+    id: v?.id,
+    color: v?.color || '',
+    size: v?.size || '',
+    material: v?.material || '',
+    quality: v?.quality || '',
+    priceCents: v?.priceCents ?? null,
+    stock: v?.stock ?? 0,
+    active: v?.active !== false,
+    sku: v?.sku || '',
+    imageUrls: Array.isArray(v?.imageUrls) ? v.imageUrls : [],
+  };
+}
+
+// Form state → save payload (backend contract):
+// { color, size, material, quality, priceCents|null, stock, active,
+//   sku, imageUrls } — material/quality '' = unset, sku '' → null,
+//   price stays whole FCFA (null = product price).
+function normalizeVariant(v) {
+  return {
+    ...(v?.id ? { id: v.id } : {}),
+    color: String(v?.color || '').trim(),
+    size: String(v?.size || '').trim(),
+    material: String(v?.material || '').trim(),
+    quality: VARIANT_QUALITIES.includes(v?.quality) ? v.quality : '',
+    priceCents: v?.priceCents == null || v?.priceCents === ''
+      ? null
+      : Math.max(0, Math.round(Number(v.priceCents) || 0)),
+    stock: Math.max(0, parseInt(v?.stock, 10) || 0),
+    active: v?.active !== false,
+    sku: String(v?.sku || '').trim() || null,
+    imageUrls: Array.isArray(v?.imageUrls) ? v.imageUrls : [],
+  };
+}
+
 function validate(form) {
   const errors = {};
   if (!form.name.trim()) errors.name = translate('Product name is required.');
@@ -72,22 +118,53 @@ function validate(form) {
   } else if (form.compareAtPriceCents != null && form.compareAtPriceCents <= form.priceCents) {
     errors.compareAtPriceCents = translate('Compare-at price must be higher than the price to be a real deal.');
   }
+  if (form.productKind && !PRODUCT_KINDS.includes(form.productKind)) {
+    errors.productKind = translate('Pick a product type: standard, ready-to-wear or fabric.');
+  }
+  if (form.audience && !AUDIENCES.includes(form.audience)) {
+    errors.audience = translate('Pick an audience: adult, teenager or children.');
+  }
+  if (form.gender && !GENDERS.includes(form.gender)) {
+    errors.gender = translate('Pick a gender: male, female or unisex.');
+  }
   const variants = Array.isArray(form.variants) ? form.variants : [];
   if (variants.length > 0) {
     const rowErrors = [];
+    const seen = new Set();
+    let hasDuplicate = false;
     variants.forEach((variant, index) => {
       const color = String(variant?.color || '').trim();
       const size = String(variant?.size || '').trim();
       const stock = Number(variant?.stock);
-      if (!color || !size) {
+      if (!color || !size) rowErrors[index] = true;
+      if (!Number.isInteger(stock) || stock < 0) rowErrors[index] = true;
+      if (variant?.priceCents != null
+          && (!Number.isInteger(Number(variant.priceCents)) || Number(variant.priceCents) < 0)) {
         rowErrors[index] = true;
       }
-      if (!Number.isInteger(stock) || stock < 0) {
+      if (color.length > 40 || size.length > 40
+          || String(variant?.material || '').trim().length > 60
+          || String(variant?.sku || '').trim().length > 64) {
         rowErrors[index] = true;
       }
+      if (variant?.quality && !VARIANT_QUALITIES.includes(variant.quality)) {
+        rowErrors[index] = true;
+      }
+      const key = [color, size, String(variant?.material || '').trim(),
+        String(variant?.quality || '')].join('|').toLowerCase();
+      if (color && size && seen.has(key)) {
+        rowErrors[index] = true;
+        hasDuplicate = true;
+      }
+      seen.add(key);
     });
-    if (rowErrors.some(Boolean)) {
-      errors.variants = translate('Each variant needs a color, size, and non-negative stock.');
+    if (variants.length > 200) {
+      errors.variants = translate('Too many variants: {max} maximum per product.', { max: 200 });
+      errors.rows = rowErrors;
+    } else if (rowErrors.some(Boolean)) {
+      errors.variants = hasDuplicate
+        ? translate('Duplicate variants: each color / size / material / quality combination can appear only once.')
+        : translate('Each variant needs a color, size, and non-negative stock; variant price must be empty or zero or more, and quality must be standard, medium or premium.');
       errors.rows = rowErrors;
     }
   }
@@ -151,9 +228,10 @@ export default function ProductNew() {
         stock: Number(p.stock) || 0,
         imageUrls: Array.isArray(p.imageUrls) ? p.imageUrls : [],
         status: p.status || 'LIVE',
-        variants: Array.isArray(p.variants)
-          ? p.variants.map((v) => ({ id: v.id, color: v.color, size: v.size, stock: v.stock, imageUrls: Array.isArray(v.imageUrls) ? v.imageUrls : [] }))
-          : [],
+        productKind: PRODUCT_KINDS.includes(p.productKind) ? p.productKind : 'STANDARD',
+        audience: AUDIENCES.includes(p.audience) ? p.audience : '',
+        gender: GENDERS.includes(p.gender) ? p.gender : '',
+        variants: Array.isArray(p.variants) ? p.variants.map(variantFromApi) : [],
         // Placement flags — fall through to schema defaults if the
         // product was created before the migration that added the
         // columns (defensive; the migration backfills them, but a
@@ -197,7 +275,10 @@ export default function ProductNew() {
       ...next,
       stock: Array.isArray(next.variants) && next.variants.length > 0 ? sumVariantStock(next.variants) : Number(next.stock) || 0,
       compareAtPriceCents: next.compareAtPriceCents ?? null,
-      variants: Array.isArray(next.variants) ? next.variants : [],
+      productKind: PRODUCT_KINDS.includes(next.productKind) ? next.productKind : 'STANDARD',
+      audience: next.productKind === 'STANDARD' ? '' : (AUDIENCES.includes(next.audience) && next.audience ? next.audience : 'adult'),
+      gender: next.productKind === 'STANDARD' ? '' : (GENDERS.includes(next.gender) && next.gender ? next.gender : 'unisex'),
+      variants: Array.isArray(next.variants) ? next.variants.map(normalizeVariant) : [],
       extraCategories: Array.isArray(next.extraCategories) ? next.extraCategories : [],
       showOnHome: Boolean(next.showOnHome),
       showOnDeals: Boolean(next.showOnDeals),
@@ -357,7 +438,7 @@ export default function ProductNew() {
                 className="btn-primary py-1 px-3 text-sm"
                 onClick={() => {
                   const draft = restoreDraft();
-                  if (draft) setForm(draft);
+                  if (draft) setForm({ ...EMPTY_FORM, ...draft });
                 }}
               > {translate("Restore draft")} </button>
               <button

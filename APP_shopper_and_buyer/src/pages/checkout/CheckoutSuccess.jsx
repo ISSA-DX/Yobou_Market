@@ -6,6 +6,9 @@ import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
 import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
+import {
+  hasVariants, isFabric, isReadyMade, minVariantPriceCents, availableVariantStock,
+} from '../../lib/variant';
 import { t as translate } from '../../i18n/core';
 
 export default function CheckoutSuccess() {
@@ -119,14 +122,22 @@ function RecommendedCard({ product, currency, refreshCart }) {
   // /checkout/success/:orderId page right after the shopper
   // completed payment. Treat missing stock as 0 = out-of-stock so
   // the "Add to Cart" CTA correctly disables.
-  const cardStock = typeof product?.stock === 'number' ? product.stock : 0;
+  const cardStock = hasVariants(product)
+    ? availableVariantStock(product)
+    : (typeof product?.stock === 'number' ? product.stock : 0);
   const outOfStock = cardStock === 0;
+  const needsOptions = hasVariants(product) || isFabric(product) || isReadyMade(product);
+  const fromPriceCents = minVariantPriceCents(product);
   const rating = 4.0;
 
   async function addToCart(e) {
     e.preventDefault();
     e.stopPropagation();
     if (outOfStock || adding) return;
+    if (needsOptions) {
+      navigate(`/product/${product.id}`);
+      return;
+    }
     if (added) {
       navigate('/cart');
       return;
@@ -174,7 +185,11 @@ function RecommendedCard({ product, currency, refreshCart }) {
             ))}
             <span className="text-label-md text-on-surface-variant">(12)</span>
           </div>
-          <div className="mt-1 text-label-md text-primary font-bold">{formatPrice(product.priceCents, currency)}</div>
+              <div className="mt-1 text-label-md text-primary font-bold">
+            {fromPriceCents !== null && <span className="text-on-surface-variant font-medium">{translate("From")} </span>}
+            {formatPrice(fromPriceCents ?? product.priceCents, currency)}
+            {isFabric(product) && <span className="text-on-surface-variant font-medium"> {translate("per metre / unit")}</span>}
+          </div>
         </div>
       </Link>
 
@@ -197,6 +212,9 @@ function RecommendedCard({ product, currency, refreshCart }) {
             <Icon name="shopping_cart" className="text-[16px]" /> {translate("Go to Cart")} </span>
         ) : outOfStock ? (
           translate("Out of stock")
+        ) : needsOptions ? (
+          <span className="inline-flex items-center gap-1.5 -ml-3">
+            <Icon name="tune" className="text-[16px]" /> {translate("Choose options")} </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 -ml-3">
             <Icon name="add_shopping_cart" className="text-[16px]" /> {translate("Add to Cart")} </span>

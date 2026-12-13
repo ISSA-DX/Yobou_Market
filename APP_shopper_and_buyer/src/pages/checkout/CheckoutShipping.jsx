@@ -4,8 +4,9 @@ import { api } from '../../api';
 import { useStore } from '../../store';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
-import { productImage } from '../../lib/productImage';
+import { productImage, imageUrlsOf } from '../../lib/productImage';
 import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
+import { lineUnitPriceCents, variantLabel, isFabric } from '../../lib/variant';
 import { t as translate } from '../../i18n/core';
 
 export default function CheckoutShipping() {
@@ -127,7 +128,7 @@ export default function CheckoutShipping() {
             {selectedItems.slice(0, 4).map((it) => (
               <div key={it.id} className="flex items-center gap-2 min-w-0">
                 <img
-                  src={productImage(it.product)}
+                  src={imageUrlsOf(it.variant?.imageUrls)[0] || productImage(it.product)}
                   alt={it.product.name}
                   loading="lazy"
                   className="w-10 h-10 rounded object-cover bg-surface-low"
@@ -135,7 +136,14 @@ export default function CheckoutShipping() {
                 />
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium line-clamp-1">{it.product.name}</div>
-                  <div className="text-label-md text-on-surface-variant">{translate("Qty")} {it.quantity} · {formatPrice(it.product.priceCents * it.quantity, currency)}</div>
+                  {variantLabel(it, translate) && (
+                    <div className="text-label-md text-on-surface-variant line-clamp-1">{variantLabel(it, translate)}</div>
+                  )}
+                  <div className="text-label-md text-on-surface-variant">
+                    {isFabric(it.product) ? translate("Length") : translate("Qty")} {it.quantity}{isFabric(it.product) ? ` ${translate("m")}` : ''}
+                    {' · '}{formatPrice(lineUnitPriceCents(it), currency)} {isFabric(it.product) ? translate("per metre / unit") : translate("each")}
+                    {' · '}{formatPrice(lineUnitPriceCents(it) * it.quantity, currency)}
+                  </div>
                 </div>
               </div>
             ))}

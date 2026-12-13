@@ -6,11 +6,17 @@ import Icon from '../../components/Icon';
 import { t as translate } from '../../i18n/core';
 import { categoryLabel } from '../../lib/categoryName';
 import { formatPrice } from '../../lib/format';
+import { colorToHex } from '../../lib/colorSwatch';
+import {
+  AUDIENCES, GENDERS, audienceLabel, genderLabel,
+} from '../../lib/variant';
 
 export default function FilterSections({ facets, draft, setDraft, onApplyPrice }) {
   const toggle = (key, v) => setDraft({
     ...draft,
-    [key]: draft[key].includes(v) ? draft[key].filter((x) => x !== v) : [...draft[key], v],
+    [key]: (draft[key] || []).includes(v)
+      ? draft[key].filter((x) => x !== v)
+      : [...(draft[key] || []), v],
   });
 
   return (
@@ -25,6 +31,74 @@ export default function FilterSections({ facets, draft, setDraft, onApplyPrice }
                   <input type="checkbox" checked={draft.category.includes(c.name)} onChange={() => toggle('category', c.name)} className="w-5 h-5 accent-primary" />
                   <span className="flex-1">{categoryLabel(c.name)}</span>
                   <span className="text-label-md text-on-surface-variant tabular-nums">{c.count}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Clothes demographics — single-select (the API takes one
+          audience / one gender); tapping the active chip clears it. */}
+      <section>
+        <h3 className="text-title-md font-bold mb-2">{translate("Audience")}</h3>
+        <div className="flex flex-wrap gap-2">
+          {AUDIENCES.map((a) => (
+            <button
+              key={a}
+              type="button"
+              aria-pressed={draft.audience === a}
+              onClick={() => setDraft({ ...draft, audience: draft.audience === a ? '' : a })}
+              className={`min-h-[44px] px-3 rounded-full border text-sm font-medium transition ${
+                draft.audience === a
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-outline-variant/40 bg-white text-on-surface'
+              }`}
+            >
+              {audienceLabel(a, translate)}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h3 className="text-title-md font-bold mb-2">{translate("Gender")}</h3>
+        <div className="flex flex-wrap gap-2">
+          {GENDERS.map((g) => (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={draft.gender === g}
+              onClick={() => setDraft({ ...draft, gender: draft.gender === g ? '' : g })}
+              className={`min-h-[44px] px-3 rounded-full border text-sm font-medium transition ${
+                draft.gender === g
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-outline-variant/40 bg-white text-on-surface'
+              }`}
+            >
+              {genderLabel(g, translate)}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {Array.isArray(facets.colors) && facets.colors.length > 0 && (
+        <section>
+          <h3 className="text-title-md font-bold mb-2">{translate("Color")}</h3>
+          <ul className="space-y-1.5">
+            {facets.colors.map((c) => (
+              <li key={c.name}>
+                <label className="flex items-center gap-3 py-1.5 min-h-[44px] cursor-pointer">
+                  <input type="checkbox" checked={(draft.color || []).includes(c.name)} onChange={() => toggle('color', c.name)} className="w-5 h-5 accent-primary" />
+                  <span
+                    className="w-5 h-5 rounded-full border border-outline-variant/50 shrink-0"
+                    style={{ background: colorToHex(c.name) }}
+                    aria-hidden="true"
+                  />
+                  <span className="flex-1">{c.name}</span>
+                  {typeof c.count === 'number' && (
+                    <span className="text-label-md text-on-surface-variant tabular-nums">{c.count}</span>
+                  )}
                 </label>
               </li>
             ))}

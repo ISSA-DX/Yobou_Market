@@ -47,15 +47,51 @@ function safeParse(raw) {
 // Re-shape Product.variants into a clean client-facing array. Caller may
 // pass either the raw Prisma row or a transformed one (without variants).
 // imageUrls is the per-color photo gallery override (JSON-string in DB).
+// Single source for the variant wire fields — every product serializer
+// (list/detail/vendor/merch/visual-search/change fan-out) selects these.
+const VARIANT_SELECT = {
+  id: true, color: true, size: true, material: true, quality: true,
+  priceCents: true, active: true, sku: true, stock: true, imageUrls: true,
+};
+
 function parseVariants(product) {
   if (!product || !Array.isArray(product.variants)) return product;
   return { ...product, variants: product.variants.map((v) => ({
     id: v.id,
     color: v.color,
     size: v.size,
+    material: v.material || '',
+    quality: v.quality || '',
+    // Null = charge/display the product price.
+    priceCents: v.priceCents ?? null,
+    active: v.active !== false,
+    sku: v.sku || null,
     stock: v.stock,
-    imageUrls: safeParse(v.imageUrls) || [],
+    imageUrls: safeParse(v.imageUrls) || (Array.isArray(v.imageUrls) ? v.imageUrls : []),
   })) };
+}
+
+// Sellable stock: inactive variants cannot be ordered, so their stock
+// must not inflate Product.stock (the storefront in-stock signal).
+function variantStockSum(variants) {
+  return (variants || []).reduce(
+    (s, v) => s + (v.active === false ? 0 : (typeof v.stock === 'number' ? v.stock : 0)), 0);
+}
+
+// Normalize one variant input (validator output or legacy proposedVariants
+// JSON that predates the clothes fields) into ProductVariant column data.
+function variantData(v) {
+  return {
+    color: v.color,
+    size: v.size,
+    material: typeof v.material === 'string' ? v.material.trim() : '',
+    quality: typeof v.quality === 'string' ? v.quality.trim() : '',
+    priceCents: typeof v.priceCents === 'number' ? v.priceCents : null,
+    active: v.active !== false,
+    sku: typeof v.sku === 'string' && v.sku.trim() ? v.sku.trim() : null,
+    stock: typeof v.stock === 'number' ? v.stock : 0,
+    imageUrls: JSON.stringify(Array.isArray(v.imageUrls) ? v.imageUrls : []),
+  };
 }
 
 // Reshape the CategoryExtra join-table rows into a clean
@@ -99,20 +135,12 @@ async function applyVariants(tx, productId, variants) {
   const ownedVariantIds = variants.map((v) => v.id).filter(Boolean);
   // Delete-then-create-then-update is sufficient because we're inside a
   // transaction holding the product row. Order matters: delete first so
-  // the @@unique(productId, color, size) constraint doesn't fire while
+  // the @@unique(productId, color, size, material, quality) doesn't fire while
   // we add a "new" row that duplicates one we're about to drop.
   if (ownedVariantIds.length === 0) {
     await tx.productVariant.deleteMany({ where: { productId } });
     for (const v of variants) {
-      await tx.productVariant.create({
-        data: {
-          productId,
-          color: v.color,
-          size: v.size,
-          stock: typeof v.stock === 'number' ? v.stock : 0,
-          imageUrls: JSON.stringify(Array.isArray(v.imageUrls) ? v.imageUrls : []),
-        },
-      });
+      await tx.productVariant.create({ data: { productId, ...variantData(v) } });
     }
   } else {
     await tx.productVariant.deleteMany({
@@ -120,30 +148,13 @@ async function applyVariants(tx, productId, variants) {
     });
     for (const v of variants) {
       if (v.id) {
-        await tx.productVariant.update({
-          where: { id: v.id },
-          data: {
-            color: v.color,
-            size: v.size,
-            stock: typeof v.stock === 'number' ? v.stock : 0,
-            imageUrls: JSON.stringify(Array.isArray(v.imageUrls) ? v.imageUrls : []),
-          },
-        });
+        await tx.productVariant.update({ where: { id: v.id }, data: variantData(v) });
       } else {
-        await tx.productVariant.create({
-          data: {
-            productId,
-            color: v.color,
-            size: v.size,
-            stock: typeof v.stock === 'number' ? v.stock : 0,
-            imageUrls: JSON.stringify(Array.isArray(v.imageUrls) ? v.imageUrls : []),
-          },
-        });
+        await tx.productVariant.create({ data: { productId, ...variantData(v) } });
       }
     }
   }
-  const sum = variants.reduce((s, v) => s + (typeof v.stock === 'number' ? v.stock : 0), 0);
-  return sum;
+  return variantStockSum(variants);
 }
 
 function requireAdminOrApprovedVendor(req, res, next) {
@@ -237,6 +248,8 @@ router.get('/', async (req, res, next) => {
     // pinned there from other categories — see lib/placement.js.
     if (parsed.category) and.push(inCategoryWhere(parsed.category, parsed.subcategory, await resolveCategoryFks(prisma, parsed.category, parsed.subcategory)));
     if (parsed.vendor) where.vendorId = parsed.vendor;
+    if (parsed.audience) where.audience = parsed.audience;
+    if (parsed.gender) where.gender = parsed.gender;
     if (parsed.q) {
       const term = parsed.q;
       and.push({ OR: [
@@ -274,7 +287,7 @@ router.get('/', async (req, res, next) => {
         where, orderBy, skip, take: pageSize,
         include: {
           vendor: { select: { id: true, businessName: true } },
-          variants: { select: { id: true, color: true, size: true, stock: true, imageUrls: true } },
+          variants: { select: VARIANT_SELECT },
           extraCategories: { select: { id: true, name: true, subcategory: true } },
         },
       }),
@@ -433,7 +446,7 @@ router.get('/vendor/mine', requireAuth, requireApprovedVendor, async (req, res, 
       where,
       orderBy: { createdAt: 'desc' },
       include: {
-        variants: { select: { id: true, color: true, size: true, stock: true, imageUrls: true } },
+        variants: { select: VARIANT_SELECT },
         extraCategories: { select: { id: true, name: true, subcategory: true } },
       },
     });
@@ -449,7 +462,7 @@ router.get('/vendor/:id', requireAuth, requireApprovedVendor, async (req, res, n
     const product = await prisma.product.findFirst({
       where: { id: req.params.id, vendorId: req.user.vendor.id },
       include: {
-        variants: { select: { id: true, color: true, size: true, stock: true, imageUrls: true } },
+        variants: { select: VARIANT_SELECT },
         extraCategories: { select: { id: true, name: true, subcategory: true } },
       },
     });
@@ -538,7 +551,7 @@ router.get('/:id/related', async (req, res, next) => {
       take: limit,
       include: {
         vendor: { select: { id: true, businessName: true } },
-        variants: { select: { id: true, color: true, size: true, stock: true, imageUrls: true } },
+        variants: { select: VARIANT_SELECT },
       },
     });
     res.json({ products: rows.map((p) => parseVariants(parseImageUrls(p))) });
@@ -551,7 +564,7 @@ router.get('/:id', maybeLoadUser, async (req, res, next) => {
       where: { id: req.params.id },
       include: {
         vendor: { select: { id: true, businessName: true } },
-        variants: { select: { id: true, color: true, size: true, stock: true, imageUrls: true } },
+        variants: { select: VARIANT_SELECT },
         extraCategories: { select: { id: true, name: true, subcategory: true } },
       },
     });
@@ -588,12 +601,15 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
         // a strikethrough/percentage badge.
         proposedCompareAtPriceCents: rest.compareAtPriceCents ?? null,
         proposedCategory: rest.category,
+        proposedProductKind: rest.productKind || 'STANDARD',
+        proposedAudience: rest.audience ?? '',
+        proposedGender: rest.gender ?? '',
         proposedSubcategory: rest.subcategory ? rest.subcategory.trim() : null,
         proposedImageUrls: stringifyImageUrls(rest).imageUrls,
         proposedStock: rest.stock ?? 0,
         proposedStatus: rest.status || 'LIVE',
         proposedVariants: Array.isArray(variants) && variants.length > 0
-          ? JSON.stringify(variants.map((v) => ({ color: v.color, size: v.size, stock: v.stock || 0, imageUrls: v.imageUrls || [] })))
+          ? JSON.stringify(variants.map((v) => ({ ...variantData(v), imageUrls: v.imageUrls || [] })))
           : null,
         variantsAction: Array.isArray(variants) && variants.length > 0 ? 'replace' : null,
         // Placement flags for CREATE. We pass through the values
@@ -644,7 +660,7 @@ router.post('/admin', requireAuth, requireRole('ADMIN'), async (req, res, next) 
       // If variants are provided, Product.stock is the sum — server is
       // the source of truth, not the client.
       const stock = Array.isArray(variants) && variants.length > 0
-        ? variants.reduce((s, v) => s + (typeof v.stock === 'number' ? v.stock : 0), 0)
+        ? variantStockSum(variants)
         : data.stock;
       const fks = await resolveCategoryFks(tx, rest.category, normalizeSubcategory(rest.subcategory));
       const created = await tx.product.create({
@@ -667,7 +683,7 @@ router.post('/admin', requireAuth, requireRole('ADMIN'), async (req, res, next) 
       return tx.product.findUnique({
         where: { id: created.id },
         include: {
-          variants: { select: { id: true, color: true, size: true, stock: true, imageUrls: true } },
+          variants: { select: VARIANT_SELECT },
           extraCategories: { select: { id: true, name: true, subcategory: true } },
         },
       });
@@ -749,7 +765,7 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
         // client didn't change it; we never wipe the field here).
         if (Array.isArray(variants)) {
           if (variants.length > 0) {
-            updateData.stock = variants.reduce((s, v) => s + (typeof v.stock === 'number' ? v.stock : 0), 0);
+            updateData.stock = variantStockSum(variants);
           } else {
             updateData.stock = data.stock ?? product.stock;
           }
@@ -768,7 +784,7 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
         return tx.product.findUnique({
           where: { id: req.params.id },
           include: {
-            variants: { select: { id: true, color: true, size: true, stock: true, imageUrls: true } },
+            variants: { select: VARIANT_SELECT },
             extraCategories: { select: { id: true, name: true, subcategory: true } },
           },
         });
@@ -802,6 +818,9 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
         // priceCents against the live product before applying.
         proposedCompareAtPriceCents: data.compareAtPriceCents !== undefined ? data.compareAtPriceCents : null,
         proposedCategory: data.category ?? null,
+        proposedProductKind: data.productKind ?? null,
+        proposedAudience: data.audience ?? null,
+        proposedGender: data.gender ?? null,
         // undefined = leave alone; '' (or null) = clear.
         proposedSubcategory: data.subcategory !== undefined ? (data.subcategory || '').trim() : null,
         proposedImageUrls: data.imageUrls !== undefined ? JSON.stringify(data.imageUrls || []) : null,
@@ -905,5 +924,8 @@ router.parseImageUrls = parseImageUrls;
 router.stringifyImageUrls = stringifyImageUrls;
 router.parseVariants = parseVariants;
 router.applyVariants = applyVariants;
+router.VARIANT_SELECT = VARIANT_SELECT;
+router.variantStockSum = variantStockSum;
+router.variantData = variantData;
 
 module.exports = router;
