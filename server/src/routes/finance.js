@@ -20,9 +20,10 @@ const { prisma } = require('../prisma');
 const { requireAuth, requireRole, requireApprovedVendor } = require('../auth/middleware');
 const { notify, notifyMany, audit } = require('../lib/notifications');
 const { balanceOf, pendingOf } = require('../lib/ledger');
+const { runExclusive } = require('../lib/keyedMutex');
 
 const MIN_PAYOUT_CENTS = 1000;
-const money = (c) => `$${(c / 100).toFixed(2)}`;
+const { formatFCFA: money } = require('../lib/currency'); // whole FCFA
 
 // ---------------------------------------------------------------------------
 // Vendor
@@ -70,7 +71,9 @@ vendorRouter.post('/payouts', async (req, res, next) => {
     const data = payoutRequest.parse(req.body);
     const vendorId = req.user.vendor.id;
     if (data.amountCents < MIN_PAYOUT_CENTS) return res.status(400).json({ error: 'BELOW_MINIMUM', minPayoutCents: MIN_PAYOUT_CENTS });
-    const payout = await prisma.$transaction(async (tx) => {
+    // Serialized per vendor: two concurrent requests must not both pass
+    // the balance check and overdraw the store.
+    const payout = await runExclusive(`payout:${vendorId}`, () => prisma.$transaction(async (tx) => {
       const balance = await balanceOf(vendorId, tx);
       if (data.amountCents > balance) {
         const err = new Error('INSUFFICIENT_BALANCE');
@@ -83,7 +86,7 @@ vendorRouter.post('/payouts', async (req, res, next) => {
         data: { vendorId, kind: 'PAYOUT', payoutId: p.id, amountCents: -data.amountCents, note: `Payout requested (${data.method})` },
       });
       return p;
-    });
+    }));
     const admins = await prisma.user.findMany({ where: { role: 'ADMIN' }, select: { id: true } });
     await notifyMany(admins.map((a) => a.id), {
       kind: 'payout_requested',
@@ -178,7 +181,12 @@ adminRouter.patch('/vendors/:id/commission', async (req, res, next) => {
 adminRouter.get('/payouts', async (req, res, next) => {
   try {
     const where = {};
-    if (['REQUESTED', 'PAID', 'REJECTED'].includes(String(req.query.status))) where.status = String(req.query.status);
+    if (req.query.status) {
+      if (!['REQUESTED', 'PAID', 'REJECTED'].includes(String(req.query.status))) {
+        return res.status(400).json({ error: 'INVALID_FILTER', field: 'status', allowed: ['REQUESTED', 'PAID', 'REJECTED'] });
+      }
+      where.status = String(req.query.status);
+    }
     const payouts = await prisma.payout.findMany({
       where,
       orderBy: { requestedAt: 'desc' },
@@ -199,10 +207,18 @@ async function review(req, res, next, decision) {
     if (p.status !== 'REQUESTED') return res.status(409).json({ error: 'ALREADY_REVIEWED' });
 
     const payout = await prisma.$transaction(async (tx) => {
-      const updated = await tx.payout.update({
-        where: { id: p.id },
+      // Conditional claim: a concurrent pay/reject must not double-apply
+      // (double ledger adjustment on reject, double-pay record on pay).
+      const claimed = await tx.payout.updateMany({
+        where: { id: p.id, status: 'REQUESTED' },
         data: { status: decision, reference: body.reference || null, adminNote: body.adminNote || null, reviewedAt: new Date() },
       });
+      if (claimed.count === 0) {
+        const err = new Error('ALREADY_REVIEWED');
+        err.code = 'ALREADY_REVIEWED';
+        throw err;
+      }
+      const updated = await tx.payout.findUnique({ where: { id: p.id } });
       // A rejected payout releases the reserved funds back to the balance.
       if (decision === 'REJECTED') {
         await tx.vendorLedger.create({
@@ -229,6 +245,7 @@ async function review(req, res, next, decision) {
     res.json({ payout });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+    if (err.code === 'ALREADY_REVIEWED') return res.status(409).json({ error: 'ALREADY_REVIEWED' });
     next(err);
   }
 }

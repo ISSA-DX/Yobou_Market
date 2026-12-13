@@ -15,7 +15,9 @@ const KIND = {
 };
 
 function ago(iso) {
-  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return '';
+  const s = Math.max(0, (Date.now() - t) / 1000);
   if (s < 60) return translate('Just now');
   if (s < 3600) return translate('{count} min ago', { count: Math.floor(s / 60) });
   if (s < 86400) return translate('{count} h ago', { count: Math.floor(s / 3600) });
@@ -23,13 +25,15 @@ function ago(iso) {
   return new Date(iso).toLocaleDateString(getLocale());
 }
 
+// Group KEYS stay untranslated (comparing translated labels against
+// English keys emptied every group in French); labels translate at render.
 function dayGroup(iso) {
   const d = new Date(iso);
   const today = new Date();
   const y = new Date(); y.setDate(today.getDate() - 1);
-  if (d.toDateString() === today.toDateString()) return translate('Today');
-  if (d.toDateString() === y.toDateString()) return translate('Yesterday');
-  return translate('Earlier');
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return 'Earlier';
 }
 
 export default function Notifications() {
@@ -38,7 +42,11 @@ export default function Notifications() {
 
   function handleClick(note) {
     markRead(note.id);
-    if (note.link) navigate(note.link);
+    // Internal paths only — a notification link must never send the
+    // shopper to an arbitrary external URL.
+    if (typeof note.link === 'string' && note.link.startsWith('/') && !note.link.startsWith('//')) {
+      navigate(note.link);
+    }
   }
 
   const groups = ['Today', 'Yesterday', 'Earlier']
@@ -52,7 +60,7 @@ export default function Notifications() {
         <div className="flex-1">
           <h1 className="page-title">{translate("Notifications")}</h1>
           <p className="text-label-md text-on-surface-variant">
-            {unreadCount > 0 ? `${unreadCount} unread` : translate("You’re all caught up")}
+            {unreadCount > 0 ? translate('{count} unread', { count: unreadCount }) : translate("You’re all caught up")}
           </p>
         </div>
         {unreadCount > 0 && (
@@ -73,7 +81,7 @@ export default function Notifications() {
 
       {groups.map(([label, list]) => (
         <section key={label} className="space-y-2">
-          <h2 className="eyebrow px-1">{label}</h2>
+          <h2 className="eyebrow px-1">{translate(label)}</h2>
           <ul className="reveal-stagger stagger-left card divide-y divide-outline-variant/40 overflow-hidden">
             {list.map((n) => {
               const [icon, tint] = KIND[n.kind] || ['notifications', 'bg-surface-high text-on-surface-variant'];
@@ -82,7 +90,7 @@ export default function Notifications() {
                   <button
                     type="button"
                     onClick={() => handleClick(n)}
-                    className={`w-full text-left px-4 py-3.5 flex items-start gap-3 transition hover:bg-surface-low ${!n.readAt ? 'bg-primary/[0.04]' : ''}`}
+                    className={`w-full min-h-[44px] text-left px-4 py-3.5 flex items-start gap-3 transition hover:bg-surface-low ${!n.readAt ? 'bg-primary/[0.04]' : ''}`}
                   >
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${tint}`}>
                       <Icon name={icon} className="text-[20px]" />

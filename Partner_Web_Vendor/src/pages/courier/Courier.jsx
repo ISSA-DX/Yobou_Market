@@ -35,7 +35,7 @@ function mapsUrl(a) {
 export default function Courier() {
   const user = useStore((s) => s.user);
   const navigate = useNavigate();
-  const currency = user?.currency || 'XOF';
+  const currency = 'XOF'; // whole FCFA; ignore stale profile currency
   const [scope, setScope] = useState('active');
   const path = useMemo(() => `/api/driver/deliveries?scope=${scope}`, [scope]);
   const { data, error, loading, refetch } = useApi(path);
@@ -295,7 +295,7 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
     setRecipientName(job?.order?.customerName || '');
     setProofNote('');
     setCode('');
-    setCash(job?.codAmountCents ? String(job.codAmountCents / 100) : '');
+    setCash(job?.codAmountCents ? String(job.codAmountCents) : ''); // whole FCFA
     setErr('');
   }, [job]);
 
@@ -306,7 +306,7 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
     setBusy(true); setErr('');
     try {
       const body = { code: code.trim(), recipientName: recipientName.trim() || undefined, proofNote: proofNote.trim() || undefined };
-      if (cod) body.codCollectedCents = Math.round(Number(cash) * 100);
+      if (cod) body.codCollectedCents = Math.round(Number(String(cash).replace(/[\s\u00a0]/g, '').replace(',', '.'))); // whole FCFA
       // Proof of delivery: where the hand-over happened.
       if (position) { body.lat = position.lat; body.lng = position.lng; }
       await api(`/api/driver/deliveries/${job.id}/deliver`, { method: 'POST', body });
@@ -356,7 +356,7 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
         {cod && (
           <label className="block">
             <span className="text-label-md text-on-surface-variant">{translate("Cash collected (due")} {formatPrice(job.codAmountCents, currency)})</span>
-            <input className="input mt-1" type="number" inputMode="decimal" min="0" step="0.01" value={cash} onChange={(e) => setCash(e.target.value)} />
+            <input className="input mt-1 min-h-[44px]" type="number" inputMode="numeric" min="0" step="1" value={cash} onChange={(e) => setCash(e.target.value)} />
           </label>
         )}
         <label className="block">

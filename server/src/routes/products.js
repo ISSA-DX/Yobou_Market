@@ -3,7 +3,7 @@ const path = require('path');
 const { z } = require('zod');
 const { prisma } = require('../prisma');
 const { productUpsert, productUpsertPartial, productListQuery } = require('../lib/validators');
-const { requireAuth, requireRole, requireApprovedVendor } = require('../auth/middleware');
+const { requireAuth, requireRole, requireApprovedVendor, maybeLoadUser } = require('../auth/middleware');
 const { audit, notifyProductChange, notifyAdminsProductChangeSubmitted } = require('../lib/notifications');
 const categoriesRouter = require('./categories');
 const { FLAG_KEYS, normalizeExtraCategories, applyExtraCategories, inCategoryWhere, pinsToWire } = require('../lib/placement');
@@ -85,11 +85,23 @@ function parseExtraCategories(product) {
 async function applyVariants(tx, productId, variants) {
   if (!Array.isArray(variants)) return 0;
   const ids = variants.map((v) => v.id).filter(Boolean);
+  // A variant id belonging to another product must never be updated
+  // through this product's edit (cross-store tampering via change
+  // approval). Unknown/foreign ids are treated as new rows.
+  if (ids.length > 0) {
+    const owned = await tx.productVariant.findMany({
+      where: { id: { in: ids }, productId },
+      select: { id: true },
+    });
+    const ownedIds = new Set(owned.map((r) => r.id));
+    variants = variants.map((v) => (v.id && !ownedIds.has(v.id) ? { ...v, id: undefined } : v));
+  }
+  const ownedVariantIds = variants.map((v) => v.id).filter(Boolean);
   // Delete-then-create-then-update is sufficient because we're inside a
   // transaction holding the product row. Order matters: delete first so
   // the @@unique(productId, color, size) constraint doesn't fire while
   // we add a "new" row that duplicates one we're about to drop.
-  if (ids.length === 0) {
+  if (ownedVariantIds.length === 0) {
     await tx.productVariant.deleteMany({ where: { productId } });
     for (const v of variants) {
       await tx.productVariant.create({
@@ -104,7 +116,7 @@ async function applyVariants(tx, productId, variants) {
     }
   } else {
     await tx.productVariant.deleteMany({
-      where: { productId, NOT: { id: { in: ids } } },
+      where: { productId, NOT: { id: { in: ownedVariantIds } } },
     });
     for (const v of variants) {
       if (v.id) {
@@ -403,7 +415,10 @@ router.get('/vendor/mine', requireAuth, requireApprovedVendor, async (req, res, 
   try {
     const { status, q } = req.query;
     const where = { vendorId: req.user.vendor.id };
-    if (status && ['LIVE', 'DRAFT', 'HIDDEN'].includes(String(status))) {
+    if (status) {
+      if (!['LIVE', 'DRAFT', 'HIDDEN'].includes(String(status))) {
+        return res.status(400).json({ error: 'INVALID_FILTER', field: 'status', allowed: ['LIVE', 'DRAFT', 'HIDDEN'] });
+      }
       where.status = String(status);
     }
     if (q) {
@@ -451,9 +466,17 @@ router.patch('/vendor/:id/stock', requireAuth, requireApprovedVendor, async (req
   try {
     const { stock } = vendorStockEdit.parse(req.body);
     const vendorId = req.user.vendor.id;
-    const product = await prisma.product.findUnique({ where: { id: req.params.id } });
+    const product = await prisma.product.findUnique({
+      where: { id: req.params.id },
+      include: { _count: { select: { variants: true } } },
+    });
     if (!product) return res.status(404).json({ error: 'NOT_FOUND' });
     if (product.vendorId !== vendorId) return res.status(403).json({ error: 'FORBIDDEN' });
+    // Variant stock is per-row; a single proposedStock would desync
+    // Product.stock from the variant sum.
+    if (product._count.variants > 0) {
+      return res.status(400).json({ error: 'HAS_VARIANTS', message: 'Edit variant stock per variant.' });
+    }
 
     const change = await prisma.productChange.create({
       data: {
@@ -522,7 +545,7 @@ router.get('/:id/related', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.get('/:id', async (req, res, next) => {
+router.get('/:id', maybeLoadUser, async (req, res, next) => {
   try {
     const product = await prisma.product.findUnique({
       where: { id: req.params.id },
@@ -570,7 +593,7 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
         proposedStock: rest.stock ?? 0,
         proposedStatus: rest.status || 'LIVE',
         proposedVariants: Array.isArray(variants) && variants.length > 0
-          ? JSON.stringify(variants.map((v) => ({ color: v.color, size: v.size, stock: v.stock || 0 })))
+          ? JSON.stringify(variants.map((v) => ({ color: v.color, size: v.size, stock: v.stock || 0, imageUrls: v.imageUrls || [] })))
           : null,
         variantsAction: Array.isArray(variants) && variants.length > 0 ? 'replace' : null,
         // Placement flags for CREATE. We pass through the values
@@ -728,7 +751,7 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
           if (variants.length > 0) {
             updateData.stock = variants.reduce((s, v) => s + (typeof v.stock === 'number' ? v.stock : 0), 0);
           } else {
-            updateData.stock = data.stock ?? 0;
+            updateData.stock = data.stock ?? product.stock;
           }
         }
         await tx.product.update({ where: { id: req.params.id }, data: updateData });
@@ -760,6 +783,9 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
       return res.json({ product: parseExtraCategories(parseVariants(parseImageUrls(updated))) });
     }
 
+    if (Object.keys(data).length === 0) {
+      return res.status(400).json({ error: 'NO_OP' });
+    }
     const change = await prisma.productChange.create({
       data: {
         vendorId: req.user.vendor.id,
@@ -849,6 +875,13 @@ router.delete('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res
     }
 
     // Vendor submits a DELETE change for admin approval (hides on approval unless no orders).
+    const pendingDelete = await prisma.productChange.findFirst({
+      where: { vendorId: req.user.vendor.id, productId: product.id, action: 'DELETE', status: 'PENDING' },
+      select: { id: true },
+    });
+    if (pendingDelete) {
+      return res.status(409).json({ error: 'CHANGE_ALREADY_PENDING', changeId: pendingDelete.id });
+    }
     const change = await prisma.productChange.create({
       data: {
         vendorId: req.user.vendor.id,

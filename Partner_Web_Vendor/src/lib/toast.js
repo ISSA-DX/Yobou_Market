@@ -5,7 +5,7 @@
 //   import { toast } from '../../lib/toast';
 //   toast.success('Product saved');
 //   toast.error('Could not save');
-//   toast.info('Free shipping unlocked');
+//   toast.info('Saved');
 
 const TYPES = {
   success: { icon: 'check_circle', cls: 'bg-tertiary text-white' },

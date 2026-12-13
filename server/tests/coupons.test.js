@@ -14,7 +14,7 @@ async function makeUser(role = 'CUSTOMER') {
   });
 }
 
-// Shopper with $60 of goods selected in the cart (free delivery ≥ $50).
+// Shopper with 6000 FCFA of goods selected in the cart.
 async function seed() {
   const app = getApp();
   const admin = await makeUser('ADMIN');
@@ -49,7 +49,9 @@ test('coupons — admin creates; preview + checkout apply a capped percentage di
   assert.strictEqual(o.status, 201, JSON.stringify(o.body));
   assert.strictEqual(o.body.order.discountCents, 1000);
   assert.strictEqual(o.body.order.couponCode, 'LAUNCH20');
-  assert.strictEqual(o.body.order.totalCents, 5000); // 6000 − 1000 + free delivery
+  assert.strictEqual(o.body.order.totalCents, 5000); // 6000 − 1000 + 0 delivery (fee à confirmer)
+  assert.strictEqual(o.body.order.shippingCents, 0);
+  assert.strictEqual(o.body.deliveryFeeToConfirm, true);
   assert.strictEqual((await prisma.coupon.findUnique({ where: { code: 'LAUNCH20' } })).usedCount, 1);
 });
 
@@ -118,6 +120,6 @@ test('order confirmation email is sent with the discount line', async () => {
   await order(s, 'MAIL5');
   const mail = outbox.find((m) => m.to === s.shopper.email);
   assert.ok(mail, 'confirmation email sent');
-  assert.match(mail.subject, /Order #\w+ confirmed/);
+  assert.match(mail.subject, /Commande #\w+ confirmée/);
   assert.match(mail.html, /Promo MAIL5/);
 });

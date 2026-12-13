@@ -64,11 +64,14 @@ function RequireAuth({ children, role = 'VENDOR' }) {
   // Couriers and vendors share the app; send each to their own area.
   if (user.role === 'DRIVER' && role !== 'DRIVER') return <Navigate to="/courier" replace />;
   if (user.role === 'VENDOR' && role !== 'VENDOR') return <Navigate to="/dashboard" replace />;
-  if (user.role !== role) {
-    logout();
-    return <Navigate to="/login" replace />;
-  }
+  if (user.role !== role) return <WrongRole logout={logout} />;
   return children;
+}
+
+// Wrong-role sign-out must not run during render (setState in render).
+function WrongRole({ logout }) {
+  useEffect(() => { logout(); }, [logout]);
+  return <Navigate to="/login" replace />;
 }
 
 // RequireApprovedVendor — vendors who are still PENDING go to the
@@ -81,8 +84,7 @@ function RequireApprovedVendor({ children }) {
     return <Navigate to="/onboarding-pending" replace />;
   }
   if (user?.vendor?.status === 'REJECTED' || user?.vendor?.status === 'SUSPENDED') {
-    logout();
-    return <Navigate to="/login" replace />;
+    return <WrongRole logout={logout} />;
   }
   return children;
 }

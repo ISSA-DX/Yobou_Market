@@ -100,13 +100,17 @@ export default function ProductNew() {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const initialFormRef = useRef(null);
 
-  const { pendingDraft, restoreDraft, dismissDraft, clearDraft } = useFormDraft(DRAFT_KEY, form);
+  // Separate draft per product so an edit draft never restores into a
+  // different product (or a new one).
+  const { pendingDraft, restoreDraft, dismissDraft, clearDraft } = useFormDraft(
+    isEdit ? `${DRAFT_KEY}:${id}` : DRAFT_KEY, form,
+  );
   if (!isEdit && initialFormRef.current === null) {
     initialFormRef.current = JSON.stringify(EMPTY_FORM);
   }
   const dirty = useMemo(() => {
-    if (!initialFormRef.current) return false;
-    return JSON.stringify(form) !== JSON.stringify(initialFormRef.current);
+    const baseline = initialFormRef.current || JSON.stringify(EMPTY_FORM);
+    return JSON.stringify(form) !== baseline;
   }, [form]);
 
   useEffect(() => {

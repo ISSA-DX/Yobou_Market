@@ -68,13 +68,15 @@ export default function Home() {
       newArrivalsApi.data?.products,
       flashDealsApi.data?.products,
     ]) {
-      for (const product of list || []) byId.set(product.id, product);
+      for (const product of Array.isArray(list) ? list : []) {
+        if (product?.id) byId.set(product.id, product);
+      }
     }
     return [...byId.values()];
   }, [productsApi.data, recentDealsApi.data, newArrivalsApi.data, flashDealsApi.data]);
 
-  const fallbackCategories = catsApi.data?.categories?.length
-    ? catsApi.data.categories
+  const fallbackCategories = Array.isArray(catsApi.data?.categories) && catsApi.data.categories.length
+    ? catsApi.data.categories.filter((c) => c?.name)
     : (catsApi.loading && !catsApi.data ? FALLBACK_CATS : []);
 
   const { sections, categories } = useMemo(
@@ -85,7 +87,7 @@ export default function Home() {
     [homeApi.data, fallbackProducts, fallbackCategories],
   );
 
-  const sectionProducts = sections.flatMap((s) => s.products || []);
+  const sectionProducts = sections.flatMap((s) => (Array.isArray(s.products) ? s.products : [])).filter((p) => p?.id);
   const catalogueLoaded = Boolean(productsApi.data || homeApi.data);
   const emptyCatalogue = catalogueLoaded
     && fallbackProducts.length === 0
@@ -111,7 +113,7 @@ export default function Home() {
       // Stay on Home: the cart badge updates and the toast confirms.
       toast.addedToCart(product);
     } catch (e) {
-      toast.error(e?.data?.error || 'Could not add to cart');
+      toast.error(translate('Could not add to cart. Please try again.'));
     }
   }
 

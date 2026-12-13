@@ -41,7 +41,7 @@ export default function DesktopHeader() {
     <header className="hidden lg:block sticky top-0 z-40 bg-surface/95 backdrop-blur border-b border-outline-variant/40">
       <div className="bg-primary text-white text-label-md">
         <div className="max-w-screen-xl mx-auto px-6 xl:px-8 h-8 flex items-center gap-6">
-          <span className="flex items-center gap-1.5"><Icon name="local_shipping" className="text-[16px]" /> {translate("Free delivery over $50")}</span>
+          <span className="flex items-center gap-1.5"><Icon name="local_shipping" className="text-[16px]" /> {translate("Delivery fee to be confirmed")}</span>
           <span className="flex items-center gap-1.5"><Icon name="payments" className="text-[16px]" /> {translate("Pay on delivery")}</span>
           <span className="flex items-center gap-1.5"><Icon name="verified_user" className="text-[16px]" /> {translate("15-day returns")}</span>
           <span className="flex-1" />
@@ -70,7 +70,7 @@ export default function DesktopHeader() {
             enterKeyHint="search"
           />
           <CameraSearchButton className="absolute right-[3.75rem] top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] !min-h-[44px] rounded-full flex items-center justify-center" />
-          <button type="submit" className="absolute right-1.5 top-1/2 -translate-y-1/2 h-9 px-4 rounded-full bg-primary text-white font-semibold text-sm flex items-center" aria-label={translate("Search")}>
+          <button type="submit" className="absolute right-1.5 top-1/2 -translate-y-1/2 h-11 min-w-[44px] px-4 rounded-full bg-primary text-white font-semibold text-sm flex items-center justify-center" aria-label={translate("Search")}>
             <Icon name="arrow_forward" className="text-[20px]" />
           </button>
         </form>
@@ -79,8 +79,8 @@ export default function DesktopHeader() {
           <HeaderAction to="/notifications" icon="notifications" label={translate("Alerts")} count={unreadCount} />
           <HeaderAction to="/wishlist" icon="favorite" label={translate("Wishlist")} />
           <HeaderAction to="/orders" icon="receipt_long" label={translate("Orders")} />
-          <HeaderAction to={guest ? '/login' : '/profile'} icon="person" label={firstName ? `Hi, ${firstName}` : translate("Sign in")} />
-          <Link to="/cart" className="ml-2 h-11 pl-3 pr-4 rounded-full bg-primary/10 text-primary hover:bg-primary/15 flex items-center gap-2 font-semibold" aria-label={`Cart, ${cartCount} items`}>
+          <HeaderAction to={guest ? '/login' : '/profile'} icon="person" label={firstName ? translate('Hi, {name}', { name: firstName }) : translate("Sign in")} />
+          <Link to="/cart" className="ml-2 h-11 pl-3 pr-4 rounded-full bg-primary/10 text-primary hover:bg-primary/15 flex items-center gap-2 font-semibold" aria-label={translate('Cart, {count} items', { count: cartCount })}>
             <span className="relative">
               <Icon name="shopping_bag" fill className="text-[22px]" />
               {cartCount > 0 && (
@@ -96,7 +96,7 @@ export default function DesktopHeader() {
         <NavLink
           to="/categories"
           end
-          className={({ isActive }) => `shrink-0 min-h-8 py-1 px-3 rounded-full flex items-center gap-1.5 font-semibold ${isActive ? 'bg-primary text-white' : 'bg-surface-low hover:bg-surface-high'}`}
+          className={({ isActive }) => `shrink-0 min-h-[44px] py-1 px-3 rounded-full flex items-center gap-1.5 font-semibold ${isActive ? 'bg-primary text-white' : 'bg-surface-low hover:bg-surface-high'}`}
         >
           <Icon name="menu" className="text-[18px]" /> {translate("All categories")} </NavLink>
         <div className="flex-1 min-w-0 flex items-center gap-1 overflow-hidden">
@@ -104,13 +104,13 @@ export default function DesktopHeader() {
             <NavLink
               key={c.name}
               to={categoryPath(c)}
-              className={({ isActive }) => `shrink-0 min-h-8 py-1 px-3 rounded-full flex items-center font-medium whitespace-nowrap ${isActive ? 'text-primary bg-primary/10' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-low'}`}
+              className={({ isActive }) => `shrink-0 min-h-[44px] py-1 px-3 rounded-full flex items-center font-medium whitespace-nowrap ${isActive ? 'text-primary bg-primary/10' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-low'}`}
             >
               {categoryLabel(c.name)}
             </NavLink>
           ))}
         </div>
-        <Link to="/search?showOnRecentDeals=true&sort=newest" className="shrink-0 min-h-8 py-1 px-3 rounded-full flex items-center gap-1 font-semibold text-sale hover:bg-sale/10">
+        <Link to="/search?showOnRecentDeals=true&sort=newest" className="shrink-0 min-h-[44px] py-1 px-3 rounded-full flex items-center gap-1 font-semibold text-sale hover:bg-sale/10">
           <Icon name="local_offer" className="text-[18px]" /> {translate("Deals")} </Link>
       </nav>
     </header>

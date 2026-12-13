@@ -54,10 +54,10 @@ export function LanguageSettings({ onChange, disabled = false, className = '' })
               disabled={disabled}
               aria-pressed={active}
               onClick={() => {
-                setLanguage(option.code);
+                setLanguage(option.code, { explicit: true });
                 if (onChange) onChange(option.code);
               }}
-              className={`flex items-center justify-between gap-3 px-4 py-3 rounded-xl border text-left transition ${
+              className={`flex items-center justify-between gap-3 px-4 py-3 min-h-[44px] rounded-xl border text-left transition ${
                 active
                   ? 'border-primary bg-primary/5 text-primary'
                   : 'border-outline-variant/40 hover:bg-surface-low text-on-surface'

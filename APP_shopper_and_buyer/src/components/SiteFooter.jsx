@@ -9,8 +9,8 @@ import { categoryLabel } from '../lib/categoryName';
 import { t as translate } from '../i18n/core';
 
 const PROMISES = [
-  ['local_shipping', 'Free delivery', 'On orders over $50'],
-  ['payments', 'Pay on delivery', 'Cash or mobile money'],
+  ['local_shipping', 'Delivery', 'Delivery fee to be confirmed'],
+  ['payments', 'Pay on delivery', 'Cash when your order arrives'],
   ['verified_user', '15-day returns', 'Easy, no-fuss refunds'],
   ['support_agent', 'Real support', 'Help when you need it'],
 ];

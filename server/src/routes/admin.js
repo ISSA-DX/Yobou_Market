@@ -34,6 +34,12 @@ router.use(requireAuth, requireRole('ADMIN'));
 //   ?vendor=   vendor id, or "direct" for Yobou Direct (vendorId = null)
 //   ?category= exact category name
 //   ?stock=    "out" (0) | "low" (1–5)
+function invalidProductFilter(query) {
+  if (query.status && !['LIVE', 'DRAFT', 'HIDDEN'].includes(String(query.status))) return 'status';
+  if (query.stock && !['out', 'low'].includes(String(query.stock))) return 'stock';
+  return null;
+}
+
 function productWhere(query) {
   const where = {};
   const q = query.q ? String(query.q).trim() : '';
@@ -56,6 +62,8 @@ function productWhere(query) {
 
 router.get('/products', async (req, res, next) => {
   try {
+    const badFilter = invalidProductFilter(req.query);
+    if (badFilter) return res.status(400).json({ error: 'INVALID_FILTER', field: badFilter });
     const products = await prisma.product.findMany({
       where: productWhere(req.query),
       orderBy: { createdAt: 'desc' },
@@ -206,12 +214,17 @@ const CSV_COLUMNS = ['id', 'name', 'description', 'category', 'priceCents', 'com
 
 function csvCell(v) {
   if (v === null || v === undefined) return '';
-  const s = String(v);
+  let s = String(v);
+  // Spreadsheet formula injection: a product named "=cmd|..." must not
+  // execute when the export is opened in Excel/Sheets.
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
 router.get('/products/export', async (req, res, next) => {
   try {
+    const badFilter = invalidProductFilter(req.query);
+    if (badFilter) return res.status(400).json({ error: 'INVALID_FILTER', field: badFilter });
     const rows = await prisma.product.findMany({
       where: productWhere(req.query),
       orderBy: { createdAt: 'desc' },
@@ -336,15 +349,23 @@ router.post('/products/import', async (req, res, next) => {
 // Orders — list with filters + pagination, full detail, generic edit
 // ---------------------------------------------------------------------------
 const ORDER_STATUSES = ['PLACED', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'];
-const PAYMENT_METHODS = ['CARD', 'PAYPAL', 'COD'];
+const PAYMENT_METHODS = ['CARD', 'PAYPAL', 'COD', 'MOBILE_MONEY'];
 
 router.get('/orders', async (req, res, next) => {
   try {
     const where = {};
-    if (req.query.status && ORDER_STATUSES.includes(String(req.query.status))) {
+    // Invalid filter values are a client error, never silently ignored
+    // (a typo'd filter previously returned the unfiltered list).
+    if (req.query.status) {
+      if (!ORDER_STATUSES.includes(String(req.query.status))) {
+        return res.status(400).json({ error: 'INVALID_FILTER', field: 'status', allowed: ORDER_STATUSES });
+      }
       where.status = String(req.query.status);
     }
-    if (req.query.paymentMethod && PAYMENT_METHODS.includes(String(req.query.paymentMethod))) {
+    if (req.query.paymentMethod) {
+      if (!PAYMENT_METHODS.includes(String(req.query.paymentMethod))) {
+        return res.status(400).json({ error: 'INVALID_FILTER', field: 'paymentMethod', allowed: PAYMENT_METHODS });
+      }
       where.paymentMethod = String(req.query.paymentMethod);
     }
     if (req.query.userId) where.userId = String(req.query.userId);
@@ -362,8 +383,16 @@ router.get('/orders', async (req, res, next) => {
     }
     if (req.query.from || req.query.to) {
       where.createdAt = {};
-      if (req.query.from) where.createdAt.gte = new Date(String(req.query.from));
-      if (req.query.to) where.createdAt.lte = new Date(String(req.query.to));
+      if (req.query.from) {
+        const from = new Date(String(req.query.from));
+        if (Number.isNaN(from.getTime())) return res.status(400).json({ error: 'INVALID_FILTER', field: 'from' });
+        where.createdAt.gte = from;
+      }
+      if (req.query.to) {
+        const to = new Date(String(req.query.to));
+        if (Number.isNaN(to.getTime())) return res.status(400).json({ error: 'INVALID_FILTER', field: 'to' });
+        where.createdAt.lte = to;
+      }
     }
     const limit = Math.max(1, Math.min(200, Number(req.query.limit) || 50));
     const offset = Math.max(0, Number(req.query.offset) || 0);
@@ -407,10 +436,10 @@ router.get('/orders/:id', async (req, res, next) => {
 
 // Generic admin-side order edit (tracking, internal notes, address swap).
 const adminOrderEdit = z.object({
-  trackingNumber: z.string().min(1).max(100).optional(),
+  trackingNumber: z.string().trim().min(1).max(100).optional(),
   carrier: z.enum(['DHL', 'FedEx', 'UPS', 'USPS', 'YobouDirect', 'Other']).optional(),
-  estimatedDelivery: z.string().optional(),
-  cancelReason: z.string().min(3).max(500).optional(),
+  estimatedDelivery: z.string().datetime({ offset: true }).nullable().optional(),
+  cancelReason: z.string().trim().min(3).max(500).optional(),
 });
 
 router.patch('/orders/:id', async (req, res, next) => {
@@ -422,8 +451,11 @@ router.patch('/orders/:id', async (req, res, next) => {
     const updates = {};
     if (data.trackingNumber !== undefined) updates.trackingNumber = data.trackingNumber;
     if (data.carrier !== undefined) updates.carrier = data.carrier;
-    if (data.estimatedDelivery !== undefined) updates.estimatedDelivery = new Date(data.estimatedDelivery);
+    if (data.estimatedDelivery !== undefined) {
+      updates.estimatedDelivery = data.estimatedDelivery ? new Date(data.estimatedDelivery) : null;
+    }
     if (data.cancelReason !== undefined) updates.cancelReason = data.cancelReason;
+    if (Object.keys(updates).length === 0) return res.status(400).json({ error: 'NO_OP' });
 
     const order = await prisma.order.update({
       where: { id: req.params.id },
@@ -448,7 +480,12 @@ router.patch('/orders/:id', async (req, res, next) => {
 router.get('/users', async (req, res, next) => {
   try {
     const where = {};
-    if (req.query.role) where.role = String(req.query.role);
+    if (req.query.role) {
+      if (!['ADMIN', 'VENDOR', 'CUSTOMER', 'DRIVER'].includes(String(req.query.role))) {
+        return res.status(400).json({ error: 'INVALID_FILTER', field: 'role', allowed: ['ADMIN', 'VENDOR', 'CUSTOMER', 'DRIVER'] });
+      }
+      where.role = String(req.query.role);
+    }
     if (req.query.q) {
       const q = String(req.query.q).trim();
       where.OR = [
@@ -543,8 +580,16 @@ router.get('/audit-log', async (req, res, next) => {
     if (req.query.entityId) where.entityId = String(req.query.entityId);
     if (req.query.from || req.query.to) {
       where.createdAt = {};
-      if (req.query.from) where.createdAt.gte = new Date(String(req.query.from));
-      if (req.query.to) where.createdAt.lte = new Date(String(req.query.to));
+      if (req.query.from) {
+        const from = new Date(String(req.query.from));
+        if (Number.isNaN(from.getTime())) return res.status(400).json({ error: 'INVALID_FILTER', field: 'from' });
+        where.createdAt.gte = from;
+      }
+      if (req.query.to) {
+        const to = new Date(String(req.query.to));
+        if (Number.isNaN(to.getTime())) return res.status(400).json({ error: 'INVALID_FILTER', field: 'to' });
+        where.createdAt.lte = to;
+      }
     }
     const limit = Math.max(1, Math.min(200, Number(req.query.limit) || 50));
     const offset = Math.max(0, Number(req.query.offset) || 0);
@@ -566,10 +611,12 @@ router.get('/audit-log', async (req, res, next) => {
 // Broadcast — fan-out an in-app notification to an audience.
 // ---------------------------------------------------------------------------
 const broadcastSchema = z.object({
-  title: z.string().min(1).max(120),
-  body: z.string().min(1).max(1000),
+  title: z.string().trim().min(1).max(120),
+  body: z.string().trim().min(1).max(1000),
   audience: z.enum(['all', 'customers', 'vendors', 'admins']),
-  link: z.string().max(500).optional(),
+  // Internal app paths only — a broadcast must not deep-link users to
+  // an external/phishing page from a trusted in-app notification.
+  link: z.string().max(500).regex(/^\/[A-Za-z0-9/_\-?=&%.]*$/, 'Link must be an internal path').optional(),
 });
 
 // ---------------------------------------------------------------------------
@@ -720,7 +767,14 @@ router.get('/kpis', async (_req, res, next) => {
       prisma.productChange.count({ where: { status: 'PENDING' } }),
       prisma.refund.count({ where: { status: 'PENDING' } }),
       prisma.user.count({ where: { role: 'CUSTOMER' } }),
-      prisma.order.count({ where: { status: { in: ['PROCESSING', 'SHIPPED'] } } }),
+      prisma.order.count({
+        where: {
+          OR: [
+            { status: { in: ['PROCESSING', 'SHIPPED'] } },
+            { status: 'PLACED', paymentMethod: 'COD' },
+          ],
+        },
+      }),
     ]);
     res.json({
       totalOrders: orders,

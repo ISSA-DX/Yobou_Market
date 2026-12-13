@@ -7,7 +7,6 @@
 import StatusBadge from '../../components/StatusBadge';
 import { useState } from 'react';
 import { api } from '../../api';
-import { useStore } from '../../store';
 import { useApi, RetryError } from '../../useApi.jsx';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
@@ -30,8 +29,7 @@ const PAYOUT_STYLES = {
 const METHODS = ['Bank transfer', 'Orange Money', 'Wave', 'MTN Mobile Money', 'Moov Money'];
 
 export default function Payouts() {
-  const user = useStore((s) => s.user);
-  const currency = user?.currency || 'XOF';
+  const currency = 'XOF'; // whole FCFA; ignore stale profile currency
   const fmt = (c) => formatPrice(c, currency);
   const { data, error, loading, refetch } = useApi('/api/vendor/finance');
   const [open, setOpen] = useState(false);
@@ -153,7 +151,7 @@ function RequestModal({ open, finance, fmt, onClose, onDone }) {
   const [err, setErr] = useState('');
   if (!open) return null;
 
-  const cents = Math.round(Number(amount) * 100);
+  const cents = Math.round(Number(String(amount).replace(/[\s\u00a0]/g, '').replace(',', '.'))); // whole FCFA
   const valid = Number.isFinite(cents) && amount.trim() !== '' && cents >= finance.minPayoutCents && cents <= finance.balanceCents;
 
   async function submit() {
@@ -186,12 +184,12 @@ function RequestModal({ open, finance, fmt, onClose, onDone }) {
       <div className="space-y-3 text-sm">
         <div className="flex justify-between">
           <span className="text-on-surface-variant">{translate("Available")}</span>
-          <button type="button" className="font-semibold text-primary min-h-[40px] px-2" onClick={() => setAmount(String(finance.balanceCents / 100))}>
+          <button type="button" className="font-semibold text-primary min-h-[44px] px-2" onClick={() => setAmount(String(finance.balanceCents))}>
             {fmt(finance.balanceCents)} {translate("· use all")} </button>
         </div>
         <label className="block">
           <span className="text-label-md text-on-surface-variant">{translate("Amount")}</span>
-          <input className="input mt-1" type="number" inputMode="decimal" min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <input className="input mt-1 min-h-[44px]" type="number" inputMode="numeric" min="0" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </label>
         <label className="block">
           <span className="text-label-md text-on-surface-variant">{translate("Pay me via")}</span>

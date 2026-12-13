@@ -428,7 +428,7 @@ export default function HomeSections() {
           className={`card p-4 text-sm flex items-start gap-2 ${banner.kind === 'err' ? 'bg-error/10 text-error' : 'bg-tertiary-container/15 text-on-surface'}`}>
           <Icon name={banner.kind === 'err' ? 'error' : 'check_circle'} className="text-[20px] shrink-0" />
           <span className="flex-1">{banner.text}</span>
-          <button type="button" onClick={() => setBanner(null)} aria-label={translate("Dismiss")} className="w-8 h-8 flex items-center justify-center">
+          <button type="button" onClick={() => setBanner(null)} aria-label={translate("Dismiss")} className="w-11 h-11 min-w-[44px] min-h-[44px] flex items-center justify-center shrink-0">
             <Icon name="close" className="text-[18px]" />
           </button>
         </div>
@@ -787,7 +787,7 @@ function ProductPicker({ pinned, onChange }) {
                 {p.name}
                 <button type="button" aria-label={`${translate("Remove")} ${p.name}`}
                   onClick={() => onChange(pinned.filter((x) => x.id !== p.id))}
-                  className="w-6 h-6 rounded-full flex items-center justify-center hover:bg-white/20">
+                  className="w-9 h-9 min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center hover:bg-white/20">
                   <Icon name="close" className="text-[14px]" />
                 </button>
               </span>

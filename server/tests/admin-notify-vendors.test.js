@@ -52,7 +52,7 @@ test('admin notify-vendors — sends to every approved vendor', async () => {
   assert.strictEqual(inbox.length, 2);
   for (const note of inbox) {
     assert.strictEqual(note.kind, 'admin_broadcast');
-    assert.match(note.title, /Hat is live/);
+    assert.match(note.title, /Hat est en ligne/);
     assert.match(note.body, /Hat is now live/);
     assert.strictEqual(note.link, `/products/${create.id}`);
   }

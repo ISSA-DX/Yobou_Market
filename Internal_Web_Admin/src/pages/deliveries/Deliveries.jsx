@@ -124,7 +124,7 @@ function Fleet() {
       <div className="space-y-2">
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold">{onDuty.length} {translate("on duty ·")} {list.length - onDuty.length} {translate("off")}</span>
-          {focus && <button onClick={() => setFocus(null)} className="text-primary font-semibold">{translate("Show all")}</button>}
+          {focus && <button onClick={() => setFocus(null)} className="text-primary font-semibold inline-flex items-center min-h-[44px] px-2">{translate("Show all")}</button>}
         </div>
         {list.map((c) => (
           <div
@@ -313,7 +313,7 @@ function Jobs({ drivers }) {
                 <td className="px-4 py-3">
                   {d.codAmountCents > 0
                     ? <>{money(d.codAmountCents)}{d.codCollectedCents != null && <div className="text-label-md text-tertiary">{translate("collected")}</div>}</>
-                    : <span className="text-on-surface-variant">{translate("Prepaid")}</span>}
+                    : <span className="text-on-surface-variant">{translate("No cash to collect")}</span>}
                 </td>
                 <td className="px-4 py-3">
                   <StatusBadge status={d.status} />
@@ -375,14 +375,14 @@ function Drivers({ api: driversApi }) {
       d.cashHeldCents || 0, // whole FCFA
     );
     if (typed === null) return;
-    // French admins type a decimal comma (12,50) — accept both.
-    const amount = Number(String(typed).trim().replace(',', '.'));
-    if (!Number.isFinite(amount) || amount < 0) {
+    // Whole FCFA: accept spaces as thousand separators, no decimals.
+    const amount = Number(String(typed).trim().replace(/[\s\u00a0]/g, '').replace(',', '.'));
+    if (!Number.isFinite(amount) || amount < 0 || !Number.isInteger(amount)) {
       window.alert(translate('Enter a valid amount.'));
       return;
     }
     try {
-      const r = await api(`/api/admin/drivers/${d.id}/settle-cash`, { method: 'POST', body: { amountCents: Math.round(amount * 100) } });
+      const r = await api(`/api/admin/drivers/${d.id}/settle-cash`, { method: 'POST', body: { amountCents: amount } }); // whole FCFA
       window.alert(translate('Settled {amount} for {count} delivery(ies).', { amount: money(r.settledCents), count: r.deliveries }));
       refetch();
     } catch (e) {
@@ -444,7 +444,7 @@ function Drivers({ api: driversApi }) {
                   ) : <span className="text-on-surface-variant">—</span>}
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <button onClick={() => toggle(d)} className={`text-sm font-semibold ${d.disabledAt ? 'text-primary' : 'text-error'}`}>
+                  <button onClick={() => toggle(d)} className={`text-sm font-semibold inline-flex items-center min-h-[44px] px-2 ${d.disabledAt ? 'text-primary' : 'text-error'}`}>
                     {d.disabledAt ? translate("Re-enable") : translate("Disable")}
                   </button>
                 </td>

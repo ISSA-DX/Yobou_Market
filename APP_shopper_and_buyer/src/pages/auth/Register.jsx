@@ -44,16 +44,16 @@ export default function Register() {
       {/* Brand + help live in TransactionLayout's header. */}
       <div className="reveal-stagger stagger-blur card p-6 sm:p-8" style={{ "--stagger-step": "70ms" }}>
         <h1 className="page-title">{translate("Create account")}</h1>
-        <p className="page-subtitle">{translate("Join Yobou — free delivery over $50 and pay on delivery.")}</p>
+        <p className="page-subtitle">{translate("Join Yobou — pay in cash when your order arrives.")}</p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
             <label className="text-label-md text-on-surface-variant">{translate("Full name")}</label>
             <input
-              className="input mt-1"
+              className="input mt-1 min-h-[44px]"
               type="text"
               required
-              placeholder={translate("Jane Doe")}
+              placeholder={translate("Jane Doe")} aria-label={translate("Full name")} autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -61,10 +61,10 @@ export default function Register() {
           <div>
             <label className="text-label-md text-on-surface-variant">{translate("Email")}</label>
             <input
-              className="input mt-1"
+              className="input mt-1 min-h-[44px]"
               type="email"
               required
-              placeholder={translate("you@example.com")}
+              placeholder={translate("you@example.com")} aria-label={translate("Email")} autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
@@ -73,18 +73,18 @@ export default function Register() {
             <label className="text-label-md text-on-surface-variant">{translate("Password (min 8 chars)")}</label>
             <div className="relative mt-1">
               <input
-                className="input pr-10"
+                className="input pr-12 min-h-[44px]"
                 type={show ? 'text' : 'password'}
                 required
                 minLength={8}
-                placeholder="••••••••"
+                placeholder="••••••••" aria-label={translate("Password (min 8 chars)")} autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
               <button
                 type="button"
                 onClick={() => setShow((s) => !s)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-on-surface-variant"
+                className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 flex items-center justify-center text-on-surface-variant"
                 aria-label={translate("Show password")}
               >
                 <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
@@ -92,23 +92,23 @@ export default function Register() {
             </div>
           </div>
 
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" className="mt-1" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} />
+          <label className="flex items-center gap-2 text-sm min-h-[44px] cursor-pointer">
+            <input type="checkbox" className="w-5 h-5 shrink-0" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} />
             <span> {translate("I agree to the")}{' '}
-              <a href={termsUrl} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold">{translate("Terms of Service")}</a>
+              <a href={termsUrl} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold inline-block py-2 -my-2">{translate("Terms of Service")}</a>
               {' '}{translate("and")}{' '}
-              <a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold">{translate("Privacy Policy")}</a>.
+              <a href={privacyUrl} target="_blank" rel="noopener noreferrer" className="text-primary font-semibold inline-block py-2 -my-2">{translate("Privacy Policy")}</a>.
             </span>
           </label>
 
           {err && <div className="text-error text-sm">{err}</div>}
 
-          <button type="submit" disabled={busy || !acceptTerms} className="btn-primary w-full py-3 disabled:opacity-60">
+          <button type="submit" disabled={busy || !acceptTerms} className="btn-primary w-full min-h-[44px] py-3 disabled:opacity-60">
             {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Create account")} </button>
         </form>
 
         <div className="mt-6 text-center text-sm text-on-surface-variant"> {translate("Already have an account?")}{' '}
-          <Link to="/login" className="text-primary font-semibold">{translate("Sign in")}</Link>
+          <Link to="/login" className="text-primary font-semibold inline-flex items-center min-h-[44px] px-2">{translate("Sign in")}</Link>
         </div>
       </div>
     </div>

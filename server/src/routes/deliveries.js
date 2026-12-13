@@ -16,6 +16,7 @@ const { z } = require('zod');
 const { prisma } = require('../prisma');
 const { requireAuth, requireRole } = require('../auth/middleware');
 const { notify, audit } = require('../lib/notifications');
+const { formatFCFA } = require('../lib/currency');
 const { fleet, STALE_MS } = require('../lib/tracking');
 
 const router = express.Router();
@@ -83,6 +84,8 @@ router.get('/drivers', async (_req, res, next) => {
 router.post('/drivers/:id/settle-cash', async (req, res, next) => {
   try {
     const { amountCents } = z.object({ amountCents: z.number().int().nonnegative() }).parse(req.body || {});
+    const driver = await prisma.user.findUnique({ where: { id: req.params.id }, select: { id: true, role: true } });
+    if (!driver || driver.role !== 'DRIVER') return res.status(404).json({ error: 'NOT_FOUND' });
     const open = await prisma.delivery.findMany({
       where: { driverId: req.params.id, status: 'DELIVERED', cashSettledAt: null, codCollectedCents: { gt: 0 } },
       select: { id: true, codCollectedCents: true },
@@ -91,10 +94,13 @@ router.post('/drivers/:id/settle-cash', async (req, res, next) => {
     if (heldCents === 0) return res.status(400).json({ error: 'NOTHING_TO_SETTLE' });
     // The admin types the amount received so a mismatch is caught at the counter.
     if (amountCents !== heldCents) return res.status(400).json({ error: 'AMOUNT_MISMATCH', heldCents });
-    await prisma.delivery.updateMany({
-      where: { id: { in: open.map((d) => d.id) } },
+    const settled = await prisma.delivery.updateMany({
+      where: { id: { in: open.map((d) => d.id) }, cashSettledAt: null },
       data: { cashSettledAt: new Date(), cashSettledById: req.user.id },
     });
+    if (settled.count !== open.length) {
+      return res.status(409).json({ error: 'ALREADY_SETTLED' });
+    }
     await audit(req.user.id, {
       action: 'driver.settle_cash',
       entityType: 'user',
@@ -104,7 +110,7 @@ router.post('/drivers/:id/settle-cash', async (req, res, next) => {
     await notify(req.params.id, {
       kind: 'cash_settled',
       title: 'Cash handed in',
-      body: `Yobou received $${(heldCents / 100).toFixed(2)} from you for ${open.length} delivery(ies).`,
+      body: `Yobou received ${formatFCFA(heldCents)} from you for ${open.length} delivery(ies).`,
       link: '/courier',
     });
     res.json({ settledCents: heldCents, deliveries: open.length });
@@ -167,7 +173,12 @@ router.get('/deliveries/queue', async (_req, res, next) => {
 router.get('/deliveries', async (req, res, next) => {
   try {
     const where = {};
-    if (DELIVERY_STATUSES.includes(String(req.query.status))) where.status = String(req.query.status);
+    if (req.query.status) {
+      if (!DELIVERY_STATUSES.includes(String(req.query.status))) {
+        return res.status(400).json({ error: 'INVALID_FILTER', field: 'status', allowed: DELIVERY_STATUSES });
+      }
+      where.status = String(req.query.status);
+    }
     if (req.query.driverId) where.driverId = String(req.query.driverId);
     const deliveries = await prisma.delivery.findMany({
       where,
@@ -203,12 +214,26 @@ router.post('/orders/:id/assign-driver', async (req, res, next) => {
 
     const codAmountCents = order.paymentMethod === 'COD' ? order.totalCents : 0;
     const delivery = await prisma.$transaction(async (tx) => {
+      // Re-check inside the transaction: a pickup/cancel that landed
+      // after the reads above must not be overwritten by re-assignment.
+      const freshOrder = await tx.order.findUnique({ where: { id: order.id }, include: { delivery: true } });
+      if (!freshOrder || ['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(freshOrder.status)) {
+        const err = new Error('ORDER_NOT_DISPATCHABLE');
+        err.code = 'ORDER_NOT_DISPATCHABLE';
+        err.currentStatus = freshOrder?.status;
+        throw err;
+      }
+      if (freshOrder.delivery && !['ASSIGNED', 'FAILED'].includes(freshOrder.delivery.status)) {
+        const err = new Error('ALREADY_PICKED_UP');
+        err.code = 'ALREADY_PICKED_UP';
+        throw err;
+      }
       const row = await tx.delivery.upsert({
         where: { orderId: order.id },
         create: { orderId: order.id, driverId, codAmountCents, deliveryCode: newDeliveryCode() },
         // Re-assignment keeps the customer's code (they may already have it).
         update: {
-          driverId, status: 'ASSIGNED', assignedAt: new Date(), failReason: null, pickedUpAt: null,
+          driverId, status: 'ASSIGNED', assignedAt: new Date(), failReason: null, pickedUpAt: null, codAmountCents,
           ...(order.delivery?.deliveryCode ? {} : { deliveryCode: newDeliveryCode() }),
         },
       });
@@ -248,6 +273,10 @@ router.post('/orders/:id/assign-driver', async (req, res, next) => {
     res.json({ delivery });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+    if (err.code === 'ORDER_NOT_DISPATCHABLE') {
+      return res.status(409).json({ error: 'ORDER_NOT_DISPATCHABLE', currentStatus: err.currentStatus });
+    }
+    if (err.code === 'ALREADY_PICKED_UP') return res.status(409).json({ error: 'ALREADY_PICKED_UP' });
     next(err);
   }
 });

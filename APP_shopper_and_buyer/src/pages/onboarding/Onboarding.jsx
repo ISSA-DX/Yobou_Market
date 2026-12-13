@@ -12,22 +12,22 @@ import { LanguageSettings } from '../../i18n/react.jsx';
 const SLIDES = [
 
   {
-    title: translate('Shop everything'),
-    body: translate('From electronics to fashion — discover thousands of sellers in one place.'),
+    title: 'Shop everything',
+    body: 'From electronics to fashion — discover thousands of sellers in one place.',
     bg: 'from-primary to-primary-container',
     icon: 'shopping_bag',
   },
 
   {
-    title: translate('Trusted sellers'),
-    body: translate('Every vendor is verified. Pay safely with cards or cash on delivery.'),
+    title: 'Trusted sellers',
+    body: 'Every vendor is verified. Pay in cash when your order arrives.',
     bg: 'from-tertiary to-tertiary-container',
     icon: 'verified_user',
   },
 
   {
     title: 'Fast delivery',
-    body: translate('Track every order in real time, from the warehouse to your doorstep.'),
+    body: 'Track every order in real time, from the warehouse to your doorstep.',
     bg: 'from-secondary to-yellow-400',
     icon: 'local_shipping',
   },
@@ -58,7 +58,7 @@ export default function Onboarding() {
 
       <div className="flex items-center justify-between p-4">
         <img src="/yobou-logo-express-horizontal-800.png" alt="Yobou Express" className="h-10 w-auto max-w-[140px] object-contain rounded-lg bg-white px-1.5 py-1 shadow-pop" />
-        <button type="button" onClick={() => navigate(user ? '/home' : '/login', { replace: true })} className="text-sm font-semibold">{translate("Skip")}</button>
+        <button type="button" onClick={() => navigate(user ? '/home' : '/login', { replace: true })} className="text-sm font-semibold min-h-[44px] px-3 inline-flex items-center">{translate("Skip")}</button>
       </div>
 
       <div className="px-4"><LanguageSettings className="[&_button]:bg-white/15 [&_button]:text-white [&_button]:border-white/30" /></div>
@@ -100,7 +100,7 @@ export default function Onboarding() {
           ))}
         </div>
 
-        <button type="button" onClick={next} className="w-full bg-white text-primary font-bold py-3 rounded-full hover:bg-white/90 transition">
+        <button type="button" onClick={next} className="w-full bg-white text-primary font-bold py-3 min-h-[44px] rounded-full hover:bg-white/90 transition">
           {i === SLIDES.length - 1 ? translate("Get started") : translate("Next")}
         </button>
 

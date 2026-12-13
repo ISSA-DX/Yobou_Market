@@ -11,7 +11,7 @@ import { t as translate } from '../../i18n/core';
 
 export default function ReviewInviteCard() {
   const { data } = useApi('/api/reviewable-orders');
-  const items = data?.items || [];
+  const items = (Array.isArray(data?.items) ? data.items : []).filter((it) => it?.productId);
   if (items.length === 0) return null;
   return (
     <section aria-label={translate("Produits à évaluer")} className="card p-4 mb-4 border-primary/30">

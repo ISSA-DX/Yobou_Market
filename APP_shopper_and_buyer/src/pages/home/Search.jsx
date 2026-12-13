@@ -124,9 +124,9 @@ export default function Search() {
       const qs = buildQueryString(targetState);
       const result = await api(`/api/products${qs}`);
       setData({
-        products: result.products || [],
-        facets: result.facets || null,
-        pagination: result.pagination || null,
+        products: Array.isArray(result.products) ? result.products.filter((p) => p?.id) : [],
+        facets: result.facets && typeof result.facets === 'object' ? result.facets : null,
+        pagination: result.pagination && typeof result.pagination === 'object' ? result.pagination : null,
       });
     } catch {
       setError(translate("Could not search products. Check your connection and try again."));
@@ -214,7 +214,7 @@ export default function Search() {
       // 3s. The user stays on Search so they can keep browsing.
       toast.addedToCart(p);
     } catch (e) {
-      toast.error(e?.data?.error || 'Could not add to cart');
+      toast.error(translate('Could not add to cart. Please try again.'));
     }
   }
 
@@ -230,9 +230,9 @@ export default function Search() {
   function clearSidebar() {
     setParams({ ...state, category: [], vendor: [], minPrice: '', maxPrice: '', inStock: false, page: 1 });
   }
-  const heading = state.showOnNewArrivals ? 'New arrivals'
-    : state.showOnRecentDeals ? 'Recent deals'
-      : state.q ? `Results for "${translate(state.q)}"` : 'All products';
+  const heading = state.showOnNewArrivals ? translate('New arrivals')
+    : state.showOnRecentDeals ? translate('Recent deals')
+      : state.q ? translate('Results for "{query}"', { query: state.q }) : translate('All products');
 
   return (
     <div className="px-4 pt-4 pb-6 lg:pt-8 lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-8 lg:items-start">
@@ -241,7 +241,7 @@ export default function Search() {
       <h1 className="hidden lg:block text-headline-lg font-bold text-on-surface">{heading}</h1>
       {/* Search input — primary surface */}
       <header className="flex items-center gap-2 lg:hidden">
-        <Link to="/home" className="p-2 -ml-2" aria-label={translate("Back")}>
+        <Link to="/home" className="w-11 h-11 -ml-2 flex items-center justify-center shrink-0" aria-label={translate("Back")}>
           <Icon name="arrow_back" className="text-[24px]" />
         </Link>
         <form
@@ -270,8 +270,8 @@ export default function Search() {
       <div className="flex items-center gap-2">
         <button
           onClick={openSheet}
-          className="lg:hidden h-10 px-3 rounded-lg border border-outline/40 bg-surface-low flex items-center gap-1.5 text-sm font-medium relative"
-          aria-label={`Open filters${activeFilterCount > 0 ? ` (${activeFilterCount} active)` : ''}`}
+          className="lg:hidden min-h-[44px] px-3 rounded-lg border border-outline/40 bg-surface-low flex items-center gap-1.5 text-sm font-medium relative"
+          aria-label={activeFilterCount > 0 ? translate('Open filters ({count} active)', { count: activeFilterCount }) : translate('Open filters')}
         >
           <Icon name="tune" className="text-[18px]" /> {translate("Filters")} {activeFilterCount > 0 && (
             <span className="bg-primary text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center">
@@ -351,7 +351,7 @@ export default function Search() {
             </button>
           ))}
           {draft.vendor.map((v) => {
-            const nameFromFacets = data.facets?.vendors.find((vv) => vv.id === v)?.name;
+            const nameFromFacets = (Array.isArray(data.facets?.vendors) ? data.facets.vendors : []).find((vv) => vv.id === v)?.name;
             return (
               <button
                 key={`v-${v}`}
@@ -367,7 +367,7 @@ export default function Search() {
               onClick={() => setDraft({ ...draft, minPrice: '', maxPrice: '' })}
               className="chip flex items-center gap-1"
             >
-              ${draft.minPrice || '0'}–${draft.maxPrice || '∞'}
+              {draft.minPrice || '0'}–{draft.maxPrice || '∞'} FCFA
               <Icon name="close" className="text-[16px]" />
             </button>
           )}
@@ -380,7 +380,7 @@ export default function Search() {
           )}
           <button
             onClick={clearAllFilters}
-            className="text-sm text-primary font-semibold px-2 self-center"
+            className="text-sm text-primary font-semibold px-2 self-center min-h-[44px] inline-flex items-center"
           > {translate("Clear all")} </button>
         </div>
       )}
@@ -415,14 +415,14 @@ export default function Search() {
           {(state.q || activeFilterCount > 0) && (
             <button
               onClick={wipeAll}
-              className="mt-4 inline-flex items-center gap-1 bg-primary text-white px-5 py-2.5 rounded-full text-sm font-semibold"
+              className="mt-4 inline-flex items-center gap-1 bg-primary text-white px-5 py-2.5 min-h-[44px] rounded-full text-sm font-semibold"
             >
               <Icon name="filter_alt_off" className="text-[18px]" /> {translate("Clear filters")} </button>
           )}
           {!state.q && activeFilterCount === 0 && (
             <Link
               to="/categories"
-              className="mt-4 inline-flex items-center gap-1 bg-primary text-white px-5 py-2.5 rounded-full text-sm font-semibold"
+              className="mt-4 inline-flex items-center gap-1 bg-primary text-white px-5 py-2.5 min-h-[44px] rounded-full text-sm font-semibold"
             >
               <Icon name="explore" className="text-[18px]" /> {translate("Browse categories")} </Link>
           )}
@@ -483,11 +483,11 @@ function FilterSheet({ facets, draft, setDraft, onApply, onClear, onClose }) {
   return (
     <div className="anim-sheet fixed inset-0 z-50 flex flex-col bg-surface">
       <header className="flex items-center justify-between px-4 h-14 border-b border-outline-variant/30 flex-none">
-        <button type="button" onClick={onClose} className="p-2 -ml-2" aria-label={translate("Close filters")}>
+        <button type="button" onClick={onClose} className="w-11 h-11 -ml-2 flex items-center justify-center shrink-0" aria-label={translate("Close filters")}>
           <Icon name="close" className="text-[24px]" />
         </button>
         <span className="font-bold">{translate("Filters")}</span>
-        <button type="button" onClick={onClear} className="text-sm text-primary font-semibold px-2">{translate("Clear")}</button>
+        <button type="button" onClick={onClear} className="text-sm text-primary font-semibold px-2 min-h-[44px] inline-flex items-center">{translate("Clear")}</button>
       </header>
 
       <div className="flex-1 overflow-y-auto px-4 py-4">

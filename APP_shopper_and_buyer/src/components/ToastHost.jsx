@@ -52,7 +52,7 @@ export default function ToastHost() {
                 {t.action.label}
               </button>
             ) : null}
-            <button type="button" onClick={() => dismiss(t.id)} className="shrink-0 w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center" aria-label={translate("Dismiss")}>
+            <button type="button" onClick={() => dismiss(t.id)} className="shrink-0 w-11 h-11 -my-2 -mr-2 rounded-full hover:bg-white/20 flex items-center justify-center" aria-label={translate("Dismiss")}>
               <Icon name="close" className="text-[18px]" />
             </button>
           </div>

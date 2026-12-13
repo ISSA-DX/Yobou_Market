@@ -4,14 +4,10 @@
  * The target market prices in CFA francs (XOF). The franc CFA has no
  * minor units: amounts are WHOLE francs, never divided by 100.
  *
- * WARNING — do not pass the stored `priceCents` values straight into
- * formatFCFA(): those are cents of a dollar today (e.g. 5000 = $50.00),
- * and formatting them as whole FCFA would print a wrong amount
- * ("5 000 FCFA" is not $50). Issa must decide how stored amounts
- * migrate (reinterpret as FCFA, convert at a rate he supplies, or
- * dual-currency transition) before any stored amount is rendered
- * through this helper. This helper only formats amounts that are
- * already known to be whole FCFA.
+ * Stored integer amounts (`priceCents`, `totalCents`, … — historical
+ * field names) ARE whole FCFA since the 2026-12-13 XOF-default change
+ * (catalogue was empty; no exchange rate was invented), so they can be
+ * passed straight to formatFCFA().
  *
  * Server-side counterpart of the shopper app's
  * APP_shopper_and_buyer/src/lib/currency.js: same locale (fr-FR)

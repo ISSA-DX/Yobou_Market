@@ -38,7 +38,7 @@ const vendorRouter = express.Router();
 
 const bad = (res, err) => res.status(400).json({ error: 'INVALID_INPUT', message: err.errors?.[0]?.message || 'Invalid input', details: err.errors });
 const toDate = (v) => (v ? new Date(v) : null);
-const refresh = (category) => pushPublic('category_updated', JSON.stringify({ name: category }));
+const refresh = (category) => pushPublic('category_updated', { name: category });
 
 async function assertDepartment(category, subcategory) {
   const cat = await prisma.category.findUnique({ where: { name: category }, include: { subcategories: true } });
@@ -96,7 +96,10 @@ const adminOnly = [requireAuth, requireRole('ADMIN')];
 
 adminRouter.get('/campaigns', adminOnly, async (req, res, next) => {
   try {
-    const status = ['PENDING', 'APPROVED', 'REJECTED'].includes(req.query.status) ? req.query.status : undefined;
+    if (req.query.status && !['PENDING', 'APPROVED', 'REJECTED'].includes(String(req.query.status))) {
+      return res.status(400).json({ error: 'INVALID_FILTER', field: 'status', allowed: ['PENDING', 'APPROVED', 'REJECTED'] });
+    }
+    const status = req.query.status ? String(req.query.status) : undefined;
     const rows = await prisma.campaign.findMany({
       where: { ...(status ? { status } : {}), ...(req.query.category ? { category: String(req.query.category) } : {}) },
       include: { vendor: true },
@@ -349,6 +352,11 @@ vendorRouter.delete('/campaigns/:id', vendorOnly, async (req, res, next) => {
   try {
     const c = await prisma.campaign.findUnique({ where: { id: req.params.id } });
     if (!c || c.vendorId !== req.user.vendor.id) return res.status(404).json({ error: 'CAMPAIGN_NOT_FOUND' });
+    // Withdrawal is for undecided requests; an approved live banner is
+    // removed by an admin, not silently by the vendor.
+    if (c.status === 'APPROVED') {
+      return res.status(409).json({ error: 'CAMPAIGN_ALREADY_APPROVED' });
+    }
     await prisma.campaign.delete({ where: { id: c.id } });
     refresh(c.category);
     res.json({ ok: true });

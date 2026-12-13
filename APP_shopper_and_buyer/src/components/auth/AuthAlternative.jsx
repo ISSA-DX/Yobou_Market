@@ -41,7 +41,7 @@ export default function AuthAlternative({
       {secondaryLabel && secondaryTo && (
         <Link
           to={secondaryTo}
-          className="mt-2 block text-center text-label-md text-on-surface-variant hover:text-on-surface font-medium transition-colors"
+          className="mt-2 flex min-h-[44px] items-center justify-center text-center text-label-md text-on-surface-variant hover:text-on-surface font-medium transition-colors"
         >
           {secondaryLabel}
         </Link>

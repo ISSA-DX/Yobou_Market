@@ -19,7 +19,6 @@ const SECTIONS = [
     title: 'Shopping',
     items: [
       { icon: 'favorite', label: 'Wishlist', to: '/wishlist' },
-      { icon: 'rate_review', label: 'My reviews', to: '/profile' },
       { icon: 'receipt_long', label: 'Order history', to: '/orders' },
     ],
   },
@@ -67,7 +66,7 @@ export default function Profile() {
       setEditing(false);
       toast.success(translate("Profile saved"));
     } catch (e) {
-      const msg = e.message === 'EMAIL_TAKEN' ? translate('That email is already in use.') : 'Could not save profile.';
+      const msg = e.message === 'EMAIL_TAKEN' || e.data?.error === 'EMAIL_TAKEN' ? translate('That email is already in use.') : translate('Could not save profile. Please try again.');
       setErr(msg);
       toast.error(msg);
     } finally {
@@ -88,7 +87,7 @@ export default function Profile() {
     <div className="pb-24 lg:pb-10 lg:pt-8 max-w-screen-md lg:max-w-5xl mx-auto">
       <h1 className="hidden lg:block px-4 mb-6 text-headline-lg font-bold">{translate("My account")}</h1>
       <header className="flex items-center justify-between px-4 h-14 lg:hidden">
-        <button type="button" onClick={() => navigate(-1)} className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></button>
+        <button type="button" onClick={() => navigate(-1)} className="w-11 h-11 -ml-2 flex items-center justify-center" aria-label={translate("Back")}><Icon name="arrow_back" className="text-[24px]" /></button>
         <h1 className="font-bold">{translate("Profile")}</h1>
         <span className="w-10" />
       </header>
@@ -103,7 +102,7 @@ export default function Profile() {
             </div>
             <button
               onClick={() => setEditing((v) => !v)}
-              className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-white shadow-card flex items-center justify-center text-primary hover:bg-surface-low"
+              className="absolute bottom-0 right-0 w-11 h-11 rounded-full bg-white shadow-card flex items-center justify-center text-primary hover:bg-surface-low"
               aria-label={editing ? translate("Cancel editing") : translate("Edit profile")}
             >
               <Icon name={editing ? 'close' : 'edit'} className="text-[16px]" />
@@ -153,7 +152,7 @@ export default function Profile() {
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-title-lg font-semibold">{translate("Personal info")}</h3>
             {!editing && (
-              <button type="button" onClick={() => setEditing(true)} className="text-primary text-sm font-semibold flex items-center gap-1">
+              <button type="button" onClick={() => setEditing(true)} className="text-primary text-sm font-semibold flex items-center gap-1 min-h-[44px] px-2 -my-2">
                 <Icon name="edit" className="text-[16px]" /> {translate("Edit")} </button>
             )}
           </div>
@@ -163,8 +162,8 @@ export default function Profile() {
               <div>
                 <label className="text-label-md text-on-surface-variant">{translate("Full name")}</label>
                 <input
-                  className="input mt-1"
-                  value={form.name}
+                  className="input mt-1 min-h-[44px]"
+                  value={form.name} aria-label={translate("Full name")} autoComplete="name"
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                   required
                   minLength={1}
@@ -175,16 +174,16 @@ export default function Profile() {
                 <label className="text-label-md text-on-surface-variant">{translate("Email")}</label>
                 <input
                   type="email"
-                  className="input mt-1"
-                  value={form.email}
+                  className="input mt-1 min-h-[44px]"
+                  value={form.email} aria-label={translate("Email")} autoComplete="email"
                   onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                   required
                 />
               </div>
               {err && <div className="text-error text-sm">{err}</div>}
               <div className="flex gap-3 pt-1">
-                <button type="button" onClick={() => setEditing(false)} className="btn-secondary flex-1 py-2.5" disabled={busy}> {translate("Cancel")} </button>
-                <button type="submit" className="btn-primary flex-1 py-2.5" disabled={busy}>
+                <button type="button" onClick={() => setEditing(false)} className="btn-secondary flex-1 min-h-[44px] py-2.5" disabled={busy}> {translate("Cancel")} </button>
+                <button type="submit" className="btn-primary flex-1 min-h-[44px] py-2.5" disabled={busy}>
                   {busy ? <Icon name="progress_activity" className="text-[18px] animate-spin" /> : translate("Save")}
                 </button>
               </div>
@@ -214,7 +213,7 @@ export default function Profile() {
             <ul>
               {sec.items.map((it, idx) => (
                 <li key={translate(it.label)}>
-                  <Link to={it.to} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-low transition">
+                  <Link to={it.to} className="flex items-center gap-3 px-4 py-3 min-h-[44px] hover:bg-surface-low transition">
                     <Icon name={it.icon} className="text-on-surface-variant" />
                     <span className="flex-1">{translate(it.label)}</span>
                     <Icon name="chevron_right" className="text-on-surface-variant text-[20px]" />
@@ -227,15 +226,15 @@ export default function Profile() {
         ))}
 
         {/* Theme toggle */}
-        <button type="button" onClick={toggleDark} className="w-full card p-4 flex items-center gap-3 hover:bg-surface-low transition">
+        <button type="button" onClick={toggleDark} className="w-full card p-4 min-h-[44px] flex items-center gap-3 hover:bg-surface-low transition">
           <Icon name={dark ? 'light_mode' : 'dark_mode'} />
           <span className="flex-1 text-left font-medium">{translate("Theme:")} {dark ? translate("Dark") : translate("Light")}</span>
           <Icon name="chevron_right" className="text-on-surface-variant" />
         </button>
 
-        <button type="button" onClick={handleLogout} className="w-full text-error font-semibold py-3 rounded-md hover:bg-error/10 transition"> {translate("Log out")} </button>
+        <button type="button" onClick={handleLogout} className="w-full text-error font-semibold py-3 min-h-[44px] rounded-md hover:bg-error/10 transition"> {translate("Log out")} </button>
 
-        <div className="text-center text-label-md text-on-surface-variant pb-4"> {translate("Yobou v1.0.0 ·")} <Link to="/help" className="text-primary">{translate("Terms")}</Link> · <Link to="/help" className="text-primary">{translate("Privacy")}</Link>
+        <div className="text-center text-label-md text-on-surface-variant pb-4"> {translate("Yobou v1.0.0 ·")} <Link to="/help" className="text-primary inline-flex items-center min-h-[44px] px-1">{translate("Terms")}</Link> · <Link to="/help" className="text-primary inline-flex items-center min-h-[44px] px-1">{translate("Privacy")}</Link>
         </div>
         </div>
       </div>

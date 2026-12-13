@@ -7,7 +7,6 @@ import Modal from '../../components/Modal';
 import PhotoSearchButton, { PhotoFilterBanner } from '../../components/PhotoSearchButton';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
-import { useStore } from '../../store';
 import { formatPrice } from '../../lib/format';
 import { toast } from '../../lib/toast';
 import { useProductLiveSync } from '../../lib/useProductLiveSync';
@@ -22,8 +21,7 @@ const STATUS_STYLES = {
 };
 
 export default function Products() {
-  const user = useStore((s) => s.user);
-  const currency = user?.currency || 'XOF';
+  const currency = 'XOF'; // whole FCFA; ignore stale profile currency
   const [q, setQ] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const params = new URLSearchParams();

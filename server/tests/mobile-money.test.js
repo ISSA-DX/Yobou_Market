@@ -76,7 +76,7 @@ describe('Mobile Money API', () => {
     assert.equal(res.body.method.mobileCountry, 'KE');
   });
 
-  it('places an order with mobile money and creates a pending txn', async () => {
+  it('rejects mobile-money checkout while payments are paused (COD only)', async () => {
     const { token, addressId } = await seedCustomerWithCartAndAddress();
     const res = await request(app)
       .post('/api/orders')
@@ -86,20 +86,11 @@ describe('Mobile Money API', () => {
         paymentMethod: 'MOBILE_MONEY',
         mobileMoney: { provider: 'MPESA', phone: '254712345678', country: 'KE' },
       })
-      .expect(201);
-
-    assert.equal(res.body.order.status, 'PLACED');
-    assert.equal(res.body.payment.method, 'MOBILE_MONEY');
-    assert.equal(res.body.payment.status, 'PENDING');
-    assert.ok(res.body.payment.maskedPhone);
-
-    const txn = await prisma.mobileMoneyTxn.findFirst({
-      where: { orderId: res.body.order.id },
-    });
-    assert.ok(txn);
-    assert.equal(txn.status, 'PENDING');
-    assert.equal(txn.provider, 'MPESA');
-    assert.equal(txn.maskedPhone, '********5678');
+      .expect(400);
+    assert.equal(res.body.error, 'PAYMENT_PAUSED');
+    assert.deepEqual(res.body.allowedPaymentMethods, ['COD']);
+    assert.equal(await prisma.order.count(), 0);
+    assert.equal(await prisma.mobileMoneyTxn.count(), 0);
   });
 
   it('accepts Mali mobile-money providers like MobiCash and Orange Money', async () => {
@@ -125,29 +116,38 @@ describe('Mobile Money API', () => {
     }
   });
 
-  it('rejects mobile-money order without details', async () => {
+  it('rejects mobile-money order without details as PAYMENT_PAUSED', async () => {
     const { token, addressId } = await seedCustomerWithCartAndAddress();
-    await request(app)
+    const res = await request(app)
       .post('/api/orders')
       .set('Authorization', `Bearer ${token}`)
       .send({ addressId, paymentMethod: 'MOBILE_MONEY' })
       .expect(400);
+    assert.equal(res.body.error, 'PAYMENT_PAUSED');
   });
 
-  it('simulated provider callback updates order to PAID', async () => {
-    const { token, addressId } = await seedCustomerWithCartAndAddress();
-    const orderRes = await request(app)
-      .post('/api/orders')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        addressId,
-        paymentMethod: 'MOBILE_MONEY',
-        mobileMoney: { provider: 'MTN', phone: '233201234567', country: 'GH' },
-      })
-      .expect(201);
+  async function seedHistoricalMobileMoneyOrder() {
+    const { userId, addressId } = await seedCustomerWithCartAndAddress();
+    const providerTxnId = `mm_hist_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const order = await prisma.order.create({
+      data: {
+        userId, addressId, subtotalCents: 3000, shippingCents: 0, totalCents: 3000,
+        paymentMethod: 'MOBILE_MONEY', status: 'PLACED',
+      },
+    });
+    await prisma.mobileMoneyTxn.create({
+      data: {
+        orderId: order.id, userId, provider: 'MTN', country: 'GH',
+        amountCents: 3000, currency: 'XOF', status: 'PENDING',
+        providerTxnId, maskedPhone: '********4567',
+      },
+    });
+    return { order, providerTxnId };
+  }
 
-    const providerTxnId = orderRes.body.payment.txnId;
-    assert.ok(providerTxnId);
+  it('simulated provider callback updates historical order to PAID', async () => {
+    const { order: seededOrder, providerTxnId } = await seedHistoricalMobileMoneyOrder();
+    const orderRes = { body: { order: seededOrder } };
 
     await request(app)
       .post('/api/payments/mobile-money/callback')
@@ -163,18 +163,7 @@ describe('Mobile Money API', () => {
   });
 
   it('rejects callback with invalid signature', async () => {
-    const { token, addressId } = await seedCustomerWithCartAndAddress();
-    const orderRes = await request(app)
-      .post('/api/orders')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        addressId,
-        paymentMethod: 'MOBILE_MONEY',
-        mobileMoney: { provider: 'MTN', phone: '233201234567', country: 'GH' },
-      })
-      .expect(201);
-
-    const providerTxnId = orderRes.body.payment.txnId;
+    const { providerTxnId } = await seedHistoricalMobileMoneyOrder();
     await request(app)
       .post('/api/payments/mobile-money/callback')
       .set('X-Provider-Signature', 'bad-signature')

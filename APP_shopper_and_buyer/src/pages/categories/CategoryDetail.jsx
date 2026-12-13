@@ -56,7 +56,7 @@ async function addToCart(p) {
     await useStore.getState().refreshCartCount();
     toast.addedToCart(p);
   } catch (e) {
-    toast.error(e?.data?.error || 'Could not add to cart');
+    toast.error(translate('Could not add to cart. Please try again.'));
   }
 }
 
@@ -472,7 +472,7 @@ function ProductsSection({ category, activeSub, related, scope }) {
       {error && (
         <div className="card p-4 bg-error/10 text-error text-sm flex items-center justify-between">
           <span>{error}</span>
-          <button type="button" onClick={() => load(1)} className="text-primary font-semibold">{translate("Retry")}</button>
+          <button type="button" onClick={() => load(1)} className="text-primary font-semibold min-h-[44px] px-3 inline-flex items-center">{translate("Retry")}</button>
         </div>
       )}
 
@@ -588,8 +588,8 @@ function FilterChip({ active, onClick, icon, label, accent = false, expanded }) 
 
 // Empty department → don't dead-end: show what IS available nearby.
 function ComingSoon({ category, activeSub, related }) {
-  const stocked = activeSub ? category.subcategories.filter((s) => s.productCount > 0 && s.slug !== activeSub.slug) : [];
-  const stockedCats = stocked.length === 0 ? related.filter((c) => c.productCount > 0).slice(0, 6) : [];
+  const stocked = activeSub ? (Array.isArray(category.subcategories) ? category.subcategories : []).filter((s) => s?.productCount > 0 && s.slug !== activeSub.slug) : [];
+  const stockedCats = stocked.length === 0 ? (Array.isArray(related) ? related : []).filter((c) => c?.productCount > 0).slice(0, 6) : [];
   return (
     <div className="card p-6 text-center">
       <div className="w-16 h-16 rounded-2xl bg-secondary/20 text-on-secondary mx-auto flex items-center justify-center mb-3">
@@ -667,7 +667,7 @@ function GuidePanel({ category, activeSub, theme }) {
             role="tab"
             aria-selected={current === x.key}
             onClick={() => setTab(x.key)}
-            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 min-h-[44px] text-sm font-medium border-b-2 -mb-px transition-colors ${
               current === x.key ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant hover:text-on-surface'
             }`}
           >
@@ -684,7 +684,7 @@ function GuidePanel({ category, activeSub, theme }) {
               <>
                 <p className={`text-sm text-on-surface-variant leading-relaxed ${expanded ? '' : 'line-clamp-3'}`}>{contentLabel(intro)}</p>
                 {intro.length > 180 && (
-                  <button type="button" onClick={() => setExpanded((v) => !v)} className="text-sm text-primary font-semibold">
+                  <button type="button" onClick={() => setExpanded((v) => !v)} className="text-sm text-primary font-semibold min-h-[44px] px-2 inline-flex items-center">
                     {expanded ? translate("Show less") : translate("Read more")}
                   </button>
                 )}

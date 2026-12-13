@@ -28,7 +28,7 @@ export default function Dashboard() {
   }
 
   const max = Math.max(1, ...series.map((s) => Number(s?.cents) || 0));
-  const currency = user?.currency || 'XOF';
+  const currency = 'XOF'; // whole FCFA; ignore stale profile currency
 
   return (
     <div className="space-y-6">

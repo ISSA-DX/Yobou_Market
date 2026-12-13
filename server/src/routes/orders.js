@@ -11,14 +11,22 @@ const { recordEarnings } = require('../lib/ledger');
 const { evaluateCoupon, redeemCoupon, releaseCoupon, CouponError } = require('../lib/coupons');
 const { sendMail, orderConfirmationEmail } = require('../lib/mailer');
 const { appUrl } = require('../lib/appUrls');
+const { formatFCFA } = require('../lib/currency');
 
 const router = express.Router();
 
 const STATUS_ORDER = ['PLACED', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
 const TERMINAL_STATUSES = ['DELIVERED', 'CANCELLED', 'REFUNDED'];
 
-const SHIPPING_CENTS = 499;
-const FREE_SHIPPING_THRESHOLD_CENTS = 5000;
+// Delivery fee: NOT yet decided by the owner (à confirmer). Orders
+// therefore carry shippingCents = 0 and totals exclude any delivery
+// fee — never invent a fee. Responses flag deliveryFeeToConfirm so
+// clients display « frais de livraison à confirmer », not "free".
+const SHIPPING_CENTS = 0;
+// Only cash on delivery is active; card/PayPal/mobile money are
+// paused (historical orders keep displaying their method).
+const ACTIVE_PAYMENT_METHODS = ['COD'];
+const KNOWN_PAYMENT_METHODS = ['CARD', 'PAYPAL', 'COD', 'MOBILE_MONEY'];
 
 function statusIndex(status) {
   return STATUS_ORDER.indexOf(status);
@@ -33,10 +41,17 @@ function parseProductImages(product) {
   }
 }
 
-function parseOrder(order) {
-  if (!order?.items) return order;
-  return {
+function parseOrder(order, { deliveryFeeToConfirm } = {}) {
+  if (!order) return order;
+  const flagged = {
     ...order,
+    // Derived, not stored (no migration): a 0 shipping amount means
+    // the delivery fee is still to be confirmed, not free delivery.
+    deliveryFeeToConfirm: deliveryFeeToConfirm ?? order.shippingCents === 0,
+  };
+  if (!order.items) return flagged;
+  return {
+    ...flagged,
     items: order.items.map((i) => ({ ...i, product: parseProductImages(i.product) })),
   };
 }
@@ -44,10 +59,6 @@ function parseOrder(order) {
 async function courierManaged(orderId) {
   const d = await prisma.delivery.findUnique({ where: { orderId }, select: { status: true } });
   return Boolean(d && d.status !== 'FAILED');
-}
-
-function shippingFromSubtotal(subtotal) {
-  return subtotal >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : SHIPPING_CENTS;
 }
 
 router.use(requireAuth);
@@ -126,7 +137,7 @@ router.get('/:id', async (req, res, next) => {
     if (!isOwner && !isAdmin && !isVendor) return res.status(403).json({ error: 'FORBIDDEN' });
     // Vendors only see their own line items, never other stores' products.
     if (!isOwner && !isAdmin) {
-      return res.json({ order: parseOrder(scopeOrderToVendor(order, req.user.vendor.id)) });
+      return res.json({ order: parseOrder(scopeOrderToVendor(order, req.user.vendor.id), { deliveryFeeToConfirm: false }) });
     }
     res.json({ order: parseOrder(order) });
   } catch (err) { next(err); }
@@ -164,10 +175,12 @@ router.post('/:id/rate-courier', async (req, res, next) => {
     if (!order || order.userId !== req.user.id) return res.status(404).json({ error: 'NOT_FOUND' });
     if (!order.delivery || order.delivery.status !== 'DELIVERED') return res.status(409).json({ error: 'NOT_DELIVERED' });
     if (order.delivery.rating) return res.status(409).json({ error: 'ALREADY_RATED' });
-    const delivery = await prisma.delivery.update({
-      where: { id: order.delivery.id },
+    const claimed = await prisma.delivery.updateMany({
+      where: { id: order.delivery.id, rating: null },
       data: { rating: data.rating, ratingComment: data.comment || null, ratedAt: new Date() },
     });
+    if (claimed.count === 0) return res.status(409).json({ error: 'ALREADY_RATED' });
+    const delivery = await prisma.delivery.findUnique({ where: { id: order.delivery.id } });
     if (delivery.driverId) {
       await notify(delivery.driverId, {
         kind: 'courier_rated',
@@ -185,6 +198,14 @@ router.post('/:id/rate-courier', async (req, res, next) => {
 
 router.post('/', async (req, res, next) => {
   try {
+    const requestedMethod = req.body && req.body.paymentMethod;
+    if (KNOWN_PAYMENT_METHODS.includes(requestedMethod) && !ACTIVE_PAYMENT_METHODS.includes(requestedMethod)) {
+      return res.status(400).json({
+        error: 'PAYMENT_PAUSED',
+        paymentMethod: requestedMethod,
+        allowedPaymentMethods: ACTIVE_PAYMENT_METHODS,
+      });
+    }
     const data = orderCreate.parse(req.body);
 
     // Idempotency (stage-2): flaky-network retries must not duplicate
@@ -202,7 +223,7 @@ router.post('/', async (req, res, next) => {
         include: { items: { include: { product: true } }, timeline: true, address: true },
       });
       if (existing) {
-        return res.status(200).json({ order: parseOrder(existing), idempotentReplay: true });
+        return res.status(200).json({ order: parseOrder(existing), idempotentReplay: true, deliveryFeeToConfirm: existing.shippingCents === 0 });
       }
     }
 
@@ -217,7 +238,7 @@ router.post('/', async (req, res, next) => {
     // this is the Amazon-style "save these for later" behavior.
     const items = await prisma.cartItem.findMany({
       where: { userId: req.user.id, selectedForCheckout: true },
-      include: { product: true, variant: true },
+      include: { product: { include: { variants: { select: { id: true }, take: 1 } } }, variant: true },
     });
     if (items.length === 0) {
       // Distinguish "no items at all" from "items in cart but all
@@ -242,6 +263,11 @@ router.post('/', async (req, res, next) => {
       if (item.product.status !== 'LIVE') {
         return res.status(400).json({ error: 'PRODUCT_NOT_AVAILABLE', productId: item.product.id });
       }
+      // A variant product ordered without a variant would decrement the
+      // parent stock but no variant row — overselling every variant.
+      if (!item.variantId && item.product.variants && item.product.variants.length > 0) {
+        return res.status(400).json({ error: 'VARIANT_REQUIRED', productId: item.product.id });
+      }
       const variantStock = item.variant && typeof item.variant.stock === 'number' ? item.variant.stock : null;
       const stockForCheck = variantStock != null ? variantStock : item.product.stock;
       if (stockForCheck < item.quantity) {
@@ -258,7 +284,7 @@ router.post('/', async (req, res, next) => {
     }
 
     const subtotalCents = items.reduce((s, i) => s + i.product.priceCents * i.quantity, 0);
-    const shippingCents = shippingFromSubtotal(subtotalCents);
+    const shippingCents = SHIPPING_CENTS; // à confirmer — excluded from total
     // Promo code: validated before charging so a bad code never takes money.
     let promo = null;
     if (data.couponCode) {
@@ -283,8 +309,7 @@ router.post('/', async (req, res, next) => {
       return res.status(402).json({ error: 'PAYMENT_FAILED', payment: result });
     }
 
-    const isPendingMobileMoney = data.paymentMethod === 'MOBILE_MONEY' && result.status === 'PENDING';
-    const initialStatus = (data.paymentMethod === 'COD' || isPendingMobileMoney) ? 'PLACED' : 'PAID';
+    const initialStatus = 'PLACED'; // COD only while other payments are paused
 
     let order;
     try {
@@ -378,23 +403,6 @@ router.post('/', async (req, res, next) => {
         await redeemCoupon(tx, { coupon: promo.coupon, userId: req.user.id, orderId: created.id, discountCents });
       }
 
-      // Record pending mobile-money transaction so the shopper can poll / be
-      // notified when the customer approves the prompt.
-      if (data.paymentMethod === 'MOBILE_MONEY') {
-        await tx.mobileMoneyTxn.create({
-          data: {
-            orderId: created.id,
-            userId: req.user.id,
-            provider: data.mobileMoney.provider,
-            country: data.mobileMoney.country,
-            amountCents: totalCents,
-            currency: req.user.currency || 'XOF',
-            status: result.status || 'PENDING',
-            providerTxnId: result.txnId,
-            maskedPhone: result.maskedPhone,
-          },
-        });
-      }
 
       return created;
       });
@@ -408,7 +416,7 @@ router.post('/', async (req, res, next) => {
           include: { items: { include: { product: true } }, timeline: true, address: true },
         });
         if (existing) {
-          return res.status(200).json({ order: parseOrder(existing), idempotentReplay: true });
+          return res.status(200).json({ order: parseOrder(existing), idempotentReplay: true, deliveryFeeToConfirm: existing.shippingCents === 0 });
         }
       }
       throw err;
@@ -419,6 +427,7 @@ router.post('/', async (req, res, next) => {
       to: req.user.email,
       ...orderConfirmationEmail({
         name: req.user.name,
+        language: req.user.language,
         order,
         url: appUrl('shopper', `orders/${order.id}/track`),
       }),
@@ -430,12 +439,12 @@ router.post('/', async (req, res, next) => {
     notifyOrderAudience(order, {
       kind: 'order_placed',
       title: 'New order received',
-      body: `Order #${order.id.slice(-6).toUpperCase()} placed (${(order.totalCents / 100).toFixed(2)} total).`,
+      body: `Order #${order.id.slice(-6).toUpperCase()} placed (${formatFCFA(order.totalCents)} total).`,
       link: `/orders/${order.id}/track`,
       meta: { orderId: order.id, status: order.status, totalCents: order.totalCents },
     }).catch((err) => console.error('[notifyOrderAudience]', err));
 
-    res.status(201).json({ order: parseOrder(order), payment: result });
+    res.status(201).json({ order: parseOrder(order), payment: result, deliveryFeeToConfirm: true });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     // Last use of a code claimed by someone else between preview and commit.
@@ -491,6 +500,9 @@ router.patch('/:id/status', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
       return res.status(400).json({ error: 'USE_CANCEL_ENDPOINT' });
     }
 
+    if (order.status === data.status) {
+      return res.json({ order: parseOrder(order), unchanged: true });
+    }
     const currentIdx = statusIndex(order.status);
     const nextIdx = statusIndex(data.status);
     if (order.status !== data.status && (nextIdx < currentIdx || nextIdx === -1)) {
@@ -615,6 +627,23 @@ router.post('/:id/cancel', requireAuth, async (req, res, next) => {
         };
 
     const updated = await prisma.$transaction(async (tx) => {
+      // Claim the transition first: concurrent cancels must not both
+      // restore stock / release the coupon.
+      const claimed = await tx.order.updateMany({
+        where: { id: order.id, status: { notIn: TERMINAL_STATUSES } },
+        data: { status: 'CANCELLED' },
+      });
+      if (claimed.count === 0) {
+        const err = new Error('ORDER_ALREADY_FINAL');
+        err.code = 'ORDER_ALREADY_FINAL';
+        throw err;
+      }
+      // Withdraw any live courier job so the driver is not sent for a
+      // cancelled order.
+      await tx.delivery.updateMany({
+        where: { orderId: order.id, status: { in: ['ASSIGNED', 'PICKED_UP'] } },
+        data: { status: 'FAILED', failReason: 'ORDER_CANCELLED' },
+      });
       if (data.restoreStock) {
         for (const item of order.items) {
           await tx.product.update({
@@ -672,6 +701,7 @@ router.post('/:id/cancel', requireAuth, async (req, res, next) => {
     res.json({ order: parseOrder(updated) });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+    if (err.code === 'ORDER_ALREADY_FINAL') return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
     next(err);
   }
 });

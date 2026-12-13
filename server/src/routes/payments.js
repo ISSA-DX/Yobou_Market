@@ -29,7 +29,7 @@ router.post('/mobile-money/callback', async (req, res, next) => {
       return res.status(403).json({ error: 'INVALID_SIGNATURE' });
     }
 
-    const { providerTxnId, status, failureReason } = req.body;
+    const { providerTxnId, status, failureReason } = req.body || {};
     if (!providerTxnId || !['SUCCESS', 'FAILED', 'TIMEOUT', 'CANCELLED'].includes(status)) {
       return res.status(400).json({ error: 'INVALID_CALLBACK' });
     }
@@ -39,12 +39,20 @@ router.post('/mobile-money/callback', async (req, res, next) => {
       include: { order: true },
     });
     if (!txn) return res.status(404).json({ error: 'TXN_NOT_FOUND' });
+    // Terminal transactions never regress: a replayed callback is a
+    // no-op, a conflicting one is refused instead of flipping a paid
+    // order's payment record to FAILED (or vice versa).
+    if (txn.status !== 'PENDING') {
+      if (txn.status === status) return res.json({ ok: true, idempotentReplay: true });
+      return res.status(409).json({ error: 'TXN_ALREADY_FINAL', currentStatus: txn.status });
+    }
 
     await prisma.$transaction(async (tx) => {
-      await tx.mobileMoneyTxn.update({
-        where: { id: txn.id },
+      const claimed = await tx.mobileMoneyTxn.updateMany({
+        where: { id: txn.id, status: 'PENDING' },
         data: { status, failureReason: failureReason || null },
       });
+      if (claimed.count === 0) return;
 
       if (status === 'SUCCESS' && txn.order.status === 'PLACED') {
         await tx.order.update({
@@ -124,6 +132,10 @@ router.post('/intent', requireAuth, async (req, res, next) => {
         message: `Order is ${order.status}, cannot create a fresh PaymentIntent`,
       });
     }
+    // Card payments are paused (COD only): never mint a real-money
+    // intent that would bypass the pause. Historical orders keep
+    // displaying their method; the webhook still settles old intents.
+    return res.status(400).json({ error: 'PAYMENT_PAUSED', allowedPaymentMethods: ['COD'] });
     if (!stripeLib.isStripeConfigured()) {
       return res.status(503).json({
         error: 'STRIPE_NOT_CONFIGURED',
@@ -210,27 +222,40 @@ router.get('/', async (req, res, next) => {
 router.post('/', async (req, res, next) => {
   try {
     const data = cardCreate.parse(req.body);
+    const digits = data.number.replace(/[\s-]/g, '');
+    if (!/^\d{12,19}$/.test(digits)) {
+      return res.status(400).json({ error: 'INVALID_CARD_NUMBER' });
+    }
     const [expiryMonth, expiryYear] = data.expiry.split('/');
+    const expMonth = Number(expiryMonth);
+    const expYear = 2000 + Number(expiryYear);
+    const now = new Date();
+    if (expMonth < 1 || expMonth > 12
+      || expYear < now.getFullYear()
+      || (expYear === now.getFullYear() && expMonth < now.getMonth() + 1)) {
+      return res.status(400).json({ error: 'CARD_EXPIRED' });
+    }
     const brand = detectBrand(data.number);
     const last4 = data.number.replace(/\s/g, '').slice(-4);
 
-    if (data.isDefault) {
-      await prisma.paymentMethod.updateMany({
-        where: { userId: req.user.id },
-        data: { isDefault: false },
-      });
-    }
-
-    const method = await prisma.paymentMethod.create({
-      data: {
-        userId: req.user.id,
-        type: 'CARD',
+    const method = await prisma.$transaction(async (tx) => {
+      if (data.isDefault) {
+        await tx.paymentMethod.updateMany({
+          where: { userId: req.user.id },
+          data: { isDefault: false },
+        });
+      }
+      return tx.paymentMethod.create({
+        data: {
+          userId: req.user.id,
+          type: 'CARD',
         brand,
         last4,
-        expiryMonth,
-        expiryYear,
-        isDefault: data.isDefault,
-      },
+          expiryMonth,
+          expiryYear,
+          isDefault: data.isDefault,
+        },
+      });
     });
 
     res.status(201).json({ method });
@@ -250,7 +275,11 @@ router.patch('/:id/default', async (req, res, next) => {
       where: { userId: req.user.id },
       orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
     });
-    res.json({ methods });
+    res.json({
+      methods: methods.map((m) =>
+        m.type === 'MOBILE_MONEY' ? { ...m, mobileNumber: maskPhone(m.mobileNumber) } : m
+      ),
+    });
   } catch (err) {
     if (err.code === 'P2025') return res.status(404).json({ error: 'NOT_FOUND' });
     next(err);
@@ -277,7 +306,7 @@ router.get('/mobile-money/methods', async (req, res, next) => {
       where: { userId: req.user.id, type: 'MOBILE_MONEY' },
       orderBy: [{ isDefault: 'desc' }, { createdAt: 'desc' }],
     });
-    res.json({ methods });
+    res.json({ methods: methods.map((m) => ({ ...m, mobileNumber: maskPhone(m.mobileNumber) })) });
   } catch (err) { next(err); }
 });
 
@@ -289,22 +318,23 @@ router.post('/mobile-money/methods', async (req, res, next) => {
       return res.status(400).json({ error: 'INVALID_PROVIDER' });
     }
 
-    if (data.isDefault) {
-      await prisma.paymentMethod.updateMany({
-        where: { userId: req.user.id },
-        data: { isDefault: false },
+    const method = await prisma.$transaction(async (tx) => {
+      if (data.isDefault) {
+        await tx.paymentMethod.updateMany({
+          where: { userId: req.user.id },
+          data: { isDefault: false },
+        });
+      }
+      return tx.paymentMethod.create({
+        data: {
+          userId: req.user.id,
+          type: 'MOBILE_MONEY',
+          mobileProvider: provider,
+          mobileNumber: data.phone,
+          mobileCountry: data.country,
+          isDefault: data.isDefault,
+        },
       });
-    }
-
-    const method = await prisma.paymentMethod.create({
-      data: {
-        userId: req.user.id,
-        type: 'MOBILE_MONEY',
-        mobileProvider: provider,
-        mobileNumber: data.phone,
-        mobileCountry: data.country,
-        isDefault: data.isDefault,
-      },
     });
 
     res.status(201).json({

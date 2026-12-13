@@ -148,7 +148,7 @@ export default function LiveTracking({ orderId, title }) {
         ))}
       </ol>
       {t.attempts > 0 && t.failReason && (
-        <div className="text-label-md text-error">{t.attempts} {translate("failed attempt(s) ·")} {t.failReason}</div>
+        <div className="text-label-md text-error">{t.attempts} {translate("failed attempt(s) ·")} {translate(t.failReason)}</div>
       )}
 
       {t.rating && (
@@ -172,7 +172,7 @@ function Stars({ value, onPick }) {
           disabled={!onPick}
           onClick={() => onPick?.(n)}
           aria-label={translate('{stars} stars', { stars: n })}
-          className={`material-symbols-outlined text-[24px] ${n <= value ? 'text-secondary' : 'text-outline-variant'} ${onPick ? 'cursor-pointer' : 'cursor-default'}`}
+          className={`material-symbols-outlined text-[24px] min-w-[44px] min-h-[44px] ${n <= value ? 'text-secondary' : 'text-outline-variant'} ${onPick ? 'cursor-pointer' : 'cursor-default'}`}
           style={{ fontVariationSettings: n <= value ? "'FILL' 1" : "'FILL' 0" }}
         > {translate("star")} </button>
       ))}

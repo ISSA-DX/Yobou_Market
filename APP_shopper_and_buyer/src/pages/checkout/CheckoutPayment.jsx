@@ -7,12 +7,12 @@ import PaymentMethodPicker from '../../components/PaymentMethodPicker';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
 import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
-import MobileMoneyForm from '../../components/MobileMoneyForm';
 import { t as translate } from '../../i18n/core';
 
-const SHIPPING_CENTS = 499;
-const FREE_SHIPPING_THRESHOLD_CENTS = 5000;
-// Same key is read by CheckoutCardNew, which places card orders.
+// Delivery fee is undecided (lib/currency.js STANDARD_SHIPPING_FCFA is
+// null): it contributes 0 to the displayed total and is shown as
+// "to be confirmed" — never an invented amount or a free-delivery claim.
+const SHIPPING_FCFA = 0;
 const PROMO_KEY = 'yobou:checkoutCoupon';
 
 function humanizePromoError(data, currency) {
@@ -33,8 +33,7 @@ export default function CheckoutPayment() {
   const navigate = useNavigate();
   const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
   const ensureGuestSession = useStore((s) => s.ensureGuestSession);
-  const [method, setMethod] = useState('CARD');
-  const [mobileMoney, setMobileMoney] = useState({ provider: 'MPESA', phone: '', country: 'KE' });
+  const [method, setMethod] = useState('COD');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   // Promo code: validated by the server against the selected cart.
@@ -88,7 +87,7 @@ export default function CheckoutPayment() {
   const selectedItems = allItems.filter((i) => i?.product && i.selectedForCheckout);
   const subtotal = selectedItems.reduce((s, i) => s + i.product.priceCents * i.quantity, 0);
   const itemCount = selectedItems.reduce((s, i) => s + i.quantity, 0);
-  const shipping = subtotal >= FREE_SHIPPING_THRESHOLD_CENTS ? 0 : (selectedItems.length > 0 ? SHIPPING_CENTS : 0);
+  const shipping = SHIPPING_FCFA;
   const discount = promo && selectedItems.length > 0 ? Math.min(promo.discountCents, subtotal) : 0;
   const total = subtotal - discount + shipping;
 
@@ -127,18 +126,19 @@ export default function CheckoutPayment() {
     sessionStorage.removeItem(PROMO_KEY);
   }
 
-  async function placeOrder(card) {
+  async function placeOrder() {
     setBusy(true); setErr('');
     try {
       const addressId = sessionStorage.getItem('yobou:checkoutAddressId');
       if (!addressId) { navigate('/checkout/shipping'); return; }
-      const body = { addressId, paymentMethod: method };
-      if (method === 'CARD' && card) body.card = card;
+      // Cash on delivery is the only active payment method; card,
+      // PayPal and mobile money are paused (PaymentMethodPicker
+      // disables them), so the order is always placed as COD.
+      const body = { addressId, paymentMethod: 'COD' };
       if (promo) body.couponCode = promo.code;
-      if (method === 'MOBILE_MONEY') body.mobileMoney = mobileMoney;
       const signature = [
         addressId,
-        method,
+        'COD',
         promo?.code || '',
         selectedItems.map((i) => `${i.product.id}:${i.variantId || ''}x${i.quantity}`).join(','),
       ].join('|');
@@ -154,7 +154,7 @@ export default function CheckoutPayment() {
         headers: { 'Idempotency-Key': idempotencyRef.current.key },
       });
       if (!payment.ok) {
-        setErr(payment.reason === 'DECLINED' ? translate('Card was declined. Try another payment method.') : translate('Payment failed.'));
+        setErr(translate('Payment failed.'));
         return;
       }
       sessionStorage.removeItem(PROMO_KEY);
@@ -173,7 +173,7 @@ export default function CheckoutPayment() {
   return (
     <div className="pt-4 space-y-5">
       <header className="flex items-center justify-between">
-        <button type="button" onClick={() => navigate('/checkout/shipping')} className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></button>
+        <button type="button" onClick={() => navigate('/checkout/shipping')} className="w-11 h-11 -ml-2 flex items-center justify-center" aria-label={translate("Back")}><Icon name="arrow_back" className="text-[24px]" /></button>
         <h1 className="font-bold text-lg">{translate("Checkout")}</h1>
         <span className="w-10" />
       </header>
@@ -196,10 +196,10 @@ export default function CheckoutPayment() {
           Order. */}
       {selectedItems.length > 0 && (
         <details className="reveal reveal-fade-up card p-3 group" open>
-          <summary className="flex items-center gap-2 cursor-pointer list-none">
+          <summary className="flex items-center gap-2 cursor-pointer list-none min-h-[44px]">
             <Icon name="shopping_bag" className="text-primary text-[20px]" />
             <span className="font-semibold text-sm">
-              {itemCount} {itemCount === 1 ? 'item' : 'items'} {translate("in this order")} </span>
+              {itemCount} {translate(itemCount === 1 ? 'item' : 'items')} {translate("in this order")} </span>
             <span className="ml-auto group-open:rotate-180 transition-transform">
               <Icon name="expand_more" className="text-[18px] text-on-surface-variant" />
             </span>
@@ -241,36 +241,6 @@ export default function CheckoutPayment() {
       <h2 className="reveal reveal-slide-right text-headline-md font-bold">{translate("Payment method")}</h2>
       <div className="reveal reveal-pop"><PaymentMethodPicker value={method} onChange={setMethod} /></div>
 
-      {method === 'MOBILE_MONEY' && (
-        <MobileMoneyForm value={mobileMoney} onChange={setMobileMoney} />
-      )}
-
-      {/* Express wallets */}
-      <div className="reveal-stagger stagger-up space-y-2">
-        <div className="text-label-md text-on-surface-variant">{translate("Express wallets")}</div>
-        <button type="button" onClick={() => setMethod('PAYPAL')} className="w-full card p-3 flex items-center gap-3 hover:border-primary/40">
-          <div className="w-10 h-10 rounded-lg bg-primary text-white flex items-center justify-center font-black">P</div>
-          <span className="font-semibold flex-1 text-left">{translate("PayPal")}</span>
-          {method === 'PAYPAL' && <Icon name="check_circle" className="text-tertiary" />}
-        </button>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            onClick={() => setMethod('CARD')}
-            disabled
-            className="card p-3 flex items-center gap-2 hover:border-primary/40 disabled:opacity-50"
-          >
-            <Icon name="phone_iphone" /> <span className="font-semibold text-sm">{translate("Apple Pay")}</span>
-          </button>
-          <button
-            onClick={() => setMethod('CARD')}
-            disabled
-            className="card p-3 flex items-center gap-2 hover:border-primary/40 disabled:opacity-50"
-          >
-            <Icon name="account_circle" /> <span className="font-semibold text-sm">{translate("Google Pay")}</span>
-          </button>
-        </div>
-      </div>
-
       <div className="reveal reveal-flip card p-4 space-y-2">
         <div className="flex items-center gap-2">
           <Icon name="sell" className="text-primary text-[20px]" />
@@ -284,7 +254,7 @@ export default function CheckoutPayment() {
               {promo.description && <div className="text-label-md text-on-surface-variant line-clamp-1">{promo.description}</div>}
             </div>
             <span className="font-semibold text-tertiary text-sm">−{formatPrice(discount, currency)}</span>
-            <button type="button" onClick={removePromo} className="p-1" aria-label={translate("Remove promo code")}>
+            <button type="button" onClick={removePromo} className="w-11 h-11 -my-2 -mr-2 flex items-center justify-center shrink-0" aria-label={translate("Remove promo code")}>
               <Icon name="close" className="text-[18px] text-on-surface-variant" />
             </button>
           </div>
@@ -295,7 +265,7 @@ export default function CheckoutPayment() {
           >
             <input
               className="input flex-1 uppercase"
-              placeholder={translate("Enter code")}
+              placeholder={translate("Enter code")} aria-label={translate("Promo code")}
               autoCapitalize="characters"
               value={promoInput}
               onChange={(e) => setPromoInput(e.target.value)}
@@ -310,7 +280,7 @@ export default function CheckoutPayment() {
       <div className="reveal reveal-tilt card p-4 space-y-2">
         <Row label={translate('Subtotal ({count} items)', { count: itemCount })} value={formatPrice(subtotal, currency)} />
         {discount > 0 && <Row label={`Promo ${promo.code}`} value={`−${formatPrice(discount, currency)}`} />}
-        <Row label={translate("Shipping")} value={shipping === 0 ? 'FREE' : formatPrice(shipping, currency)} />
+        <Row label={translate("Shipping")} value={translate("Delivery fee to be confirmed")} />
         <div className="border-t border-outline-variant/30 pt-2 mt-2">
           <Row label={translate("Total")} value={formatPrice(total, currency)} bold />
         </div>
@@ -325,7 +295,7 @@ export default function CheckoutPayment() {
         </div>
         <div className="flex items-center gap-2 text-on-surface-variant">
           <Icon name="payments" className="text-[18px] text-primary" />
-          <span>{translate("Pay on delivery & mobile money available")}</span>
+          <span>{translate("Cash on delivery is the only payment method available right now. Card, PayPal and mobile money are paused.")}</span>
         </div>
         <div className="flex items-center gap-2 text-on-surface-variant">
           <Icon name="storefront" className="text-[18px] text-primary" />
@@ -338,12 +308,12 @@ export default function CheckoutPayment() {
       <div className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-outline-variant/30" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="max-w-screen-md mx-auto p-4">
           <button
-            onClick={() => method === 'CARD' ? navigate('/checkout/card/new') : placeOrder()}
-            disabled={busy || selectedItems.length === 0 || (method === 'MOBILE_MONEY' && !isMobileMoneyValid(mobileMoney))}
-            className="btn-primary w-full py-3 whitespace-normal text-center leading-tight disabled:opacity-60"
+            onClick={() => placeOrder()}
+            disabled={busy || selectedItems.length === 0}
+            className="btn-primary w-full min-h-[44px] py-3 whitespace-normal text-center leading-tight disabled:opacity-60"
           >
             {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />}
-            <span>{method === 'CARD' ? translate("Enter card details") : translate("Place order")}</span>
+            <span>{translate("Place order")}</span>
             <span aria-hidden="true">·</span>
             <span className="whitespace-nowrap">{formatPrice(total, currency)}</span>
           </button>
@@ -377,8 +347,4 @@ function humanizeOrderError(code) {
       return translate('Your promo code can no longer be applied. Remove it and try again.');
     default: return translate('Could not place order. Please try again.');
   }
-}
-
-function isMobileMoneyValid(mm) {
-  return mm && mm.provider && mm.country?.length === 2 && mm.phone?.replace(/\D/g, '').length >= 8;
 }

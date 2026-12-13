@@ -54,6 +54,21 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
     const data = productChangeCreate.parse(req.body);
     const vendorId = req.user.vendor.id;
 
+    if (data.action === 'CREATE' && (!data.name || !data.category || data.priceCents === undefined)) {
+      return res.status(400).json({
+        error: 'INVALID_INPUT',
+        issues: [{ path: ['name'], message: 'CREATE requires name, category and priceCents' }],
+      });
+    }
+    if (data.action === 'UPDATE'
+      && !['name', 'description', 'priceCents', 'compareAtPriceCents', 'category', 'subcategory',
+        'imageUrls', 'stock', 'status', 'variants', 'extraCategories',
+        'showOnHome', 'showOnDeals', 'showOnFlashDeals', 'showOnSearch', 'showOnRecentDeals',
+        'showOnNewArrivals', 'showOnCategorySpotlight', 'showOnBestSellers',
+        'dealStartsAt', 'dealEndsAt', 'homePinOrder'].some((k) => data[k] !== undefined)) {
+      return res.status(400).json({ error: 'NO_OP' });
+    }
+
     if (data.action === 'UPDATE' || data.action === 'DELETE') {
       const product = await prisma.product.findUnique({ where: { id: data.productId } });
       if (!product) return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
@@ -142,7 +157,10 @@ router.get('/mine', requireAuth, requireApprovedVendor, async (req, res, next) =
     const limit = req.query.limit ? Math.max(1, Math.min(200, Number(req.query.limit) || 50)) : 50;
     const offset = req.query.offset ? Math.max(0, Number(req.query.offset) || 0) : 0;
     const where = { vendorId: req.user.vendor.id };
-    if (status && ['PENDING', 'APPROVED', 'REJECTED'].includes(String(status))) {
+    if (status) {
+      if (!['PENDING', 'APPROVED', 'REJECTED'].includes(String(status))) {
+        return res.status(400).json({ error: 'INVALID_FILTER', field: 'status', allowed: ['PENDING', 'APPROVED', 'REJECTED'] });
+      }
       where.status = String(status);
     }
     const [changes, total] = await Promise.all([
@@ -167,7 +185,12 @@ router.get('/', requireAuth, requireRole('ADMIN'), async (req, res, next) => {
   try {
     const status = req.query.status ? String(req.query.status) : null;
     const where = {};
-    if (status) where.status = status;
+    if (status) {
+      if (!['PENDING', 'APPROVED', 'REJECTED'].includes(status)) {
+        return res.status(400).json({ error: 'INVALID_FILTER', field: 'status', allowed: ['PENDING', 'APPROVED', 'REJECTED'] });
+      }
+      where.status = status;
+    }
     const changes = await prisma.productChange.findMany({
       where,
       orderBy: { createdAt: 'desc' },
@@ -193,6 +216,17 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
     if (change.status !== 'PENDING') return res.status(409).json({ error: 'ALREADY_REVIEWED' });
 
     const result = await prisma.$transaction(async (tx) => {
+      // Claim first: concurrent approvals must not both apply (a CREATE
+      // would duplicate the product). A later failure rolls this back.
+      const claimed = await tx.productChange.updateMany({
+        where: { id: change.id, status: 'PENDING' },
+        data: { status: 'APPROVED', reviewedById: req.user.id, reviewedAt: new Date(), adminNote: adminNote || null },
+      });
+      if (claimed.count === 0) {
+        const err = new Error('ALREADY_REVIEWED');
+        err.code = 'ALREADY_REVIEWED';
+        throw err;
+      }
       let appliedProductId = change.productId;
 
       if (change.action === 'CREATE') {
@@ -317,6 +351,8 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
         if (change.proposedDealStartsAt !== null) data.dealStartsAt = change.proposedDealStartsAt;
         if (change.proposedDealEndsAt !== null) data.dealEndsAt = change.proposedDealEndsAt;
         if (change.proposedHomePinOrder !== null) data.homePinOrder = change.proposedHomePinOrder;
+        const live = await tx.product.findUnique({ where: { id: change.productId }, select: { id: true } });
+        if (!live) throw new Error('PRODUCT_GONE');
         await tx.product.update({ where: { id: change.productId }, data });
         if (Array.isArray(proposedVariants)) {
           await applyVariants(tx, change.productId, proposedVariants);
@@ -331,6 +367,8 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
           await applyExtraCategories(tx, change.productId, parseProposedPins(change.proposedExtraCategories));
         }
       } else if (change.action === 'DELETE') {
+        const live = await tx.product.findUnique({ where: { id: change.productId }, select: { id: true } });
+        if (!live) throw new Error('PRODUCT_GONE');
         // Preserve order history by hiding instead of hard-deleting.
         const ordered = await tx.orderItem.findFirst({ where: { productId: change.productId } });
         if (ordered) {
@@ -414,6 +452,9 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
     if (err && err.message === 'PRODUCT_GONE') {
       return res.status(404).json({ error: 'PRODUCT_GONE' });
     }
+    if (err && err.code === 'ALREADY_REVIEWED') {
+      return res.status(409).json({ error: 'ALREADY_REVIEWED' });
+    }
     if (err && err.message === 'INVALID_COMPARE_AT') {
       return res.status(409).json({
         error: 'INVALID_COMPARE_AT',
@@ -435,14 +476,18 @@ router.post('/:id/reject', requireAuth, requireRole('ADMIN'), async (req, res, n
     if (!change) return res.status(404).json({ error: 'NOT_FOUND' });
     if (change.status !== 'PENDING') return res.status(409).json({ error: 'ALREADY_REVIEWED' });
 
-    const updated = await prisma.productChange.update({
-      where: { id: change.id },
+    const claimed = await prisma.productChange.updateMany({
+      where: { id: change.id, status: 'PENDING' },
       data: {
         status: 'REJECTED',
         reviewedById: req.user.id,
         reviewedAt: new Date(),
         adminNote: adminNote.trim(),
       },
+    });
+    if (claimed.count === 0) return res.status(409).json({ error: 'ALREADY_REVIEWED' });
+    const updated = await prisma.productChange.findUnique({
+      where: { id: change.id },
       include: { vendor: { select: { id: true, userId: true, businessName: true } } },
     });
 

@@ -21,7 +21,8 @@ const norm = (value) => String(value || '')
  */
 export function categoryStats(categories = [], products = []) {
   const stats = new Map();
-  for (const category of categories) {
+  for (const category of Array.isArray(categories) ? categories : []) {
+    if (!category?.name) continue;
     stats.set(category.name, {
       productCount: typeof category.productCount === 'number' ? category.productCount : 0,
       dealCount: 0,
@@ -29,7 +30,7 @@ export function categoryStats(categories = [], products = []) {
       storeIds: new Set(),
     });
   }
-  for (const product of products || []) {
+  for (const product of Array.isArray(products) ? products : []) {
     const entry = stats.get(product?.category);
     if (!entry) continue;
     if (isDealProduct(product)) entry.dealCount += 1;
@@ -37,7 +38,7 @@ export function categoryStats(categories = [], products = []) {
     const vendorId = product.vendor?.id || product.vendorId;
     if (vendorId) entry.storeIds.add(vendorId);
     // Pinned into extra categories counts there too.
-    for (const pin of product.extraCategories || []) {
+    for (const pin of Array.isArray(product.extraCategories) ? product.extraCategories : []) {
       const pinned = stats.get(pin?.name);
       if (!pinned || pin.name === product.category) continue;
       if (isDealProduct(product)) pinned.dealCount += 1;
@@ -58,14 +59,14 @@ export function categoryStats(categories = [], products = []) {
  */
 export function filterCategories(categories = [], { query = '', chip = 'all', stats = new Map(), labelOf = (n) => n } = {}) {
   const q = norm(query.trim());
-  let tiles = [...categories];
+  let tiles = [...(Array.isArray(categories) ? categories : [])].filter((c) => c?.name);
   if (q) {
     tiles = tiles.filter((category) => {
       const haystacks = [
         category.name,
         labelOf(category.name),
         category.tagline,
-        ...(category.subcategories || []).flatMap((s) => [s.name, labelOf(s.name)]),
+        ...(Array.isArray(category.subcategories) ? category.subcategories : []).flatMap((s) => [s?.name, labelOf(s?.name)]),
       ];
       return haystacks.some((h) => norm(h).includes(q));
     });
@@ -99,9 +100,9 @@ export function subcategoryMatches(categories = [], query = '', labelOf = (n) =>
   const q = norm(query.trim());
   if (!q) return [];
   const matches = [];
-  for (const category of categories) {
-    for (const sub of category.subcategories || []) {
-      if (norm(sub.name).includes(q) || norm(labelOf(sub.name)).includes(q)) {
+  for (const category of Array.isArray(categories) ? categories : []) {
+    for (const sub of Array.isArray(category?.subcategories) ? category.subcategories : []) {
+      if (sub?.name && (norm(sub.name).includes(q) || norm(labelOf(sub.name)).includes(q))) {
         matches.push({ category, sub });
       }
     }
@@ -116,7 +117,7 @@ const createdAtMs = (p) => {
 
 /** Client-side sort matching the server's sort keys. */
 export function sortProducts(products = [], sort = 'featured') {
-  const list = [...products];
+  const list = [...(Array.isArray(products) ? products : [])].filter(Boolean);
   switch (sort) {
     case 'newest':
       return list.sort((a, b) => createdAtMs(b) - createdAtMs(a));
@@ -139,7 +140,8 @@ export function sortProducts(products = [], sort = 'featured') {
  */
 export function filterProducts(products = [], { query = '', promoOnly = false, inStockOnly = false, band = null } = {}) {
   const q = norm(query.trim());
-  return (products || []).filter((product) => {
+  return (Array.isArray(products) ? products : []).filter((product) => {
+    if (!product) return false;
     if (promoOnly && !isDealProduct(product)) return false;
     if (inStockOnly && !(typeof product.stock === 'number' && product.stock > 0)) return false;
     if (band) {

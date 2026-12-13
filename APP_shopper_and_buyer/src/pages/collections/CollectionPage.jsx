@@ -20,7 +20,7 @@ async function addToCart(p) {
     await useStore.getState().refreshCartCount();
     toast.addedToCart(p);
   } catch (e) {
-    toast.error(e?.data?.error || 'Could not add to cart');
+    toast.error(translate('Could not add to cart. Please try again.'));
   }
 }
 
@@ -28,6 +28,7 @@ export default function CollectionPage() {
   const { slug } = useParams();
   const { data, error, refetch } = useApi(`/api/collections/${encodeURIComponent(slug)}`);
   const c = data?.collection;
+  const products = Array.isArray(c?.products) ? c.products.filter((p) => p?.id) : [];
   const t = themeFor({ name: c?.category });
 
   useEffect(() => { window.scrollTo({ top: 0 }); }, [slug]);
@@ -51,7 +52,7 @@ export default function CollectionPage() {
       <header className={`relative overflow-hidden bg-gradient-to-br ${t.gradient} text-white lg:rounded-3xl`}>
         <div className="relative z-10 px-4 pt-3 pb-6 lg:px-10 lg:pt-6 lg:pb-10">
           <nav aria-label={translate("Breadcrumb")} className="flex items-center gap-1 text-label-md text-white/80 mb-3 min-w-0">
-            <Link to={c ? categoryPath({ name: c.category }) : '/categories'} className="p-2 -ml-2 rounded-full hover:bg-white/20 shrink-0" aria-label={translate("Back")}>
+            <Link to={c ? categoryPath({ name: c.category }) : '/categories'} className="w-11 h-11 -ml-2 rounded-full hover:bg-white/20 shrink-0 flex items-center justify-center" aria-label={translate("Back")}>
               <Icon name="arrow_back" className="text-[22px] text-white" />
             </Link>
             {c && (
@@ -71,7 +72,7 @@ export default function CollectionPage() {
           {/* text-white overrides the global h1 colour on the gradient. */}
           <h1 className="mt-2 text-headline-md font-extrabold text-white leading-tight">{c?.name || ' '}</h1>
           {c?.description && <p className="text-sm text-white/90 mt-1 max-w-xl">{c.description}</p>}
-          {c && <p className="mt-3 text-label-md text-white/85">{plural(c.products.length, 'product')}</p>}
+          {c && <p className="mt-3 text-label-md text-white/85">{plural(products.length, 'product')}</p>}
         </div>
         <Icon name="collections_bookmark" className="absolute -right-6 -bottom-10 text-[150px] opacity-15" />
       </header>
@@ -79,11 +80,11 @@ export default function CollectionPage() {
       <div className="px-4 pt-4 lg:px-0 lg:pt-8">
         {!c ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">{Array.from({ length: 6 }).map((_, i) => <ProductCardSkeleton key={i} />)}</div>
-        ) : c.products.length === 0 ? (
+        ) : products.length === 0 ? (
           <p className="card p-8 text-center text-on-surface-variant">{translate("Nothing in this collection right now.")}</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-            {c.products.map((p) => <ProductCard key={p.id} product={p} onAdd={addToCart} />)}
+            {products.map((p) => <ProductCard key={p.id} product={p} onAdd={addToCart} />)}
           </div>
         )}
       </div>

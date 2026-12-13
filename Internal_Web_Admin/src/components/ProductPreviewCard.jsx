@@ -6,8 +6,7 @@
 // APP_shopper_and_buyer/src/components/ProductCard.jsx (image, name,
 // price, vendor pill, category) so what the admin sees matches what
 // the customer gets. The only difference is the price currency prefix
-// is hard-coded "$" since the admin panel currently doesn't expose
-// multi-currency.
+// is FCFA (XOF) — the admin panel does not expose multi-currency.
 import Icon from './Icon';
 import { productImage } from '../lib/productImage';
 import { colorToHex } from '../lib/colorSwatch';

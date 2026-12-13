@@ -6,9 +6,9 @@ const TRUST_SIGNALS = [
 
   { icon: 'verified_user', label: 'Secure checkout', desc: 'Encrypted payments' },
 
-  { icon: 'local_shipping', label: 'Fast delivery', desc: 'Free delivery' },
+  { icon: 'local_shipping', label: 'Delivery', desc: 'Delivery fee to be confirmed' },
 
-  { icon: 'payments', label: 'M-Pesa / MoMo', desc: 'Mobile money accepted' },
+  { icon: 'payments', label: 'Pay on delivery', desc: 'Cash when your order arrives' },
 
   { icon: 'sync_alt', label: 'Easy returns', desc: '15-day policy' },
 
@@ -23,10 +23,10 @@ const TRUST_SIGNALS = [
  * Gives shoppers the confidence signals that reduce homepage bounce
  * (inspired by Jumia, AliExpress, and Shopify storefront patterns).
  *
- * NOTE (2026-12): the "Free delivery" signal carries no amount while
- * the free-delivery threshold in FCFA is undecided (see
- * APP_shopper_and_buyer/src/lib/currency.js — FREE_SHIPPING_THRESHOLD_FCFA).
- * Do not re-add a "$50" amount here.
+ * NOTE (2026-12): the delivery fee in FCFA is undecided (see
+ * APP_shopper_and_buyer/src/lib/currency.js — STANDARD_SHIPPING_FCFA
+ * is null), so no free-delivery or amount claim is shown here, and
+ * payment is cash on delivery only (card/mobile money paused).
  */
 export default function TrustStrip() {
 

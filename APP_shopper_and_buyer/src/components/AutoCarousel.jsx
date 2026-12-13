@@ -173,7 +173,7 @@ export default function AutoCarousel({
         aria-roledescription="carousel"
       >
         {itemArr.map((child, i) => (
-          <div key={i} className="snap-start shrink-0 w-[170px] sm:w-[200px] lg:w-[214px]" aria-roledescription="slide" aria-label={`Slide ${i + 1} of ${itemCount}`}>
+          <div key={i} className="snap-start shrink-0 w-[170px] sm:w-[200px] lg:w-[214px]" aria-roledescription="slide" aria-label={translate('Slide {n} of {count}', { n: i + 1, count: itemCount })}>
             {child}
           </div>
         ))}
@@ -185,7 +185,7 @@ export default function AutoCarousel({
             type="button"
             aria-label={translate("Previous featured product")}
             onClick={() => scrollToIndex(activeIndex - 1)}
-            className="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 backdrop-blur shadow-card flex items-center justify-center hover:bg-white transition-opacity opacity-70 hover:opacity-100"
+            className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 backdrop-blur shadow-card flex items-center justify-center hover:bg-white transition-opacity opacity-70 hover:opacity-100"
           >
             <Icon name="chevron_left" />
           </button>
@@ -193,7 +193,7 @@ export default function AutoCarousel({
             type="button"
             aria-label={translate("Next featured product")}
             onClick={() => scrollToIndex(activeIndex + 1)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 backdrop-blur shadow-card flex items-center justify-center hover:bg-white transition-opacity opacity-70 hover:opacity-100"
+            className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/90 backdrop-blur shadow-card flex items-center justify-center hover:bg-white transition-opacity opacity-70 hover:opacity-100"
           >
             <Icon name="chevron_right" />
           </button>
@@ -201,15 +201,18 @@ export default function AutoCarousel({
       )}
 
       {showDots && itemCount > 1 && (
-        <div className="flex justify-center gap-1.5 mt-2" aria-hidden="true">
+        <div className="flex justify-center mt-1">
           {Array.from({ length: Math.min(itemCount, 12) }).map((_, i) => (
             <button
               key={i}
               type="button"
               onClick={() => scrollToIndex(i)}
               aria-label={translate('Show featured product {number}', { number: i + 1 })}
-              className={`h-1.5 rounded-full transition-all ${i === activeIndex ? 'w-4 bg-primary' : 'w-1.5 bg-outline-variant hover:bg-on-surface-variant'}`}
-            />
+              aria-current={i === activeIndex ? 'true' : undefined}
+              className="h-11 w-11 shrink-0 flex items-center justify-center"
+            >
+              <span className={`h-1.5 rounded-full transition-all ${i === activeIndex ? 'w-4 bg-primary' : 'w-1.5 bg-outline-variant'}`} />
+            </button>
           ))}
         </div>
       )}

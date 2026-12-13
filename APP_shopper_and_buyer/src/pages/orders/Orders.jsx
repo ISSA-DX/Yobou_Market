@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
-import StatusBadge from '../../components/StatusBadge';
+import StatusBadge, { statusLabel } from '../../components/StatusBadge';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { productImage } from '../../lib/productImage';
 import { formatPrice, userLocale, DEFAULT_CURRENCY } from '../../lib/format';
@@ -19,7 +19,7 @@ const STATUS_LABEL = {
   DELIVERED: 'was delivered',
   CANCELLED: 'was cancelled',
   REFUNDED: 'was refunded',
-};
+}; // values are i18n source strings, translated at render
 
 // Progress through the order journey, shown as a segmented bar.
 const JOURNEY = ['PLACED', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED'];
@@ -43,7 +43,7 @@ export default function Orders() {
   const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
   const language = useStore((s) => s.language);
   const { data, error, loading, refetch } = useApi('/api/orders');
-  const orders = data?.orders || [];
+  const orders = (Array.isArray(data?.orders) ? data.orders : []).filter((o) => o?.id);
   const [tab, setTab] = useState('all');
   const [busyId, setBusyId] = useState(null);
 
@@ -85,7 +85,7 @@ export default function Orders() {
   async function buyAgain(o) {
     setBusyId(o.id);
     let added = 0;
-    for (const it of o.items || []) {
+    for (const it of Array.isArray(o.items) ? o.items : []) {
       if (!it?.product || it.product.status !== 'LIVE' || it.product.stock < 1) continue;
       try {
         await api('/api/cart', { method: 'POST', body: { productId: it.productId, quantity: Math.min(it.quantity, it.product.stock) } });
@@ -121,7 +121,7 @@ export default function Orders() {
       <div className="reveal reveal-fade-down flex items-end justify-between">
         <div>
           <h1 className="page-title">{translate("My orders")}</h1>
-          <p className="page-subtitle">{orders.length} {translate("order")}{orders.length === 1 ? '' : 's'} {translate("· track, re-order or get help")}</p>
+          <p className="page-subtitle">{orders.length} {translate(orders.length === 1 ? 'order' : 'orders')} {translate("· track, re-order or get help")}</p>
         </div>
       </div>
 
@@ -132,11 +132,11 @@ export default function Orders() {
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-label-md font-semibold border transition ${
+              className={`shrink-0 px-3.5 py-1.5 min-h-[44px] rounded-full text-label-md font-semibold border transition ${
                 tab === key ? 'bg-on-surface text-white border-on-surface' : 'bg-white text-on-surface-variant border-outline-variant hover:border-outline'
               }`}
             >
-              {label}<span className={`ml-1.5 ${tab === key ? 'text-white/70' : 'text-on-surface-variant/70'}`}>{counts[key]}</span>
+              {translate(label)}<span className={`ml-1.5 ${tab === key ? 'text-white/70' : 'text-on-surface-variant/70'}`}>{counts[key]}</span>
             </button>
           ))}
         </div>
@@ -152,7 +152,7 @@ export default function Orders() {
             <Icon name="notifications_active" className="text-primary text-[20px]" />
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-sm">{translate(banner.title)}</div>
-              <div className="text-label-md text-on-surface-variant"> {translate("Order #")}{banner.orderId.slice(-6).toUpperCase()} {STATUS_LABEL[banner.status] || 'updated'} {translate("· Tap to view")} </div>
+              <div className="text-label-md text-on-surface-variant"> {translate("Order #")}{String(banner.orderId).slice(-6).toUpperCase()} {translate(STATUS_LABEL[banner.status] || 'updated')} {translate("· Tap to view")} </div>
             </div>
             <Icon name="chevron_right" className="text-on-surface-variant" />
           </div>
@@ -184,12 +184,12 @@ export default function Orders() {
 }
 
 function OrderCard({ order: o, locale, currency, language, highlight, busy, onBuyAgain }) {
-  const items = (o.items || []).filter((it) => it?.product);
+  const items = (Array.isArray(o.items) ? o.items : []).filter((it) => it?.product);
   const units = items.reduce((s, it) => s + it.quantity, 0);
   const closed = ['CANCELLED', 'REFUNDED'].includes(o.status);
   const step = journeyStep(o);
   const refund = o.refunds?.[0];
-  const title = items[0]?.product?.name || 'Order';
+  const title = items[0]?.product?.name || translate('Order');
 
   return (
     <article className={`card overflow-hidden ${highlight ? 'ring-2 ring-primary/40' : ''}`}>
@@ -197,7 +197,7 @@ function OrderCard({ order: o, locale, currency, language, highlight, busy, onBu
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="text-label-md text-on-surface-variant">
-              #{o.id.slice(-8).toUpperCase()} · {o.createdAt ? new Date(o.createdAt).toLocaleDateString(locale, { dateStyle: 'medium' }) : ''}
+              #{String(o.id).slice(-8).toUpperCase()} · {o.createdAt ? new Date(o.createdAt).toLocaleDateString(locale, { dateStyle: 'medium' }) : ''}
             </div>
           </div>
           <StatusBadge status={o.status} />
@@ -226,7 +226,7 @@ function OrderCard({ order: o, locale, currency, language, highlight, busy, onBu
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-sm line-clamp-1">{title}</div>
             <div className="text-label-md text-on-surface-variant">
-              {items.length > 1 ? `and ${items.length - 1} more · ` : ''}{units} {translate("item")}{units === 1 ? '' : 's'}
+              {items.length > 1 ? `${translate('and {count} more', { count: items.length - 1 })} · ` : ''}{units} {translate(units === 1 ? 'item' : 'items')}
             </div>
             <div className="mt-0.5 font-extrabold text-on-surface">{formatPrice(o.totalCents, currency, language)}</div>
           </div>
@@ -234,7 +234,7 @@ function OrderCard({ order: o, locale, currency, language, highlight, busy, onBu
         </div>
 
         {/* Journey bar */}
-        <div className="mt-3 flex gap-1" aria-label={`Progress: ${o.status}`}>
+        <div className="mt-3 flex gap-1" aria-label={translate('Order progress: {status}', { status: statusLabel(o.status) })}>
           {JOURNEY.slice(1).map((s, i) => (
             <span
               key={s}
@@ -252,11 +252,11 @@ function OrderCard({ order: o, locale, currency, language, highlight, busy, onBu
       </Link>
 
       <div className="flex border-t border-outline-variant/50 divide-x divide-outline-variant/50">
-        <Link to={`/orders/${o.id}/track`} className="flex-1 py-2.5 text-center text-sm font-semibold text-primary hover:bg-primary/5">
+        <Link to={`/orders/${o.id}/track`} className="flex-1 py-2.5 min-h-[44px] inline-flex items-center justify-center text-center text-sm font-semibold text-primary hover:bg-primary/5">
           {ACTIVE.includes(o.status) ? translate("Track order") : translate("View details")}
         </Link>
         {(o.status === 'DELIVERED' || closed) && (
-          <button type="button" onClick={onBuyAgain} disabled={busy} className="flex-1 py-2.5 text-sm font-semibold text-on-surface hover:bg-surface-low disabled:opacity-60">
+          <button type="button" onClick={onBuyAgain} disabled={busy} className="flex-1 py-2.5 min-h-[44px] text-sm font-semibold text-on-surface hover:bg-surface-low disabled:opacity-60">
             {busy ? translate("Adding…") : translate("Buy again")}
           </button>
         )}

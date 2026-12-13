@@ -85,6 +85,9 @@ async function reload(id) {
 
 router.get('/deliveries', async (req, res, next) => {
   try {
+    if (req.query.scope && !['active', 'done'].includes(String(req.query.scope))) {
+      return res.status(400).json({ error: 'INVALID_FILTER', field: 'scope', allowed: ['active', 'done'] });
+    }
     const scope = req.query.scope === 'done' ? 'done' : 'active';
     const where = {
       driverId: req.user.id,
@@ -152,6 +155,7 @@ router.post('/location', async (req, res, next) => {
     res.json(await recordLocation(req.user, fix));
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+    if (err.code === 'INVALID_DELIVERY_STATE') return res.status(409).json({ error: 'INVALID_DELIVERY_STATE' });
     next(err);
   }
 });
@@ -162,6 +166,7 @@ router.post('/duty', async (req, res, next) => {
     res.json(await setDuty(req.user, onDuty));
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+    if (err.code === 'INVALID_DELIVERY_STATE') return res.status(409).json({ error: 'INVALID_DELIVERY_STATE' });
     next(err);
   }
 });
@@ -183,7 +188,15 @@ router.post('/deliveries/:id/pickup', async (req, res, next) => {
     }
 
     await prisma.$transaction(async (tx) => {
-      await tx.delivery.update({ where: { id: d.id }, data: { status: 'PICKED_UP', pickedUpAt: new Date() } });
+      const claimed = await tx.delivery.updateMany({
+        where: { id: d.id, driverId: req.user.id, status: 'ASSIGNED' },
+        data: { status: 'PICKED_UP', pickedUpAt: new Date() },
+      });
+      if (claimed.count === 0) {
+        const err = new Error('INVALID_DELIVERY_STATE');
+        err.code = 'INVALID_DELIVERY_STATE';
+        throw err;
+      }
       const updated = await tx.order.update({
         where: { id: d.orderId },
         data: {
@@ -221,7 +234,10 @@ router.post('/deliveries/:id/pickup', async (req, res, next) => {
       });
     }
     res.json({ delivery: await reload(d.id) });
-  } catch (err) { next(err); }
+  } catch (err) {
+    if (err.code === 'INVALID_DELIVERY_STATE') return res.status(409).json({ error: 'INVALID_DELIVERY_STATE' });
+    next(err);
+  }
 });
 
 const deliverBody = z.object({
@@ -244,14 +260,22 @@ router.post('/deliveries/:id/deliver', async (req, res, next) => {
     if (d.deliveryCode && data.code !== d.deliveryCode) {
       return res.status(400).json({ error: 'INVALID_DELIVERY_CODE' });
     }
-    // Cash-on-delivery: the courier must confirm they collected the full amount.
+    // Cash-on-delivery: the courier must confirm they collected exactly
+    // the amount due (over-collection would inflate cash-to-hand-in).
     if (d.codAmountCents > 0 && (data.codCollectedCents ?? 0) < d.codAmountCents) {
       return res.status(400).json({ error: 'COD_AMOUNT_SHORT', codAmountCents: d.codAmountCents });
     }
+    if (d.codAmountCents > 0 && (data.codCollectedCents ?? 0) > d.codAmountCents) {
+      return res.status(400).json({ error: 'COD_AMOUNT_OVER', codAmountCents: d.codAmountCents });
+    }
+    const orderBefore = await prisma.order.findUnique({ where: { id: d.orderId }, select: { status: true } });
+    if (!orderBefore || ['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(orderBefore.status)) {
+      return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
+    }
 
     await prisma.$transaction(async (tx) => {
-      await tx.delivery.update({
-        where: { id: d.id },
+      const claimed = await tx.delivery.updateMany({
+        where: { id: d.id, driverId: req.user.id, status: 'PICKED_UP' },
         data: {
           status: 'DELIVERED',
           deliveredAt: new Date(),
@@ -263,6 +287,11 @@ router.post('/deliveries/:id/deliver', async (req, res, next) => {
           failReason: null,
         },
       });
+      if (claimed.count === 0) {
+        const err = new Error('INVALID_DELIVERY_STATE');
+        err.code = 'INVALID_DELIVERY_STATE';
+        throw err;
+      }
       const order = await tx.order.findUnique({ where: { id: d.orderId } });
       const updated = await tx.order.update({
         where: { id: d.orderId },
@@ -297,6 +326,7 @@ router.post('/deliveries/:id/deliver', async (req, res, next) => {
     res.json({ delivery: await reload(d.id) });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+    if (err.code === 'INVALID_DELIVERY_STATE') return res.status(409).json({ error: 'INVALID_DELIVERY_STATE' });
     next(err);
   }
 });
@@ -309,12 +339,21 @@ router.post('/deliveries/:id/fail', async (req, res, next) => {
     const d = await loadOwn(req);
     if (!d) return res.status(404).json({ error: 'NOT_FOUND' });
     if (d.status !== 'PICKED_UP') return res.status(409).json({ error: 'INVALID_DELIVERY_STATE', currentStatus: d.status });
+    const orderBefore = await prisma.order.findUnique({ where: { id: d.orderId }, select: { status: true } });
+    if (!orderBefore || ['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(orderBefore.status)) {
+      return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
+    }
 
     await prisma.$transaction(async (tx) => {
-      await tx.delivery.update({
-        where: { id: d.id },
+      const claimed = await tx.delivery.updateMany({
+        where: { id: d.id, driverId: req.user.id, status: 'PICKED_UP' },
         data: { status: 'FAILED', failReason: reason, attempts: { increment: 1 } },
       });
+      if (claimed.count === 0) {
+        const err = new Error('INVALID_DELIVERY_STATE');
+        err.code = 'INVALID_DELIVERY_STATE';
+        throw err;
+      }
       // Order stays SHIPPED (goods are with Yobou); the timeline records the attempt.
       await tx.timelineEvent.create({
         data: { orderId: d.orderId, status: 'SHIPPED', actorId: req.user.id, actorRole: 'DRIVER', note: `Delivery attempt failed: ${reason}` },
@@ -332,6 +371,7 @@ router.post('/deliveries/:id/fail', async (req, res, next) => {
     res.json({ delivery: await reload(d.id) });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+    if (err.code === 'INVALID_DELIVERY_STATE') return res.status(409).json({ error: 'INVALID_DELIVERY_STATE' });
     next(err);
   }
 });

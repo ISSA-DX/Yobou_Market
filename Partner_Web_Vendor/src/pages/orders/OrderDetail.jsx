@@ -6,7 +6,6 @@ import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
 import LiveTracking from '../../components/LiveTracking';
 import { useApi, RetryError } from '../../useApi.jsx';
-import { useStore } from '../../store';
 import { formatPrice } from '../../lib/format';
 import { trackingUrl } from '../../lib/carrierTracking';
 import { productImage } from '../../lib/productImage';
@@ -25,8 +24,7 @@ const STATUS_STYLES = {
 
 export default function OrderDetail() {
   const { id } = useParams();
-  const user = useStore((s) => s.user);
-  const currency = user?.currency || 'XOF';
+  const currency = 'XOF'; // whole FCFA; ignore stale profile currency
   const { data, error, loading, refetch } = useApi(`/api/orders/${id}`);
 
   const [shipModal, setShipModal] = useState(false);
@@ -42,6 +40,7 @@ export default function OrderDetail() {
   const [cancelBusy, setCancelBusy] = useState(false);
 
   const [err, setErr] = useState('');
+  const [deliverBusy, setDeliverBusy] = useState(false);
 
   const order = data?.order;
 
@@ -82,7 +81,6 @@ export default function OrderDetail() {
     }
   }
 
-  const [deliverBusy, setDeliverBusy] = useState(false);
   async function submitDeliver() {
     if (deliverBusy) return;
     setDeliverBusy(true);

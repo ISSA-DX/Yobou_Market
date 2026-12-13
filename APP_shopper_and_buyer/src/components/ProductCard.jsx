@@ -7,7 +7,6 @@ import { formatPrice, DEFAULT_CURRENCY } from '../lib/format';
 import { replayAnimation } from '../lib/motion';
 import { t as translate } from '../i18n/core';
 
-const FREE_DELIVERY_CENTS = 5000;
 const LOW_STOCK = 5;
 
 /**
@@ -39,7 +38,6 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
   // Only real ratings are shown — never stars invented from other data.
   const hasRealRating = typeof product.rating === 'number' && product.rating > 0;
   const reviewCount = typeof product.reviewCount === 'number' ? product.reviewCount : 0;
-  const freeDelivery = product.priceCents >= FREE_DELIVERY_CENTS;
 
   async function handleAdd(e) {
     e.preventDefault();
@@ -160,11 +158,11 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
           </div>
           {addButton}
         </div>
-        <div className={`mt-1.5 text-label-sm font-semibold flex flex-wrap items-center gap-1 ${lowStock ? 'text-amber-600' : freeDelivery ? 'text-tertiary' : 'text-on-surface-variant'}`}>
+        <div className={`mt-1.5 text-label-sm font-semibold flex flex-wrap items-center gap-1 ${lowStock ? 'text-amber-600' : 'text-on-surface-variant'}`}>
           <Icon name={lowStock ? 'local_fire_department' : 'local_shipping'} className="text-[14px]" />
           {lowStock
             ? translate('Only {count} left', { count: productStock })
-            : freeDelivery ? translate("Free delivery") : translate('Delivery calculated at checkout')}
+            : translate('Delivery fee to be confirmed')}
         </div>
       </div>
     </div>

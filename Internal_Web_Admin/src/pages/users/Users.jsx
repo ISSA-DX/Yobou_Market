@@ -17,6 +17,7 @@ export default function Users() {
   const [total, setTotal] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [actionBusyId, setActionBusyId] = useState(null);
   const [filters, setFilters] = useState({ role: '', q: '' });
   const [page, setPage] = useState(0);
   const limit = 25;
@@ -41,8 +42,9 @@ export default function Users() {
   useEffect(() => { load(page); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [page]);
 
   async function setRole(u, role) {
-    if (role === u.role) return;
+    if (role === u.role || actionBusyId) return;
     if (!confirm(translate('Change {email} role to {role}?', { email: u.email, role: roleLabel(role) }))) return;
+    setActionBusyId(u.id);
     try {
       await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body: { role } });
       await load();
@@ -50,13 +52,17 @@ export default function Users() {
       alert(e?.data?.error === 'CANNOT_DEMOTE_SELF'
         ? translate('You cannot demote yourself while you are the only admin.')
         : translate('Could not change role.'));
+    } finally {
+      setActionBusyId(null);
     }
   }
 
   async function toggleDisabled(u) {
+    if (actionBusyId) return;
     const next = !u.disabledAt;
     const action = next ? 'disable' : 'enable';
     if (!confirm(translate(action === 'disable' ? 'Disable {email}?' : 'Re-enable {email}?', { email: u.email }))) return;
+    setActionBusyId(u.id);
     try {
       await api(`/api/admin/users/${u.id}`, { method: 'PATCH', body: { disabled: next } });
       await load();
@@ -64,12 +70,16 @@ export default function Users() {
       alert(e?.data?.error === 'CANNOT_DISABLE_ADMIN'
         ? translate('Cannot disable another admin.')
         : translate(action === 'disable' ? 'Could not disable user.' : 'Could not re-enable user.'));
+    } finally {
+      setActionBusyId(null);
     }
   }
 
   // Support: email the user a reset link and show it so it can be read out.
   async function sendReset(u) {
+    if (actionBusyId) return;
     if (!confirm(translate('Email a password-reset link to {email}?', { email: u.email }))) return;
+    setActionBusyId(u.id);
     try {
       const r = await api(`/api/admin/users/${u.id}/password-reset`, { method: 'POST' });
       let copied = false;
@@ -80,6 +90,8 @@ export default function Users() {
       );
     } catch (e) {
       alert(e?.data?.error === 'ACCOUNT_DISABLED' ? translate('Re-enable the account first.') : translate('Could not send the reset link.'));
+    } finally {
+      setActionBusyId(null);
     }
   }
 

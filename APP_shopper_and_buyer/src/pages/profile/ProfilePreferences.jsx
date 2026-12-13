@@ -64,7 +64,7 @@ export default function ProfilePreferences() {
         });
       }, 1500);
     } catch (e) {
-      setError(e.message || 'Could not save preference.');
+      setError(translate('Could not save preference. Please try again.'));
       // Revert local state to user value on failure.
       if (user) setPrefs((p) => ({ ...p, [field]: user[field] }));
     } finally {
@@ -92,7 +92,7 @@ export default function ProfilePreferences() {
         });
       }, 1500);
     } catch (e) {
-      setError(e.message || 'Could not save theme.');
+      setError(translate('Could not save theme. Please try again.'));
     } finally {
       setSavingFields((s) => {
         const next = new Set(s);
@@ -119,7 +119,7 @@ export default function ProfilePreferences() {
     <div className="min-h-screen bg-surface">
       <header className="sticky top-0 z-10 bg-surface/95 backdrop-blur border-b border-outline-variant/30">
         <div className="max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
-          <button type="button" onClick={() => navigate('/profile')} className="p-2 -ml-2 rounded-full hover:bg-surface-low">
+          <button type="button" onClick={() => navigate('/profile')} className="w-11 h-11 -ml-2 rounded-full hover:bg-surface-low flex items-center justify-center shrink-0" aria-label={translate("Back")}>
             <Icon name="arrow_back" className="text-[22px]" />
           </button>
           {/* text-on-surface dropped — v0.3.20 h1 default = brand blue. */}
@@ -188,7 +188,7 @@ export default function ProfilePreferences() {
                 value={prefs.currency}
                 onChange={(e) => change('currency', e.target.value)}
                 disabled={savingFields.has('currency')}
-                className="w-full rounded-lg border border-outline-variant/50 bg-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-60"
+                className="w-full min-h-[44px] rounded-lg border border-outline-variant/50 bg-surface px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-60"
               >
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -212,7 +212,7 @@ export default function ProfilePreferences() {
             <Toggle
               icon="local_shipping"
               label={translate("Order & shipping updates")}
-              desc="Get notified when your order is confirmed, shipped, and delivered."
+              desc={translate("Get notified when your order is confirmed, shipped, and delivered.")}
               checked={prefs.notifyShipping}
               onChange={() => toggle('notifyShipping')}
               busy={savingFields.has('notifyShipping')}
@@ -220,7 +220,7 @@ export default function ProfilePreferences() {
             <Toggle
               icon="receipt_long"
               label={translate("Order status changes")}
-              desc="Alerts when an order is paid, processing, or cancelled."
+              desc={translate("Alerts when an order is paid, processing, or cancelled.")}
               checked={prefs.notifyOrderUpdates}
               onChange={() => toggle('notifyOrderUpdates')}
               busy={savingFields.has('notifyOrderUpdates')}
@@ -228,7 +228,7 @@ export default function ProfilePreferences() {
             <Toggle
               icon="sell"
               label={translate("Promotions and deals")}
-              desc="Occasional emails about sales, new arrivals, and recommendations."
+              desc={translate("Occasional emails about sales, new arrivals, and recommendations.")}
               checked={prefs.notifyPromotions}
               onChange={() => toggle('notifyPromotions')}
               busy={savingFields.has('notifyPromotions')}
@@ -236,7 +236,7 @@ export default function ProfilePreferences() {
             <Toggle
               icon="campaign"
               label={translate("Marketing consent")}
-              desc="Allow Yobou to use your preferences to personalize offers."
+              desc={translate("Allow Yobou to use your preferences to personalize offers.")}
               checked={prefs.marketingConsent}
               onChange={() => toggle('marketingConsent')}
               busy={savingFields.has('marketingConsent')}
@@ -250,7 +250,7 @@ export default function ProfilePreferences() {
           <Toggle
             icon="data_saver_on"
             label={translate("Reduce data usage")}
-            desc="Disable auto-playing carousels, image zoom animations, and non-essential media."
+            desc={translate("Disable auto-playing carousels, image zoom animations, and non-essential media.")}
             checked={dataSaver}
             onChange={toggleDataSaver}
             busy={false}
@@ -261,7 +261,7 @@ export default function ProfilePreferences() {
           <h2 className="text-base font-semibold text-on-surface mb-2 flex items-center gap-2">
             <Icon name="info" className="text-[20px] text-primary" /> {translate("About")} </h2>
           <p className="text-sm text-on-surface-variant"> {translate("Yobou v1.0.0 ·")}{' '}
-            <Link to="/help" className="text-primary hover:underline">{translate("Help center")}</Link>
+            <Link to="/help" className="text-primary hover:underline inline-flex items-center min-h-[44px] px-1">{translate("Help center")}</Link>
           </p>
         </section>
       </main>
@@ -285,18 +285,18 @@ function Toggle({ icon, label, desc, checked, onChange, busy }) {
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={label}
         onClick={onChange}
         disabled={busy}
-        className={`relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary ${
-          checked ? 'bg-primary' : 'bg-outline-variant/50'
-        } ${busy ? 'opacity-60' : ''}`}
+        className="relative inline-flex h-11 w-12 shrink-0 items-center justify-center focus:outline-none focus:ring-2 focus:ring-primary rounded-full"
       >
-        <span
-          className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-            checked ? 'translate-x-6' : 'translate-x-1'
-          }`}
-          style={{ marginTop: '4px' }}
-        />
+        <span className={`relative block h-7 w-12 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-outline-variant/50'} ${busy ? 'opacity-60' : ''}`}>
+          <span
+            className={`absolute top-1 inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+              checked ? 'translate-x-6' : 'translate-x-1'
+            }`}
+          />
+        </span>
       </button>
     </div>
   );

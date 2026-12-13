@@ -25,6 +25,15 @@ const TERMINAL_STATUSES = ['DELIVERED', 'CANCELLED', 'REFUNDED'];
 // Vendors may only cancel orders that haven't shipped yet. Once an order
 // has been handed to a carrier, the customer must use the refund flow.
 const VENDOR_CANCEL_FROM = ['PAID', 'PROCESSING'];
+// COD orders sit in PLACED until the door — with card/mobile-money
+// paused that is every new order, so vendors must be able to ship and
+// cancel PLACED COD orders too.
+const vendorCancellable = (order) =>
+  VENDOR_CANCEL_FROM.includes(order.status)
+  || (order.status === 'PLACED' && order.paymentMethod === 'COD');
+const vendorShippable = (order) =>
+  ['PROCESSING', 'PAID'].includes(order.status)
+  || (order.status === 'PLACED' && order.paymentMethod === 'COD');
 
 const router = express.Router();
 router.use(requireAuth, requireApprovedVendor);
@@ -50,7 +59,13 @@ router.get('/mine', async (req, res, next) => {
   try {
     const vendorId = req.user.vendor.id;
     const where = { items: { some: { product: { vendorId } } } };
-    if (req.query.status) where.status = String(req.query.status);
+    if (req.query.status) {
+      const allowed = ['PLACED', 'PAID', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'];
+      if (!allowed.includes(String(req.query.status))) {
+        return res.status(400).json({ error: 'INVALID_FILTER', field: 'status', allowed });
+      }
+      where.status = String(req.query.status);
+    }
 
     // Optional date range — createdAt >= from (inclusive) and < to+1day (exclusive end-of-day).
     const fromStr = req.query.from ? String(req.query.from) : null;
@@ -59,11 +74,13 @@ router.get('/mine', async (req, res, next) => {
       where.createdAt = {};
       if (fromStr) {
         const d = new Date(fromStr);
-        if (!Number.isNaN(d.getTime())) where.createdAt.gte = d;
+        if (Number.isNaN(d.getTime())) return res.status(400).json({ error: 'INVALID_FILTER', field: 'from' });
+        where.createdAt.gte = d;
       }
       if (toStr) {
         const d = new Date(toStr);
-        if (!Number.isNaN(d.getTime())) {
+        if (Number.isNaN(d.getTime())) return res.status(400).json({ error: 'INVALID_FILTER', field: 'to' });
+        {
           // Treat `to` as inclusive end-of-day: bump to next day midnight.
           d.setUTCHours(23, 59, 59, 999);
           where.createdAt.lte = d;
@@ -110,7 +127,7 @@ router.post('/:id/ship', async (req, res, next) => {
     if (['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(order.status)) {
       return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
     }
-    if (order.status !== 'PROCESSING' && order.status !== 'PAID') {
+    if (!vendorShippable(order)) {
       return res.status(400).json({ error: 'NOT_READY_TO_SHIP', currentStatus: order.status });
     }
     if (await courierManaged(order.id)) {
@@ -118,6 +135,9 @@ router.post('/:id/ship', async (req, res, next) => {
     }
 
     const estimatedDelivery = data.estimatedDelivery ? new Date(data.estimatedDelivery) : null;
+    if (estimatedDelivery && Number.isNaN(estimatedDelivery.getTime())) {
+      return res.status(400).json({ error: 'INVALID_INPUT', issues: [{ path: ['estimatedDelivery'], message: 'Invalid date' }] });
+    }
     const updated = await prisma.$transaction(async (tx) => {
       return tx.order.update({
         where: { id: order.id },
@@ -182,6 +202,8 @@ router.post('/:id/deliver', async (req, res, next) => {
         where: { id: order.id },
         data: {
           status: 'DELIVERED',
+          paymentTxnId: order.paymentMethod === 'COD' && !order.paymentTxnId
+            ? `COD-${order.id.slice(-8).toUpperCase()}` : undefined,
           timeline: {
             create: {
               status: 'DELIVERED',
@@ -228,7 +250,7 @@ router.post('/:id/cancel', async (req, res, next) => {
     if (TERMINAL_STATUSES.includes(order.status)) {
       return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
     }
-    if (!VENDOR_CANCEL_FROM.includes(order.status)) {
+    if (!vendorCancellable(order)) {
       return res.status(400).json({
         error: 'NOT_CANCELLABLE_BY_VENDOR',
         currentStatus: order.status,
@@ -236,7 +258,20 @@ router.post('/:id/cancel', async (req, res, next) => {
       });
     }
 
+    if (await courierManaged(order.id)) {
+      return res.status(409).json({ error: 'COURIER_MANAGED' });
+    }
+
     const updated = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.order.updateMany({
+        where: { id: order.id, status: { notIn: TERMINAL_STATUSES } },
+        data: { status: 'CANCELLED' },
+      });
+      if (claimed.count === 0) {
+        const err = new Error('ORDER_ALREADY_FINAL');
+        err.code = 'ORDER_ALREADY_FINAL';
+        throw err;
+      }
       if (data.restoreStock) {
         // Only restore stock for the vendor's own products — we shouldn't
         // touch stock belonging to other vendors on the same order.
@@ -246,6 +281,12 @@ router.post('/:id/cancel', async (req, res, next) => {
             where: { id: item.productId },
             data: { stock: { increment: item.quantity } },
           });
+          if (item.variantId) {
+            await tx.productVariant.update({
+              where: { id: item.variantId },
+              data: { stock: { increment: item.quantity } },
+            }).catch(() => {});
+          }
         }
       }
       await releaseCoupon(tx, order.id);
@@ -295,6 +336,7 @@ router.post('/:id/cancel', async (req, res, next) => {
     });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+    if (err.code === 'ORDER_ALREADY_FINAL') return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
     next(err);
   }
 });

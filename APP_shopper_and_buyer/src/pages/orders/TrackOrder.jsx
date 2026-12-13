@@ -41,26 +41,23 @@ export default function TrackOrder() {
   const eta = useMemo(() => {
     if (!order) return { label: translate("ETA"), value: '—' };
     if (order.status === 'DELIVERED') {
-      const delivered = order.timeline?.find((e) => e.status === 'DELIVERED')?.at;
-      return delivered
+      const delivered = (Array.isArray(order.timeline) ? order.timeline : []).find((e) => e.status === 'DELIVERED')?.at;
+      return delivered && Number.isFinite(new Date(delivered).getTime())
         ? { label: translate("Delivered"), value: new Date(delivered).toLocaleDateString(locale, { dateStyle: 'medium' }) }
-        : { label: translate("Delivered"), value: 'Delivered' };
+        : { label: translate("Delivered"), value: translate("Delivered") };
     }
     if (order.status === 'CANCELLED') {
-      return { label: translate("Status"), value: 'Cancelled' };
+      return { label: translate("Status"), value: translate("Cancelled") };
     }
-    // Prefer the admin/vendor-set ETA if present.
-    if (order.estimatedDelivery) {
+    // Only an admin/vendor-set ETA is shown. Inventing a date
+    // (createdAt + 2 days) promised a delivery day nobody set.
+    if (order.estimatedDelivery && Number.isFinite(new Date(order.estimatedDelivery).getTime())) {
       return {
         label: translate("ETA"),
         value: new Date(order.estimatedDelivery).toLocaleDateString(locale, { weekday: 'long', month: 'short', day: 'numeric' }),
       };
     }
-    const date = new Date(new Date(order.createdAt).getTime() + 2 * 86400000);
-    return {
-      label: translate("ETA"),
-      value: date.toLocaleDateString(locale, { weekday: 'long', month: 'short', day: 'numeric' }),
-    };
+    return { label: translate("ETA"), value: translate("To be confirmed") };
   }, [order, locale]);
 
   const address = useMemo(() => {
@@ -77,7 +74,7 @@ export default function TrackOrder() {
   // Refund eligibility: only when DELIVERED and within the 15-day window of delivery.
   const refundEligibility = useMemo(() => {
     if (!order || order.status !== 'DELIVERED') return { eligible: false, reason: '' };
-    const deliveredAt = order.timeline?.find((e) => e.status === 'DELIVERED')?.at
+    const deliveredAt = (Array.isArray(order.timeline) ? order.timeline : []).find((e) => e.status === 'DELIVERED')?.at
       || order.updatedAt;
     const days = (Date.now() - new Date(deliveredAt).getTime()) / (24 * 60 * 60 * 1000);
     if (days > REFUND_WINDOW_DAYS) {
@@ -105,9 +102,9 @@ export default function TrackOrder() {
   return (
     <div className="pb-24">
       <header className="flex items-center justify-between px-4 h-14">
-        <Link to="/orders" className="p-2 -ml-2"><Icon name="arrow_back" className="text-[24px]" /></Link>
+        <Link to="/orders" className="w-11 h-11 -ml-2 flex items-center justify-center shrink-0" aria-label={translate("Back")}><Icon name="arrow_back" className="text-[24px]" /></Link>
         <h1 className="font-bold">{translate("Track Order")}</h1>
-        <Link to="/cart" className="p-2"><Icon name="shopping_bag" className="text-[24px]" /></Link>
+        <Link to="/cart" className="w-11 h-11 flex items-center justify-center shrink-0" aria-label={translate("Cart")}><Icon name="shopping_bag" className="text-[24px]" /></Link>
       </header>
 
       <div className="px-4 space-y-4">
@@ -141,7 +138,7 @@ export default function TrackOrder() {
         <div className="reveal reveal-fade-up card p-4">
           <h3 className="font-bold mb-3">{translate("Items in this order")}</h3>
           <div className="reveal-stagger stagger-left space-y-3">
-            {(order.items || []).map((it) => {
+            {(Array.isArray(order.items) ? order.items : []).map((it) => {
               if (!it?.product) return null;
               const lineTotal = (it.priceCents || 0) * (it.quantity || 1);
               return (
@@ -233,7 +230,7 @@ function StatusHero({ order, eta, locale }) {
           {/* text-white: overrides the global h2 colour on the gradient. */}
           <h2 className="text-headline-md font-extrabold text-white">{translate(h.title)}</h2>
           <p className="mt-0.5 text-sm text-white/85">{sub}</p>
-          <p className="mt-2 text-label-md text-white/70"> {translate("Order #")}{order.id.slice(-8).toUpperCase()} · {new Date(order.createdAt).toLocaleDateString(locale, { dateStyle: 'medium' })}
+          <p className="mt-2 text-label-md text-white/70"> {translate("Order #")}{String(order.id || '').slice(-8).toUpperCase()} · {new Date(order.createdAt).toLocaleDateString(locale, { dateStyle: 'medium' })}
           </p>
         </div>
       </div>
@@ -264,10 +261,10 @@ function TrackingCard({ order, carrierUrl }) {
         </div>
         <div className="flex-1 min-w-0">
           <div className="font-semibold">
-            {order.carrier ? `Shipped with ${order.carrier}` : translate("Shipped by the store")}
+            {order.carrier ? translate('Shipped with {carrier}', { carrier: order.carrier }) : translate("Shipped by the store")}
           </div>
           <div className="text-sm text-on-surface-variant">
-            {order.trackingNumber ? `Tracking ${order.trackingNumber}` : translate("No tracking number yet")}
+            {order.trackingNumber ? translate('Tracking {number}', { number: order.trackingNumber }) : translate("No tracking number yet")}
           </div>
         </div>
         {carrierUrl && (
@@ -275,7 +272,7 @@ function TrackingCard({ order, carrierUrl }) {
             href={carrierUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-primary font-semibold text-sm whitespace-nowrap"
+            className="text-primary font-semibold text-sm whitespace-nowrap inline-flex items-center min-h-[44px] px-2"
           > {translate("Track ↗")} </a>
         )}
       </div>
@@ -313,7 +310,7 @@ function RefundSection({ order, eligibility, onRefunded }) {
         ? translate('Refund window has passed.')
         : e.data?.error === 'REFUND_ALREADY_EXISTS'
         ? translate('You already have a refund request for this order.')
-        : (e.data?.error || 'Could not submit refund request.'));
+        : translate('Could not submit refund request.'));
     } finally {
       setBusy(false);
     }
@@ -325,7 +322,7 @@ function RefundSection({ order, eligibility, onRefunded }) {
         <Icon name="check_circle" className="text-[24px]" />
         <div>
           <div className="font-semibold">{translate("This order has been refunded.")}</div>
-          <div className="text-label-md">{translate("Stock has been restored and any card payment will appear on your statement.")}</div>
+          <div className="text-label-md">{translate("Stock has been restored. Our team will confirm how your refund is paid.")}</div>
         </div>
       </div>
     );
@@ -359,6 +356,7 @@ function RefundSection({ order, eligibility, onRefunded }) {
       {open && (
         <div className="mt-4 space-y-3">
           <textarea
+            aria-label={translate("Refund reason")}
             className="input min-h-24"
             placeholder={translate("Tell us what's wrong (item damaged, wrong size, didn't arrive as described, etc.)")}
             value={reason}

@@ -6,6 +6,7 @@ import { useNotifications } from '../lib/useNotifications';
 import Icon from './Icon';
 import partnerMark from '../assets/yobou-logo-express-mark.svg';
 import { t as translate, getLocale } from '../i18n/core';
+import { notificationPath } from '../lib/notificationLink';
 
 function NotificationBell() {
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications(20);
@@ -15,7 +16,8 @@ function NotificationBell() {
   function handleClick(note) {
     markRead(note.id);
     setOpen(false);
-    if (note.link) navigate(note.link);
+    const path = notificationPath(note.link);
+    if (path) navigate(path);
   }
 
   return (

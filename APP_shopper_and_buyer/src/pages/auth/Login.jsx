@@ -68,13 +68,13 @@ export default function Login() {
 
       const from = location.state?.from?.pathname;
 
-      if (from && from !== '/login') {
+      // No /admin route in the shopper app (admins use the separate
+      // admin app) — that path dead-ended on the catch-all redirect.
+      if (from && from !== '/login' && !from.startsWith('/admin')) {
 
         navigate(from, { replace: true });
 
-      } else if (user.role === 'ADMIN') navigate('/admin/dashboard');
-
-      else navigate('/home');
+      } else navigate('/home');
 
     } catch (e) {
 
@@ -165,7 +165,7 @@ export default function Login() {
             {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Sign in")} </button>
 
           <div className="text-center">
-            <Link to="/forgot-password" className="text-sm text-primary font-medium">{translate("Forgot password?")}</Link>
+            <Link to="/forgot-password" className="text-sm text-primary font-medium inline-flex items-center min-h-[44px] px-3">{translate("Forgot password?")}</Link>
           </div>
 
         </form>
@@ -265,7 +265,7 @@ export default function Login() {
               }
 
             }}
-            className="w-full text-sm text-on-surface-variant hover:text-primary py-2 disabled:opacity-50"
+            className="w-full text-sm text-on-surface-variant hover:text-primary py-2 min-h-[44px] disabled:opacity-50"
           >
             {guestBusy ? '…' : translate("Continue without an account →")}
 
@@ -293,11 +293,11 @@ function humanizeError(e) {
 
   if (code === 'CORS_BLOCKED') {
 
-    return msg || "This app is not allowed to reach the server. The operator must add this app's origin to CORS_ORIGIN.";
+    return translate("This app is not allowed to reach the server. Please contact Yobou support.");
 
   }
 
-  if (code === 'NETWORK_ERROR') return msg || 'Cannot reach the server. Check your internet connection.';
+  if (code === 'NETWORK_ERROR') return translate('Cannot reach the server. Check your internet connection.');
 
   if (code === 'INVALID_CREDENTIALS') return translate('Email or password is incorrect.');
 

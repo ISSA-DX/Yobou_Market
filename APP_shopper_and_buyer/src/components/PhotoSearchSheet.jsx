@@ -57,7 +57,7 @@ export default function PhotoSearchSheet({ open, onClose, onPick }) {
                 <h2 id="photo-sheet-h" className="text-title-lg font-bold">{translate("Search with a photo")}</h2>
                 <p className="text-sm text-on-surface-variant">{translate("Snap a product or pick a picture — we'll find it, or the closest match, on Yobou.")}</p>
               </div>
-              <button type="button" onClick={onClose} className="p-1.5 -mr-1.5 rounded-full hover:bg-surface-low" aria-label={translate("Close")}>
+              <button type="button" onClick={onClose} className="w-11 h-11 -mr-2 flex items-center justify-center rounded-full hover:bg-surface-low" aria-label={translate("Close")}>
                 <Icon name="close" />
               </button>
             </div>

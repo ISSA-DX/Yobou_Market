@@ -10,7 +10,7 @@ import { t as translate } from '../i18n/core';
 //   import { toast } from '../../lib/toast';
 //   toast.success('Added to cart');
 //   toast.error('Could not save');
-//   toast.info('Free shipping unlocked');
+//   toast.info('Delivery fee to be confirmed');
 //   toast.success('Added to cart', { action: { label: 'View cart', to: '/cart' } });
 //   toast.addedToCart(product)   // the standard add-to-cart confirmation
 //

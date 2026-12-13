@@ -17,7 +17,7 @@ async function issueResetLink(user) {
     data: { userId: user.id, tokenHash: hash(token), expiresAt: new Date(Date.now() + TTL_MINUTES * 60 * 1000) },
   });
   const url = appUrl(appForRole(user.role), `reset-password?token=${token}`);
-  await sendMail({ to: user.email, ...resetPasswordEmail({ name: user.name, url, minutes: TTL_MINUTES }) });
+  await sendMail({ to: user.email, ...resetPasswordEmail({ name: user.name, url, minutes: TTL_MINUTES, language: user.language }) });
   return { url, expiresInMinutes: TTL_MINUTES };
 }
 
@@ -28,11 +28,20 @@ async function consumeResetToken(token, newPassword) {
     throw new Error('RESET_TOKEN_INVALID');
   }
   const passwordHash = await bcrypt.hash(newPassword, 12);
-  // passwordChangedAt revokes every session issued with the old password.
-  const [, user] = await prisma.$transaction([
-    prisma.passwordResetToken.update({ where: { id: row.id }, data: { usedAt: new Date() } }),
-    prisma.user.update({ where: { id: row.userId }, data: { passwordHash, passwordChangedAt: new Date() } }),
-  ]);
+  // Conditional claim: the same link submitted twice concurrently must
+  // only reset the password once. passwordChangedAt revokes every
+  // session issued with the old password.
+  const user = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.passwordResetToken.updateMany({
+      where: { id: row.id, usedAt: null, expiresAt: { gte: new Date() } },
+      data: { usedAt: new Date() },
+    });
+    if (claimed.count === 0) throw new Error('RESET_TOKEN_INVALID');
+    return tx.user.update({
+      where: { id: row.userId },
+      data: { passwordHash, passwordChangedAt: new Date() },
+    });
+  });
   return user;
 }
 

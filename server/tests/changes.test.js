@@ -130,7 +130,7 @@ describe('Product Changes API', { concurrency: 1 }, () => {
     const note1Meta = JSON.parse(note1.meta || '{}');
     assert.equal(note1Meta.changeId, changeId, 'meta carries the change id for deep linking');
     assert.equal(note1Meta.action, 'CREATE');
-    assert.match(note1.title, /submitted a new product: Notified Item/);
+    assert.match(note1.title, /a soumis un nouveau produit : Notified Item/);
 
     // The other admin sees the same row.
     const note2 = inbox2.body.notifications.find((n) => n.kind === 'product_change_submitted');

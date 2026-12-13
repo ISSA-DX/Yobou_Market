@@ -73,7 +73,10 @@ router.get('/analytics', async (req, res, next) => {
       }),
       prisma.order.count({
         where: {
-          status: { in: ['PAID', 'PROCESSING', 'SHIPPED'] },
+          OR: [
+            { status: { in: ['PAID', 'PROCESSING', 'SHIPPED'] } },
+            { status: 'PLACED', paymentMethod: 'COD' },
+          ],
           items: { some: { product: { vendorId } } },
         },
       }),

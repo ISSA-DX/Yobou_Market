@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import Icon from '../../components/Icon';
 import { api } from '../../api';
 import { useApi, RetryError } from '../../useApi.jsx';
-import { useStore } from '../../store';
 import { toast } from '../../lib/toast';
 import { t as translate } from '../../i18n/core';
+import { notificationPath } from '../../lib/notificationLink';
 
 function timeAgo(iso) {
   if (!iso) return '';
@@ -21,7 +21,6 @@ function timeAgo(iso) {
 }
 
 export default function Notifications() {
-  const user = useStore((s) => s.user);
   const { data, error, loading, refetch } = useApi('/api/notifications/mine?limit=50');
   const list = Array.isArray(data?.notifications) ? data.notifications : [];
   const unread = list.filter((n) => !n.readAt).length;
@@ -96,10 +95,10 @@ export default function Notifications() {
                 )}
                 <div className="text-label-sm text-on-surface-variant mt-1">
                   {timeAgo(n.createdAt)}
-                  {n.link && (
+                  {notificationPath(n.link) && (
                     <>
                       {' · '}
-                      <Link to={n.link} className="text-primary hover:underline inline-flex items-center min-h-[36px] px-1">{translate("View")}</Link>
+                      <Link to={notificationPath(n.link)} className="text-primary hover:underline inline-flex items-center min-h-[44px] px-2">{translate("View")}</Link>
                     </>
                   )}
                 </div>

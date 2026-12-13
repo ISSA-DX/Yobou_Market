@@ -307,7 +307,7 @@ export default function CategoryPicker({ value, onChange, id, error }) {
                   onChange={(e) => { setFilter(e.target.value); setHighlight(0); }}
                   onKeyDown={onFilterKeyDown}
                   placeholder={translate("Filter categories…")}
-                  className="w-full px-2 py-1.5 text-sm rounded border border-outline-variant/40 focus:outline-none focus:border-primary"
+                  className="w-full px-2 py-1.5 min-h-[44px] text-sm rounded border border-outline-variant/40 focus:outline-none focus:border-primary"
                   aria-label={translate("Filter categories")}
                 />
               </div>

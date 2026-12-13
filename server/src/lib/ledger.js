@@ -49,7 +49,7 @@ async function recordEarnings(db, orderId) {
         amountCents: gross - commission,
         note: `Order #${orderId.slice(-6).toUpperCase()} delivered`,
       },
-    });
+    }).catch((e) => { if (e.code !== 'P2002') throw e; }); // concurrent deliver: already credited
   }
 }
 
@@ -78,7 +78,7 @@ async function recordRefund(db, orderId, refundCents) {
         amountCents: -(gross - commission),
         note: `Order #${orderId.slice(-6).toUpperCase()} refunded`,
       },
-    });
+    }).catch((e) => { if (e.code !== 'P2002') throw e; }); // concurrent refund approval
   }
 }
 

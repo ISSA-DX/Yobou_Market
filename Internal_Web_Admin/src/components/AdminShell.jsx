@@ -7,6 +7,7 @@ import { useNotificationStream } from '../lib/useSse';
 import Icon from './Icon';
 import yobouMark from '../assets/yobou-logo-express-mark.svg';
 import { t as translate, getLocale } from '../i18n/core';
+import { notificationPath } from '../lib/notificationLink';
 
 // PendingBadges — counts for the sidebar (Changes / Refunds).
 //
@@ -121,7 +122,8 @@ function NotificationBell() {
   function handleClick(note) {
     markRead(note.id);
     setOpen(false);
-    if (note.link) navigate(note.link);
+    const path = notificationPath(note.link);
+    if (path) navigate(path);
   }
 
   return (
