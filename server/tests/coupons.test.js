@@ -120,6 +120,6 @@ test('order confirmation email is sent with the discount line', async () => {
   await order(s, 'MAIL5');
   const mail = outbox.find((m) => m.to === s.shopper.email);
   assert.ok(mail, 'confirmation email sent');
-  assert.match(mail.subject, /Order #\w+ confirmed/);
+  assert.match(mail.subject, /Commande #\w+ confirmée/);
   assert.match(mail.html, /Promo MAIL5/);
 });

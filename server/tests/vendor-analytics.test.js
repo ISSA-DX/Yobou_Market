@@ -86,13 +86,13 @@ test('vendor analytics returns kpis + revenueByDay + topProducts scoped to vendo
     .set('Authorization', `Bearer ${cToken}`)
     .send({ productId: alpha.id, quantity: 1 })
     .expect(201);
-  await request(app).post('/api/orders')
+  const placed = await request(app).post('/api/orders')
     .set('Authorization', `Bearer ${cToken}`)
-    .send({
-      addressId: addr.id, paymentMethod: 'CARD',
-      card: { number: '4111111111111111', name: 'Analytics Customer', cvv: '123', expiry: '12/30' },
-    })
+    .send({ addressId: addr.id, paymentMethod: 'COD' })
     .expect(201);
+  // COD cash not yet collected is not revenue; advance to PROCESSING so the
+  // sale counts in analytics revenue/top-products.
+  await prisma.order.update({ where: { id: placed.body.order.id }, data: { status: 'PROCESSING' } });
 
   // Hit the analytics endpoint.
   const res = await request(app).get('/api/vendor/analytics?days=14')

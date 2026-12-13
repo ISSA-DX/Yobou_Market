@@ -62,7 +62,10 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
     }
     if (data.action === 'UPDATE'
       && !['name', 'description', 'priceCents', 'compareAtPriceCents', 'category', 'subcategory',
-        'imageUrls', 'stock', 'status', 'variants', 'extraCategories'].some((k) => data[k] !== undefined)) {
+        'imageUrls', 'stock', 'status', 'variants', 'extraCategories',
+        'showOnHome', 'showOnDeals', 'showOnFlashDeals', 'showOnSearch', 'showOnRecentDeals',
+        'showOnNewArrivals', 'showOnCategorySpotlight', 'showOnBestSellers',
+        'dealStartsAt', 'dealEndsAt', 'homePinOrder'].some((k) => data[k] !== undefined)) {
       return res.status(400).json({ error: 'NO_OP' });
     }
 

@@ -454,8 +454,8 @@ router.patch('/orders/:id', async (req, res, next) => {
     if (data.estimatedDelivery !== undefined) {
       updates.estimatedDelivery = data.estimatedDelivery ? new Date(data.estimatedDelivery) : null;
     }
-    if (Object.keys(updates).length === 0) return res.status(400).json({ error: 'NO_OP' });
     if (data.cancelReason !== undefined) updates.cancelReason = data.cancelReason;
+    if (Object.keys(updates).length === 0) return res.status(400).json({ error: 'NO_OP' });
 
     const order = await prisma.order.update({
       where: { id: req.params.id },

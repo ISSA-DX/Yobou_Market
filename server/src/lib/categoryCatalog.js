@@ -42,7 +42,7 @@ const CATEGORY_CATALOG = [
     faqs: [
       { q: 'Are the electronics on Yobou genuine?', a: 'Every seller is approved by Yobou before they can list. If an item arrives different from its listing, open a return from your order and our team will step in.' },
       { q: 'What if my device stops working?', a: 'Start with the warranty details on the product page, then contact the seller from your order. If you can’t reach a resolution, Yobou support can mediate.' },
-      { q: 'Can I pay with mobile money?', a: 'Yes. Mobile money, card and other supported methods are shown at checkout for your region.' },
+      { q: 'How can I pay?', a: 'Cash on delivery is the only active payment method. Card, PayPal and mobile money are paused.' },
     ],
   },
   {

@@ -95,6 +95,10 @@ describe('Refunds API', { concurrency: 1 }, () => {
       where: { id: order.id },
       data: { updatedAt: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000) },
     });
+    await prisma.timelineEvent.updateMany({
+      where: { orderId: order.id, status: 'DELIVERED' },
+      data: { at: new Date(Date.now() - 16 * 24 * 60 * 60 * 1000) },
+    });
     await request(app)
       .post('/api/refunds')
       .set('Authorization', `Bearer ${shopper.token}`)
