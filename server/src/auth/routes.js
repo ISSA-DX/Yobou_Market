@@ -31,9 +31,15 @@ const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 // user.id (the visitor re-logged-in as themselves, not as a new user).
 async function transferGuestCart(guestId, newId) {
   if (!guestId || guestId === newId) return 0;
-  const items = await prisma.cartItem.findMany({ where: { userId: guestId } });
+  const items = await prisma.cartItem.findMany({
+    where: { userId: guestId },
+    include: { variant: { select: { active: true } } },
+  });
   if (items.length === 0) return 0;
   for (const item of items) {
+    // A variant deactivated since the guest carted it must not enter
+    // the signed-in cart (same rule as POST /api/cart).
+    if (item.variant && item.variant.active === false) continue;
     const existing = await prisma.cartItem.findFirst({
       where: {
         userId: newId,

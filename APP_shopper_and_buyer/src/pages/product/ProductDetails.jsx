@@ -6,13 +6,20 @@ import Icon from '../../components/Icon';
 import { categoryPath } from '../../lib/categoryTheme';
 import { toast } from '../../lib/toast';
 import { useApi, RetryError } from '../../useApi.jsx';
-import { productImages } from '../../lib/productImage';
+import { productImages, imageUrlsOf } from '../../lib/productImage';
 import { colorToHex } from '../../lib/colorSwatch';
 import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
 import { useCatalogStream } from '../../lib/useSse';
 import { useRecentlyViewed } from '../../lib/useRecentlyViewed';
 import ProductDescriptionTabs from './ProductDescriptionTabs';
 import RelatedProducts from './RelatedProducts';
+import {
+  variantsOf, presentDimensions, dimensionOptions, dimensionValue,
+  defaultVariant as pickDefaultVariant, picksOf, findVariant,
+  isOptionAvailable, pickOption, isVariantAvailable, variantStock,
+  variantUnitPriceCents, variantLabel, qualityLabel, isFabric, isReadyMade,
+  demographicLabel,
+} from '../../lib/variant';
 import { t as translate } from '../../i18n/core';
 
 export default function ProductDetails() {
@@ -60,120 +67,73 @@ export default function ProductDetails() {
   const [err, setErr] = useState('');
   const carouselRef = useRef(null);
 
-  // Variant selection state. Initialised lazily from `p.variants` so
-  // we don't re-pick on every refetch — the chosen variant stays sticky
-  // until the user changes it or the variant list itself changes.
-  const variants = Array.isArray(p?.variants) ? p.variants : [];
-  const [pickedColor, setPickedColor] = useState('');
-  const [pickedSize, setPickedSize] = useState('');
+  // Variant selection state: one pick per dimension present on the
+  // product (colour → size/format → material → quality). Ready-made
+  // clothes and fabric share this matrix; STANDARD products with legacy
+  // colour/size rows keep working through the same code.
+  // Memoised on the product object: a fresh array per render would
+  // churn the carousel-image identity and reset the swipe position.
+  const variants = useMemo(() => variantsOf(p), [p]);
+  const dimensions = useMemo(() => presentDimensions(variants), [variants]);
+  const [picks, setPicks] = useState({});
+  const fabric = isFabric(p);
+  const readyMade = isReadyMade(p);
 
-  // Amazon-style "quick-pick" default: pick the variant row (color ×
-  // size) that has the highest stock. Picking a SINGLE ROW rather than
-  // independently picking the top color AND the top size guarantees
-  // the auto-picked pair actually exists in the variant matrix — the
-  // old "most-common color × most-common size" algo could collapse to
-  // an OOS combo (e.g. Black has no M), which left the Add-to-Cart
-  // button silently disabled on PDP load. This single-row pick is the
-  // fix: it's a real variant, it has inventory, and exactMatch is true
-  // before the shopper touches anything.
-  const defaultVariant = useMemo(() => {
-    if (variants.length === 0) return null;
-    let best = variants[0];
-    for (const v of variants) {
-      const vStock = typeof v.stock === 'number' ? v.stock : 0;
-      const bestStock = typeof best.stock === 'number' ? best.stock : 0;
-      if (vStock > bestStock) best = v;
-    }
-    return best;
-  }, [variants]);
-  const defaultSize = defaultVariant ? defaultVariant.size : '';
-  const defaultColor = defaultVariant ? defaultVariant.color : '';
-
-  useEffect(() => {
-    if (variants.length === 0) {
-      setPickedColor('');
-      setPickedSize('');
-      return;
-    }
-    // Snap to the highest-stock variant when the current (color, size)
-    // pair doesn't correspond to any variant row — covers both first
-    // visit (gives the shopper a sensible default) and live-sync
-    // deletion (a vendor just removed the variant the user was on).
-    if (!variants.some((v) => v.color === pickedColor && v.size === pickedSize)) {
-      setPickedColor(defaultColor);
-      setPickedSize(defaultSize);
-    }
-  }, [variants, pickedColor, pickedSize, defaultColor, defaultSize]);
-
-  const uniqueColors = useMemo(() => {
-    const s = new Set();
-    variants.forEach((v) => v.color && s.add(v.color));
-    return Array.from(s);
-  }, [variants]);
-  const uniqueSizes = useMemo(() => {
-    const s = new Set();
-    variants.forEach((v) => v.size && s.add(v.size));
-    return Array.from(s);
-  }, [variants]);
-
-  // Look up the matching variant row from the (color, size) pair. If
-  // the pair doesn't exist (e.g. Black × XL not stocked) we still let
-  // the shopper see the price + images but the "Add to cart" button
-  // stays disabled with an explanatory message.
-  const selectedVariant = useMemo(() => {
-    if (variants.length === 0) return null;
-    const exact = variants.find((v) => v.color === pickedColor && v.size === pickedSize);
-    if (exact) return exact;
-    // Fall back to "any variant with the picked color" so the live
-    // stock hint still reflects something sensible.
-    return variants.find((v) => v.color === pickedColor) || variants[0];
-  }, [variants, pickedColor, pickedSize]);
-
-  // Carousel images: prefer the picked color's per-row imageUrls if any
-  // variants are defined and the picked color has its own photos,
-  // otherwise fall back to the product-level imageUrls. This is the
-  // "shopper sees the red shirt when they pick Red" behavior.
-  const pickedVariantImages = useMemo(() => {
-    if (variants.length === 0 || !pickedColor) return null;
-    const match = variants.find(
-      (v) => v.color === pickedColor && Array.isArray(v.imageUrls) && v.imageUrls.length > 0,
-    );
-    return match ? match.imageUrls : null;
-  }, [variants, pickedColor]);
-
-  const hasVariants = variants.length > 0;
-  const variantStock = selectedVariant ? selectedVariant.stock : null;
-  // CRITICAL defensive: this line fires during the FIRST render,
-  // before useApi's data resolves. At that point `p === undefined`
-  // (because `data?.product` short-circuits). The `if (!p) return
-  // Loading…` early-exit only runs LATER (after the hooks), which
-  // means every derived constant above the early-exit MUST tolerate
-  // `p === undefined`. The unguarded `p.stock === 0` was throwing a
-  // TypeError that, captured by the route's ErrorBoundary, blanked
-  // the PDP and made the sticky "Add to cart" button unreachable —
-  // and the shopper interpreted it as "add to cart doesn't work".
-  // The optional-chained `p?.stock === 0` returns `false` for
-  // undefined products, which trivially keeps the button enabled
-  // during the loading flash (the early-exit shows Loading… anyway).
-  const outOfStock = hasVariants
-    ? (variantStock === null || variantStock === 0)
-    : p?.stock === 0;
-  const exactMatch = hasVariants
-    && variants.some((v) => v.color === pickedColor && v.size === pickedSize);
-  // Urgency-stock number used by the inline "Only N left" hint on
-  // the delivery card. For a variant product we use the picked
-  // variant's stock ONLY when the (color, size) pair is exact —
-  // if the colour is picked but the size isn't stocked we don't
-  // invent urgency. For a non-variant product we fall back to
-  // p.stock. Wrapped in useMemo to match the file's pattern for
-  // derived values (defaultSize, uniqueColors, images, etc.).
-  const stockForUrgency = useMemo(
-    () => (hasVariants
-      ? (exactMatch ? (variantStock || 0) : 0)
-      : (p?.stock || 0)),
-    [hasVariants, exactMatch, variantStock, p?.stock],
+  // Open on the best-stocked buyable row so the auto-picked combination
+  // actually exists and can be added immediately. Derived synchronously
+  // (not in an effect) so the first paint already shows that row's
+  // price/photo: until the shopper taps, or after a live-sync refetch
+  // deletes their row, effectivePicks falls back to the default row.
+  // A sold-out-but-existing combo the shopper picked stays selected so
+  // they see "Sold out" for what they chose.
+  const defaultRow = useMemo(() => pickDefaultVariant(variants), [variants]);
+  const matchedVariant = useMemo(
+    () => (dimensions.every((d) => d in picks)
+      ? findVariant(variants, picks, dimensions)
+      : null),
+    [variants, picks, dimensions],
   );
-  const showStockUrgency = stockForUrgency > 0 && stockForUrgency <= 5;
+  const selectedVariant = matchedVariant || defaultRow;
+  const effectivePicks = useMemo(
+    () => (matchedVariant ? picks : picksOf(defaultRow, dimensions)),
+    [matchedVariant, picks, defaultRow, dimensions],
+  );
+  const hasVariants = variants.length > 0;
+  const variantAvailable = isVariantAvailable(selectedVariant);
+  const stock = hasVariants ? variantStock(selectedVariant) : (p?.stock || 0);
+  // Defensive: derived constants above the `if (!p)` early-exit must
+  // tolerate p === undefined during the first render (see git history:
+  // an unguarded p.stock blanked the PDP). Optional chaining keeps the
+  // loading flash safe; the early-exit renders Loading… anyway.
+  const outOfStock = hasVariants ? !variantAvailable : p?.stock === 0;
+  const unitPriceCents = variantUnitPriceCents(p, selectedVariant);
+  const showStockUrgency = stock > 0 && stock <= 5 && (!hasVariants || variantAvailable);
+
+  // Tapping an option snaps downstream picks to a buyable combination
+  // (see lib/variant.js pickOption) — the shopper is never left on a
+  // dead combination, and sold-out/inactive downstream options render
+  // greyed + disabled below.
+  function choose(dimension, value) {
+    setPicks(pickOption(variants, dimensions, dimension, value, effectivePicks));
+  }
+
+  // Carousel images follow the selection: the exact variant's photos,
+  // else any photo for the picked colour ("see the red shirt when you
+  // pick Red"), else the product gallery.
+  const pickedVariantImages = useMemo(() => {
+    if (!hasVariants) return null;
+    const exact = imageUrlsOf(selectedVariant?.imageUrls);
+    if (exact.length > 0) return exact;
+    if (!effectivePicks.color) return null;
+    const sameColor = variants
+      .filter((v) => dimensionValue(v, 'color') === effectivePicks.color)
+      .sort((a, b) => Number(isVariantAvailable(b)) - Number(isVariantAvailable(a)));
+    for (const v of sameColor) {
+      const urls = imageUrlsOf(v.imageUrls);
+      if (urls.length > 0) return urls;
+    }
+    return null;
+  }, [hasVariants, selectedVariant, effectivePicks.color, variants]);
 
   useEffect(() => {
     const el = carouselRef.current;
@@ -190,6 +150,12 @@ export default function ProductDetails() {
     // Reset quantity when switching products.
     if (p) setQty(1);
   }, [p?.id]);
+
+  // Keep quantity inside the selected variant's stock when the shopper
+  // switches to a scarcer combination (metres for fabric).
+  useEffect(() => {
+    if (stock > 0) setQty((q) => Math.min(Math.max(1, q), stock));
+  }, [stock, selectedVariant?.id]);
 
   // Image list for the carousel: per-color override when available,
   // otherwise the product-level gallery. Memoised so the swipe state
@@ -215,21 +181,12 @@ export default function ProductDetails() {
 
   const saved = wishlist.includes(p.id);
 
-  // Send the chosen variant if the (color, size) pair matches an
-  // actual variant row. Otherwise send the highest-stock variant as a
-  // safety fallback so the shopper is NEVER stuck on a dead Add — the
-  // button stays clickable, the server validates stock, and the user
-  // lands on /cart with a meaningful row. Without this fallback the
-  // PDP was effectively unusable on variant products whose first row's
-  // color happens to lack the most-common size.
+  // Send exactly the variant the shopper picked. The picker snaps to a
+  // buyable combination on every tap, so no silent substitution: if the
+  // selected row is sold out/inactive the CTA is disabled instead of
+  // adding a different colour/size/material than the one on screen.
   function pickVariantToSend() {
-    if (!hasVariants) return null;
-    if (exactMatch && selectedVariant) return selectedVariant;
-    // hasVariants guarantees variants.length > 0, so defaultVariant is
-    // never null here. We fall back to the highest-stock row so the
-    // shopper is NEVER stuck on a dead Add — even a misbehaving variant
-    // matrix (e.g. color×size gaps) ends on a buyable, in-stock SKU.
-    return defaultVariant;
+    return hasVariants ? selectedVariant : null;
   }
 
   async function add(e) {
@@ -342,12 +299,12 @@ export default function ProductDetails() {
 
   // Add to cart / Buy now — in the sticky bottom bar on phones, inline in
   // the details column on laptops.
-  const ctaDisabled = busy || outOfStock || (hasVariants && !exactMatch);
+  const ctaDisabled = busy || outOfStock;
   const ctaButtons = (
     <>
       <button type="button" onClick={add} disabled={ctaDisabled} className="btn-secondary py-3 disabled:opacity-60">
         <Icon name="shopping_bag" />
-        {hasVariants && !exactMatch ? translate("Unavailable combo") : outOfStock ? translate("Sold out") : translate("Add to Cart")}
+        {outOfStock ? translate("Sold out") : translate("Add to Cart")}
       </button>
       <button type="button" onClick={buy} disabled={ctaDisabled} className="btn-primary py-3 disabled:opacity-60"> {translate("Buy Now")} </button>
     </>
@@ -462,6 +419,22 @@ export default function ProductDetails() {
           </div>
           {/* Product names read in ink (page titles elsewhere keep the brand blue). */}
           <h1 className="mt-1 text-headline-lg lg:text-[2rem] font-bold text-on-surface leading-tight">{p.name}</h1>
+          {((fabric || readyMade) || demographicLabel(p, translate)) && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {(fabric || readyMade) && (
+                <span className="chip bg-primary-container/40 text-primary text-label-md font-semibold">
+                  <Icon name={fabric ? 'straighten' : 'checkroom'} className="text-[14px]" />
+                  {fabric ? translate("Fabric sold by length") : translate("Ready-made clothing")}
+                </span>
+              )}
+              {demographicLabel(p, translate) && (
+                <span className="chip bg-surface-low text-on-surface-variant text-label-md font-semibold">
+                  <Icon name="groups" className="text-[14px]" />
+                  {demographicLabel(p, translate)}
+                </span>
+              )}
+            </div>
+          )}
           <div className="mt-2 flex items-center gap-3">
             {typeof p.rating === 'number' && p.rating > 0 ? (
               <>
@@ -486,26 +459,33 @@ export default function ProductDetails() {
               noise above the fold. Compare-at values come from the
               server's `compareAtPriceCents` which the admin/partner
               apps set in the deal-price workflow. */}
-          <div className="mt-3 flex items-baseline gap-2 flex-wrap">
-            <span className={`text-[28px] leading-8 font-extrabold tracking-tight ${p.compareAtPriceCents > p.priceCents ? 'text-sale' : 'text-on-surface'}`}>
-              {formatPrice(p.priceCents, currency)}
+          <div className="mt-3 flex items-baseline gap-2 flex-wrap" aria-live="polite">
+            <span className={`text-[28px] leading-8 font-extrabold tracking-tight ${p.compareAtPriceCents > unitPriceCents ? 'text-sale' : 'text-on-surface'}`}>
+              {formatPrice(unitPriceCents, currency)}
             </span>
-            {p.compareAtPriceCents && p.compareAtPriceCents > p.priceCents && (
+            {fabric && (
+              <span className="text-label-md text-on-surface-variant font-medium">
+                {translate("per metre / unit")}
+              </span>
+            )}
+            {p.compareAtPriceCents && p.compareAtPriceCents > unitPriceCents && (
               <>
                 <span className="text-on-surface-variant line-through text-base">
                   {formatPrice(p.compareAtPriceCents, currency)}
                 </span>
                 <span className="px-2 py-0.5 rounded-md bg-sale text-white text-label-md font-black">
-                  -{Math.round((1 - p.priceCents / p.compareAtPriceCents) * 100)}%
+                  -{Math.round((1 - unitPriceCents / p.compareAtPriceCents) * 100)}%
                 </span>
               </>
             )}
           </div>
-          <div className="mt-2 flex items-center gap-2 text-label-md font-semibold">
-            {p.stock > 0 ? (
-              <span className={p.stock <= 5 ? 'text-amber-600' : 'text-tertiary'}>
-                <Icon name={p.stock <= 5 ? 'local_fire_department' : 'check_circle'} className="text-[16px] align-text-bottom" fill />{' '}
-                {p.stock <= 5 ? `Only ${p.stock} left — order soon` : translate("In stock")}
+          <div className="mt-2 flex items-center gap-2 text-label-md font-semibold flex-wrap">
+            {!outOfStock ? (
+              <span className={stock <= 5 ? 'text-amber-600' : 'text-tertiary'}>
+                <Icon name={stock <= 5 ? 'local_fire_department' : 'check_circle'} className="text-[16px] align-text-bottom" fill />{' '}
+                {stock <= 5
+                  ? translate('Only {count} left — order soon', { count: stock })
+                  : translate("In stock")}
               </span>
             ) : (
               <span className="text-error">{translate("Out of stock")}</span>
@@ -516,150 +496,161 @@ export default function ProductDetails() {
           </div>
         </div>
 
-        {hasVariants && (
-          <div className="reveal reveal-slide-left" style={{ "--reveal-delay": "80ms" }}>
-            <div className="text-label-md text-on-surface-variant mb-2">{translate("Color")}</div>
-            <div className="flex flex-wrap gap-2">
-              {uniqueColors.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setPickedColor(c)}
-                  className={`flex items-center gap-2 px-3 min-h-[44px] rounded-full border transition ${pickedColor === c ? 'border-primary bg-primary-container/30' : 'border-outline-variant/40 bg-white'}`}
-                  aria-pressed={pickedColor === c}
-                  aria-label={translate('Color {name}', { name: c })}
-                >
-                  <span
-                    className="w-5 h-5 rounded-full border border-outline-variant/40 shrink-0"
-                    style={{ background: colorToHex(c) }}
-                  />
-                  <span className="text-sm font-medium">{c}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {hasVariants && (
-          <div className="reveal reveal-slide-left" style={{ "--reveal-delay": "160ms" }}>
-            <div className="flex items-center justify-between mb-2">
-              <div className="text-label-md text-on-surface-variant"> {translate("Size")} {pickedColor && <span className="text-on-surface"> · {pickedColor}</span>}
-              </div>
-              {/* Stock hint for the picked (color, size). When the exact
-                  pair exists, the number is the variant's stock. When it
-                  doesn't, we show "— sold out" so the shopper isn't
-                  confused by an empty cell. */}
-              {selectedVariant && pickedColor && pickedSize && (
-                <div
-                  className={`text-label-md font-medium ${
-                    selectedVariant.color === pickedColor
-                    && selectedVariant.size === pickedSize
-                    && selectedVariant.stock > 0
-                      ? 'text-tertiary'
-                      : 'text-error'
-                  }`}
-                  aria-live="polite"
-                >
-                  {selectedVariant.color === pickedColor
-                  && selectedVariant.size === pickedSize
-                  && selectedVariant.stock > 0
-                    ? translate('{count} in stock', { count: selectedVariant.stock })
-                    : translate("Sold out")}
+        {/* Variant pickers: colour (swatch + photo follows), size or
+            fabric format, material, quality. Options whose combination
+            with the upstream picks is sold out, inactive or not stocked
+            are greyed, struck through and disabled; tapping an upstream
+            option (e.g. another colour) snaps the rest to a buyable
+            combination, so the shopper can never dead-end. */}
+        {hasVariants && dimensions.map((dimension, dimIndex) => {
+          const label = dimension === 'color'
+            ? translate("Color")
+            : dimension === 'size'
+              ? (fabric ? translate("Format") : translate("Size"))
+              : dimension === 'material'
+                ? translate("Material")
+                : translate("Quality");
+          const pickedLabel = dimension === 'quality'
+            ? qualityLabel(effectivePicks[dimension], translate)
+            : effectivePicks[dimension];
+          return (
+            <div
+              key={dimension}
+              className="reveal reveal-slide-left"
+              style={{ "--reveal-delay": `${80 + dimIndex * 60}ms` }}
+            >
+              <div className="flex items-center justify-between mb-2 gap-2">
+                <div className="text-label-md text-on-surface-variant">
+                  {label}
+                  {pickedLabel && <span className="text-on-surface font-semibold"> · {pickedLabel}</span>}
                 </div>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {uniqueSizes.map((s) => {
-                // Amazon-style: a size is shown as available to click
-                // even if the *current* color doesn't carry it (the
-                // shopper might switch colors), but the cell is struck
-                // when this specific (color, size) combo is out of stock
-                // or doesn't exist. We disable the click only when no
-                // color at all carries this size — clicking it would
-                // never lead to a buyable pick.
-                const exact = pickedColor
-                  ? variants.find((v) => v.color === pickedColor && v.size === s)
-                  : null;
-                const stockForThisColor = exact
-                  ? (typeof exact.stock === 'number' ? exact.stock : 0)
-                  : 0;
-                const isPicked = pickedSize === s;
-                // Carry-any-color: is there at least one variant row
-                // (any color) with this size that has stock? If not,
-                // disable the button entirely.
-                const anyColorCarriesSize = variants.some(
-                  (v) => v.size === s && typeof v.stock === 'number' && v.stock > 0,
-                );
-                const disabled = !anyColorCarriesSize;
-                // Strike state: a cell that's still clickable (because
-                // another color carries it) but unavailable for the
-                // current pick. Visualised as line-through so the
-                // shopper knows to either pick a different color or a
-                // different size.
-                const isOosForPicked = !disabled && (stockForThisColor === 0);
-                return (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setPickedSize(s)}
-                    disabled={disabled}
-                    aria-pressed={isPicked}
-                    aria-disabled={isOosForPicked || undefined}
-                    title={isOosForPicked
-                      ? translate('{color} × {size} — out of stock', { color: pickedColor, size: s })
-                      : undefined}
-                    className={`min-w-[44px] min-h-[44px] px-3 rounded-full border text-sm font-medium transition ${
-                      isPicked
-                        ? 'border-primary bg-primary text-white'
-                        : disabled
-                          ? 'border-outline-variant/30 bg-surface-low text-on-surface-variant/40 line-through cursor-not-allowed'
-                          : isOosForPicked
-                            ? 'border-outline-variant/40 bg-white text-on-surface/50 line-through'
-                            : 'border-outline-variant/40 bg-white text-on-surface'
-                    }`}
-                    aria-label={`Size ${s}${disabled ? translate("(out of stock in all colors)") : isOosForPicked ? ` (out of stock in ${pickedColor})` : ''}`}
+                {dimIndex === dimensions.length - 1 && (
+                  <div
+                    className={`text-label-md font-medium ${variantAvailable ? 'text-tertiary' : 'text-error'}`}
+                    aria-live="polite"
                   >
-                    {s}
-                  </button>
-                );
-              })}
+                    {variantAvailable
+                      ? translate('{count} in stock', { count: stock })
+                      : translate("Sold out")}
+                  </div>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+                {dimensionOptions(variants, dimension).map((value) => {
+                  const isPicked = effectivePicks[dimension] === value;
+                  const available = isOptionAvailable(variants, dimensions, dimension, value, effectivePicks);
+                  const disabled = !available && !isPicked;
+                  const text = dimension === 'quality' ? qualityLabel(value, translate) : value;
+                  // Colour options carry the colour's own photo when a
+                  // variant of that colour has one, else a swatch dot.
+                  const colorPhoto = dimension === 'color'
+                    ? variants
+                      .filter((v) => dimensionValue(v, 'color') === value)
+                      .map((v) => imageUrlsOf(v.imageUrls)[0])
+                      .find(Boolean)
+                    : null;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => choose(dimension, value)}
+                      disabled={disabled}
+                      aria-pressed={isPicked}
+                      title={disabled ? translate("Sold out") : undefined}
+                      aria-label={disabled
+                        ? translate('{option} (sold out)', { option: text })
+                        : text}
+                      className={`flex items-center gap-2 px-3 min-h-[44px] rounded-full border text-sm font-medium transition ${
+                        isPicked
+                          ? 'border-primary bg-primary text-white'
+                          : disabled
+                            ? 'border-outline-variant/30 bg-surface-low text-on-surface-variant/40 line-through cursor-not-allowed'
+                            : 'border-outline-variant/40 bg-white text-on-surface hover:border-primary/60'
+                      }`}
+                    >
+                      {dimension === 'color' && (
+                        colorPhoto ? (
+                          <img
+                            src={colorPhoto}
+                            alt=""
+                            loading="lazy"
+                            className={`w-6 h-6 rounded-full object-cover border border-outline-variant/40 shrink-0 ${disabled ? 'grayscale opacity-50' : ''}`}
+                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                          />
+                        ) : (
+                          <span
+                            className={`w-5 h-5 rounded-full border border-outline-variant/40 shrink-0 ${disabled ? 'grayscale opacity-50' : ''}`}
+                            style={{ background: colorToHex(value) }}
+                            aria-hidden="true"
+                          />
+                        )
+                      )}
+                      <span>{text}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            {!exactMatch && (
-              <div className="mt-2 text-label-md text-error">
-                {pickedColor} × {pickedSize} {translate("isn't stocked — try another size or color.")} </div>
-            )}
+          );
+        })}
 
-            {/* The sticky bottom bar is the single add-to-cart action;
-                it reflects the picked colour/size. */}
+        {hasVariants && selectedVariant && (
+          <div className="text-label-md text-on-surface-variant" aria-live="polite">
+            {translate("Your choice:")} <span className="text-on-surface font-semibold">{variantLabel(selectedVariant, translate)}</span>
+            {selectedVariant.sku && <span> · {translate("Ref.")} {selectedVariant.sku}</span>}
           </div>
         )}
 
-        <div className="flex items-center justify-between">
-          <div className="text-label-md text-on-surface-variant">{translate("Quantity")}</div>
-          <div className="flex items-center gap-3 bg-surface-low rounded-full px-3 py-1.5">
-            <button
-              type="button"
-              onClick={() => setQty((q) => Math.max(1, q - 1))}
-              disabled={qty <= 1}
-              className="w-11 h-11 rounded-full bg-white shadow-card flex items-center justify-center disabled:opacity-50"
-            >
-              <Icon name="remove" className="text-[16px]" />
-            </button>
-            <span className="font-semibold w-6 text-center">{qty}</span>
-            <button
-              type="button"
-              onClick={() => setQty((q) => {
-                const cap = hasVariants
-                  ? (exactMatch && variantStock !== null ? variantStock : 0)
-                  : (p.stock || 99);
-                return Math.min(cap || 99, Math.max(1, q + 1));
-              })}
-              disabled={qty >= (hasVariants ? (variantStock || 0) : (p.stock || 99)) || outOfStock}
-              className="w-11 h-11 rounded-full bg-white shadow-card flex items-center justify-center disabled:opacity-50"
-            >
-              <Icon name="add" className="text-[16px]" />
-            </button>
+        {/* Quantity — metres/units for fabric, with the running total so
+            the shopper sees the full price before adding to cart. */}
+        <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-label-md text-on-surface-variant">
+              {fabric ? translate("Length (metres / units)") : translate("Quantity")}
+            </div>
+            <div className="flex items-center gap-3 bg-surface-low rounded-full px-3 py-1.5">
+              <button
+                type="button"
+                onClick={() => setQty((q) => Math.max(1, q - 1))}
+                disabled={qty <= 1}
+                aria-label={translate("Decrease quantity")}
+                className="w-11 h-11 rounded-full bg-white shadow-card flex items-center justify-center disabled:opacity-50"
+              >
+                <Icon name="remove" className="text-[16px]" />
+              </button>
+              <span className="font-semibold min-w-10 text-center">
+                {qty}{fabric ? ` ${translate("m")}` : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => setQty((q) => Math.min(stock || 99, q + 1))}
+                disabled={qty >= (stock || 99) || outOfStock}
+                aria-label={translate("Increase quantity")}
+                className="w-11 h-11 rounded-full bg-white shadow-card flex items-center justify-center disabled:opacity-50"
+              >
+                <Icon name="add" className="text-[16px]" />
+              </button>
+            </div>
           </div>
+          {(fabric || qty > 1) && (
+            <div className="mt-2 flex items-baseline justify-between gap-3" aria-live="polite">
+              <span className="text-label-md text-on-surface-variant">
+                {formatPrice(unitPriceCents, currency)}
+                {fabric ? ` ${translate("per metre / unit")}` : ''} × {qty}
+              </span>
+              <span className="font-extrabold text-on-surface">
+                {translate("Total:")} {formatPrice(unitPriceCents * qty, currency)}
+              </span>
+            </div>
+          )}
+          {showStockUrgency && (
+            <div className="mt-1.5 text-label-md text-amber-600 font-semibold flex items-center gap-1">
+              <Icon name="local_fire_department" className="text-[14px]" />
+              {fabric
+                ? translate('Only {count} m left — order soon', { count: stock })
+                : translate('Only {count} left — order soon', { count: stock })}
+            </div>
+          )}
         </div>
 
         <div className="hidden lg:grid grid-cols-2 gap-3">{ctaButtons}</div>
@@ -686,7 +677,7 @@ export default function ProductDetails() {
                 inventing urgency the data doesn't support. */}
             {showStockUrgency && (
               <div className="mt-1 text-label-md text-error font-semibold flex items-center gap-1">
-                <Icon name="bolt" className="text-[14px]" /> {translate("Only")} {stockForUrgency} {translate("left — order soon")} </div>
+                <Icon name="bolt" className="text-[14px]" /> {translate("Only")} {stock} {translate("left — order soon")} </div>
             )}
           </div>
           <div className="flex flex-col items-end gap-1">
@@ -836,7 +827,7 @@ function humanizeCartError(code) {
     case 'UNAUTHENTICATED': return translate('Couldn\u2019t start a guest session \u2014 please try again in a moment.');
     case 'INSUFFICIENT_STOCK': return translate('Not enough stock for the requested quantity.');
     case 'PRODUCT_NOT_AVAILABLE': return translate('This product is no longer available.');
-    case 'INVALID_VARIANT': return translate('That color/size combination is no longer available.');
+    case 'INVALID_VARIANT': return translate('That combination is no longer available.');
     default: return translate('Could not add to cart.');
   }
 }

@@ -1,10 +1,15 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Icon from './Icon';
 import { useStore } from '../store';
 import { productImage } from '../lib/productImage';
 import { formatPrice, DEFAULT_CURRENCY } from '../lib/format';
 import { replayAnimation } from '../lib/motion';
+import { colorToHex } from '../lib/colorSwatch';
+import {
+  hasVariants, isFabric, isReadyMade, minVariantPriceCents,
+  availableVariantStock, variantColors, demographicLabel,
+} from '../lib/variant';
 import { t as translate } from '../i18n/core';
 
 const LOW_STOCK = 5;
@@ -16,6 +21,7 @@ const LOW_STOCK = 5;
  * - `layout="horizontal"` renders a list row (image left).
  */
 export default function ProductCard({ product, onAdd, layout = 'grid' }) {
+  const navigate = useNavigate();
   const wishlist = useStore((s) => s.wishlist);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
   const currency = useStore((s) => s.user?.currency || DEFAULT_CURRENCY);
@@ -25,16 +31,29 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
   // Defensive: a missing .stock must not crash the related-products rail.
-  const productStock = typeof product?.stock === 'number' ? product.stock : 0;
+  // Clothes variants: stock/price come from the variant rows when present.
+  const variantProduct = hasVariants(product);
+  const fabric = isFabric(product);
+  // A clothes product must be configured (colour/size/material/quality,
+  // metres for fabric) on its detail page — quick-add never guesses.
+  const needsOptions = variantProduct || fabric || isReadyMade(product);
+  const productStock = variantProduct
+    ? availableVariantStock(product)
+    : (typeof product?.stock === 'number' ? product.stock : 0);
   const outOfStock = productStock === 0;
   const lowStock = !outOfStock && productStock <= LOW_STOCK;
-  const price = formatPrice(product.priceCents, currency);
-  const hasDeal = typeof product.compareAtPriceCents === 'number'
+  // "From" price: cheapest buyable variant when variants are priced.
+  const fromPriceCents = minVariantPriceCents(product);
+  const displayPriceCents = fromPriceCents ?? product.priceCents;
+  const price = formatPrice(displayPriceCents, currency);
+  const hasDeal = fromPriceCents === null
+    && typeof product.compareAtPriceCents === 'number'
     && product.compareAtPriceCents > product.priceCents;
   const listPrice = hasDeal ? formatPrice(product.compareAtPriceCents, currency) : null;
   const dealPercent = hasDeal
     ? Math.round(((product.compareAtPriceCents - product.priceCents) / product.compareAtPriceCents) * 100)
     : 0;
+  const colors = variantProduct ? variantColors(product) : [];
   // Only real ratings are shown — never stars invented from other data.
   const hasRealRating = typeof product.rating === 'number' && product.rating > 0;
   const reviewCount = typeof product.reviewCount === 'number' ? product.reviewCount : 0;
@@ -42,6 +61,10 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
   async function handleAdd(e) {
     e.preventDefault();
     if (outOfStock || adding || added) return;
+    if (needsOptions) {
+      navigate(`/product/${product.id}`);
+      return;
+    }
     if (!onAdd) {
       // eslint-disable-next-line no-console
       console.warn('ProductCard rendered without onAdd; add-to-cart is disabled.');
@@ -68,18 +91,20 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
     <button
       type="button"
       onClick={handleAdd}
-      disabled={outOfStock || adding || !onAdd}
-      aria-label={added ? translate("Added to cart") : translate('Add {name} to cart', { name: product.name })}
+      disabled={outOfStock || adding || (!onAdd && !needsOptions)}
+      aria-label={needsOptions
+        ? translate('Choose options for {name}', { name: product.name })
+        : added ? translate("Added to cart") : translate('Add {name} to cart', { name: product.name })}
       className={`shrink-0 w-11 h-11 rounded-full flex items-center justify-center transition active:scale-90 ${
         added
           ? 'bg-emerald-500 text-white'
-          : outOfStock || !onAdd
+          : outOfStock || (!onAdd && !needsOptions)
             ? 'bg-surface-high text-on-surface-variant cursor-not-allowed'
             : 'bg-primary text-white shadow-pop hover:brightness-110'
       }`}
     >
       <Icon
-        name={adding ? 'progress_activity' : added ? 'check' : outOfStock ? 'block' : 'add_shopping_cart'}
+        name={adding ? 'progress_activity' : added ? 'check' : outOfStock ? 'block' : needsOptions ? 'tune' : 'add_shopping_cart'}
         className={`text-[20px] ${adding ? 'animate-spin' : ''}`}
       />
     </button>
@@ -151,9 +176,35 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
           )}
         </div>
 
+        {demographicLabel(product, translate) && (
+          <div className="mt-1 text-label-sm font-semibold text-on-surface-variant">
+            {demographicLabel(product, translate)}
+          </div>
+        )}
+        {colors.length > 1 && (
+          <div className="mt-1.5 flex items-center gap-1" aria-label={translate('{count} colours', { count: colors.length })}>
+            {colors.slice(0, 5).map((c) => (
+              <span
+                key={c}
+                title={c}
+                className="w-3.5 h-3.5 rounded-full border border-outline-variant/50 shrink-0"
+                style={{ background: colorToHex(c) }}
+              />
+            ))}
+            {colors.length > 5 && (
+              <span className="text-label-sm text-on-surface-variant font-semibold">+{colors.length - 5}</span>
+            )}
+          </div>
+        )}
         <div className="mt-auto pt-2 flex items-center justify-between gap-2">
           <div className="min-w-0 flex items-baseline gap-1.5 flex-wrap">
+            {fromPriceCents !== null && (
+              <span className="text-label-md text-on-surface-variant leading-none">{translate("From")}</span>
+            )}
             <span className={`text-[17px] font-extrabold leading-none tracking-tight ${hasDeal ? 'text-sale' : 'text-on-surface'}`}>{price}</span>
+            {fabric && (
+              <span className="text-label-md text-on-surface-variant leading-none">{translate("per metre / unit")}</span>
+            )}
             {hasDeal && <span className="text-label-md text-on-surface-variant line-through leading-none">{listPrice}</span>}
           </div>
           {addButton}

@@ -4,10 +4,13 @@ import { api } from '../../api';
 import { useStore } from '../../store';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
-import { productImage } from '../../lib/productImage';
+import { productImage, imageUrlsOf } from '../../lib/productImage';
 import { formatPrice, DEFAULT_CURRENCY } from '../../lib/format';
 import { colorToHex } from '../../lib/colorSwatch';
 import { toast } from '../../lib/toast';
+import {
+  lineUnitPriceCents, variantLabel, isFabric, isVariantAvailable,
+} from '../../lib/variant';
 import { t as translate } from '../../i18n/core';
 
 // Delivery fee undecided (lib/currency.js STANDARD_SHIPPING_FCFA is
@@ -69,10 +72,10 @@ export default function Cart() {
   // SELECTED subset only. The summary card is a preview of what the
   // order will be charged for, intentionally separate from the cart
   // row count so an unselected row never inflates the "total to pay".
-  const subtotal = selectedItems.reduce((s, i) => s + i.product.priceCents * i.quantity, 0);
+  const subtotal = selectedItems.reduce((s, i) => s + lineUnitPriceCents(i) * i.quantity, 0);
   const dealSavings = selectedItems.reduce((s, i) => {
     const cap = i.product.compareAtPriceCents;
-    const pp = i.product.priceCents;
+    const pp = lineUnitPriceCents(i);
     if (typeof cap === 'number' && typeof pp === 'number' && cap > pp) {
       return s + (cap - pp) * i.quantity;
     }
@@ -470,9 +473,14 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
     console.warn('CartItem received malformed row:', item);
     return null;
   }
-  const v = item.variant; // { color, size, stock, ... } when a specific (color, size) was picked; null for non-variant products
+  const v = item.variant; // { color, size, material, quality, priceCents, stock, active, imageUrls } or null
+  const fabric = isFabric(p);
+  const unitPriceCents = lineUnitPriceCents(item);
+  const label = variantLabel(item, translate);
+  const variantUnavailable = Boolean(v) && !isVariantAvailable(v);
+  const thumb = imageUrlsOf(v?.imageUrls)[0] || productImage(p);
   const hasDeal = typeof p.compareAtPriceCents === 'number'
-    && p.compareAtPriceCents > p.priceCents;
+    && p.compareAtPriceCents > unitPriceCents;
   const [showQty, setShowQty] = useState(false);
   // Local UI state for the selection checkbox: starts synced with the
   // prop and freezes for ~250 ms after a toggle so the checkbox shows
@@ -485,7 +493,7 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
   // the rapid-tap guard in the parent (toggleItem) — together they
   // prevent two concurrent PATCH requests from racing on the same row.
   useEffect(() => { setOptimisticSelected(item.selectedForCheckout); }, [item.selectedForCheckout]);
-  const lineTotal = p.priceCents * item.quantity;
+  const lineTotal = unitPriceCents * item.quantity;
   // Per-variant cap for the qty stepper. For a variant product the
   // cart row is pinned to a specific (color, size) so the cap is the
   // variant's stock, not the product's sum. Falls back to p.stock for
@@ -527,7 +535,7 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
       </label>
 
       <Link to={`/product/${p.id}`} className="w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden bg-surface-low shrink-0">
-        <img src={productImage(p)} alt={p.name} loading="lazy" decoding="async" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.src = '/seed-images/placeholder.svg'; }} />
+        <img src={thumb} alt={p.name} loading="lazy" decoding="async" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.src = '/seed-images/placeholder.svg'; }} />
       </Link>
 
       <div className="flex-1 min-w-0 flex flex-col">
@@ -552,22 +560,28 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
           {p.category && (
             <div className="text-label-md text-on-surface-variant">{p.category}</div>
           )}
-          {v && (v.color || v.size) && (
-            <div className="text-label-md text-on-surface-variant flex items-center gap-1.5 min-w-0">
+          {label && (
+            <div className="text-label-md text-on-surface-variant flex items-center gap-1.5 min-w-0 flex-wrap">
               {p.category && <span aria-hidden="true">·</span>}
-              {v.color && (
-                <span className="inline-flex items-center gap-1">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full border border-outline-variant/40 shrink-0"
-                    style={{ background: colorToHex(v.color) }}
-                    aria-hidden="true"
-                  />
-                  <span>{v.color}</span>
-                </span>
+              {v?.color && (
+                <span
+                  className="w-2.5 h-2.5 rounded-full border border-outline-variant/40 shrink-0"
+                  style={{ background: colorToHex(v.color) }}
+                  aria-hidden="true"
+                />
               )}
-              {v.color && v.size && <span aria-hidden="true">·</span>}
-              {v.size && <span>{translate("Size")} {v.size}</span>}
+              <span>{label}</span>
             </div>
+          )}
+          {fabric && (
+            <span className="chip bg-primary-container/40 text-primary text-label-md">
+              <Icon name="straighten" className="text-[12px]" /> {translate("Fabric — metres / units")}
+            </span>
+          )}
+          {variantUnavailable && (
+            <span className="chip bg-error-container text-error text-label-md font-semibold">
+              <Icon name="block" className="text-[12px]" /> {translate("This option is no longer available")}
+            </span>
           )}
           {!optimisticSelected && (
             <span className="chip bg-surface-high text-on-surface-variant text-label-md">
@@ -609,7 +623,7 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
               </button>
               {showQty && (
                 <div className="absolute z-20 mt-1 bg-white border border-outline-variant/30 rounded-md shadow-float w-24 max-h-48 overflow-y-auto">
-                  {[...Array(Math.max(1, Math.min(10, stockCap)))].map((_, i) => (
+                  {[...Array(Math.max(1, Math.min(fabric ? 30 : 10, stockCap)))].map((_, i) => (
                     <button
                       type="button"
                       key={i + 1}
@@ -631,10 +645,10 @@ function CartItem({ item, busy, currency, onToggleSelect, onQtyChange, onRemove 
               {formatPrice(lineTotal, currency)}
             </div>
             <div className="mt-1 flex items-baseline gap-1.5 justify-end flex-wrap-reverse">
-              {item.quantity > 1 && (
-                <span className="text-label-md text-on-surface-variant leading-none">
-                  {formatPrice(p.priceCents, currency)} {translate("each")} </span>
-              )}
+              <span className="text-label-md text-on-surface-variant leading-none">
+                {formatPrice(unitPriceCents, currency)}{' '}
+                {fabric ? translate("per metre / unit") : translate("each")}
+              </span>
               {hasDeal && (
                 <span className="text-label-md text-on-surface-variant line-through leading-none">
                   {formatPrice(p.compareAtPriceCents, currency)}

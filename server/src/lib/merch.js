@@ -60,7 +60,12 @@ function isInternalLink(url) {
 
 const PRODUCT_INCLUDE = {
   vendor: { select: { id: true, businessName: true } },
-  variants: { select: { id: true, color: true, size: true, stock: true, imageUrls: true } },
+  // Same fields as routes/products VARIANT_SELECT (duplicated here to
+  // avoid a require cycle: products.js requires this module).
+  variants: { select: {
+    id: true, color: true, size: true, material: true, quality: true,
+    priceCents: true, active: true, sku: true, stock: true, imageUrls: true,
+  } },
   extraCategories: { select: { id: true, name: true, subcategory: true } },
 };
 

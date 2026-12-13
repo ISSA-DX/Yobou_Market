@@ -38,6 +38,11 @@ import { plural, countLabel } from '../../lib/categoryFormat';
 import { Spotlight, FlashShelf, DepartmentShelf, CampaignCarousel, StoresRow, CollectionShelf, priceBands, isDeal, isShownDeal, onPage, dealPercent, RAIL_CARD } from './CategoryShowcase';
 import { categoryLabel, contentLabel } from '../../lib/categoryName';
 import { filterProducts, sortProducts } from '../../lib/categoryBrowse';
+import {
+  AUDIENCES, GENDERS, audienceLabel, genderLabel, normalizeAudience,
+  normalizeGender, productHasColor, colorFacetsFromProducts,
+} from '../../lib/variant';
+import { colorToHex } from '../../lib/colorSwatch';
 import { t as translate } from '../../i18n/core';
 
 const SORTS = [
@@ -342,10 +347,22 @@ function ProductsSection({ category, activeSub, related, scope }) {
   const [inStock, setInStock] = useState(false);
   const [band, setBand] = useState(null);
   const [promoOnly, setPromoOnly] = useState(false);
+  const [audience, setAudience] = useState('');
+  const [gender, setGender] = useState('');
+  const [color, setColor] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const reqId = useRef(0);
 
   const bands = useMemo(() => priceBands(scope, currency), [scope, currency]);
+  const audienceOptions = useMemo(
+    () => AUDIENCES.filter((a) => scope.some((prod) => normalizeAudience(prod.audience) === a)),
+    [scope],
+  );
+  const genderOptions = useMemo(
+    () => GENDERS.filter((g) => scope.some((prod) => normalizeGender(prod.gender) === g)),
+    [scope],
+  );
+  const colorOptions = useMemo(() => colorFacetsFromProducts(scope), [scope]);
   const activeBand = bands.find((b) => b.key === band) || null;
 
   // Debounce the in-category search so typing doesn't fire a request per key.
@@ -362,6 +379,11 @@ function ProductsSection({ category, activeSub, related, scope }) {
     if (activeSub) params.set('subcategory', activeSub.name);
     if (q) params.set('q', q);
     if (inStock) params.set('inStock', 'true');
+    if (audience) params.set('audience', audience);
+    if (gender) params.set('gender', gender);
+    // Colour has no API parameter yet: sent for forward compatibility,
+    // applied client-side to the loaded grid below.
+    if (color) params.set('color', color);
     if (activeBand?.min != null) params.set('minPrice', String(activeBand.min));
     if (activeBand?.max != null) params.set('maxPrice', String(activeBand.max - 1));
     try {
@@ -378,7 +400,7 @@ function ProductsSection({ category, activeSub, related, scope }) {
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { load(1); }, [q, sort, inStock, band]);
+  useEffect(() => { load(1); }, [q, sort, inStock, band, audience, gender]);
 
   useCatalogStream((frame) => {
     if (!frame?.event) return;
@@ -387,16 +409,24 @@ function ProductsSection({ category, activeSub, related, scope }) {
     load(1);
   });
 
-  function reset() { setInput(''); setInStock(false); setSort('featured'); setBand(null); setPromoOnly(false); }
+  function reset() {
+    setInput(''); setInStock(false); setSort('featured'); setBand(null);
+    setPromoOnly(false); setAudience(''); setGender(''); setColor('');
+  }
 
   const scopeName = activeSub?.name || category.name;
   const total = pagination?.total ?? products.length;
-  const filtered = Boolean(q || inStock || band || promoOnly || sort !== 'featured');
+  const filtered = Boolean(q || inStock || band || promoOnly || audience || gender || color || sort !== 'featured');
   // Promos has no server parameter: filter/sort the category-wide
   // scope client-side (real compare-at discounts only).
-  const displayProducts = promoOnly
+  const baseProducts = promoOnly
     ? sortProducts(filterProducts(scope, { query: q, promoOnly: true, inStockOnly: inStock, band: activeBand }), sort)
+        .filter((prod) => (!audience || normalizeAudience(prod.audience) === audience)
+          && (!gender || normalizeGender(prod.gender) === gender))
     : products;
+  const displayProducts = color
+    ? baseProducts.filter((prod) => productHasColor(prod, [color]))
+    : baseProducts;
   const empty = !loading && !error && displayProducts.length === 0;
   const emptyScope = empty && !filtered; // nothing listed at all yet
 
@@ -441,7 +471,7 @@ function ProductsSection({ category, activeSub, related, scope }) {
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pb-0.5">
             <SortChip sort={sort} onChange={setSort} />
             <FilterChip
-              active={filtersOpen || inStock || Boolean(band)}
+              active={filtersOpen || inStock || Boolean(band) || Boolean(audience) || Boolean(gender) || Boolean(color)}
               onClick={() => setFiltersOpen((v) => !v)}
               icon="tune"
               label={translate("Filters")}
@@ -459,11 +489,66 @@ function ProductsSection({ category, activeSub, related, scope }) {
             )}
           </div>
           {filtersOpen && (
-            <div className="flex items-center gap-2 flex-wrap rounded-2xl bg-surface-low p-2">
-              <FilterChip active={inStock} onClick={() => setInStock((v) => !v)} icon="inventory" label={translate("In stock")} />
-              {bands.length > 1 && bands.map((b) => (
-                <FilterChip key={b.key} active={band === b.key} onClick={() => setBand((cur) => (cur === b.key ? null : b.key))} icon="sell" label={translate(b.label)} />
-              ))}
+            <div className="space-y-2 rounded-2xl bg-surface-low p-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <FilterChip active={inStock} onClick={() => setInStock((v) => !v)} icon="inventory" label={translate("In stock")} />
+                {bands.length > 1 && bands.map((b) => (
+                  <FilterChip key={b.key} active={band === b.key} onClick={() => setBand((cur) => (cur === b.key ? null : b.key))} icon="sell" label={translate(b.label)} />
+                ))}
+              </div>
+              {audienceOptions.length > 0 && (
+                <div className="flex items-center gap-2 flex-wrap" role="group" aria-label={translate("Audience")}>
+                  <span className="text-label-md font-bold text-on-surface-variant px-1">{translate("Audience")}</span>
+                  {audienceOptions.map((a) => (
+                    <FilterChip
+                      key={a}
+                      active={audience === a}
+                      onClick={() => setAudience((cur) => (cur === a ? '' : a))}
+                      icon="groups"
+                      label={audienceLabel(a, translate)}
+                    />
+                  ))}
+                </div>
+              )}
+              {genderOptions.length > 0 && (
+                <div className="flex items-center gap-2 flex-wrap" role="group" aria-label={translate("Gender")}>
+                  <span className="text-label-md font-bold text-on-surface-variant px-1">{translate("Gender")}</span>
+                  {genderOptions.map((g) => (
+                    <FilterChip
+                      key={g}
+                      active={gender === g}
+                      onClick={() => setGender((cur) => (cur === g ? '' : g))}
+                      icon="person"
+                      label={genderLabel(g, translate)}
+                    />
+                  ))}
+                </div>
+              )}
+              {colorOptions.length > 0 && (
+                <div className="flex items-center gap-2 flex-wrap" role="group" aria-label={translate("Color")}>
+                  <span className="text-label-md font-bold text-on-surface-variant px-1">{translate("Color")}</span>
+                  {colorOptions.map((c) => (
+                    <button
+                      key={c.name}
+                      type="button"
+                      aria-pressed={color === c.name}
+                      onClick={() => setColor((cur) => (cur === c.name ? '' : c.name))}
+                      className={`shrink-0 min-h-[44px] py-2 px-3 rounded-full border inline-flex items-center gap-1.5 text-sm font-semibold whitespace-nowrap ${
+                        color === c.name
+                          ? 'bg-[#091F52]/5 border-[#091F52] text-[#091F52]'
+                          : 'bg-white border-outline-variant/60'
+                      }`}
+                    >
+                      <span
+                        className="w-4 h-4 rounded-full border border-outline-variant/50 shrink-0"
+                        style={{ background: colorToHex(c.name) }}
+                        aria-hidden="true"
+                      />
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </>

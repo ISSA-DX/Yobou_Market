@@ -46,6 +46,13 @@ function parseImages(raw) {
   }
 }
 
+// Resolved image URL list from a raw imageUrls value (array or JSON
+// string) — used for per-variant photos, which follow the same storage
+// format as product photos.
+export function imageUrlsOf(raw) {
+  return parseImages(raw).map(resolveUrl).filter(Boolean);
+}
+
 export function productImage(product) {
   if (!product) return '/seed-images/placeholder.svg';
   const imgs = parseImages(product.imageUrls).map(resolveUrl);

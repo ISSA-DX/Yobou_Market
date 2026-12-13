@@ -5,11 +5,12 @@ import Icon from '../../components/Icon';
 import OrderTimeline from '../../components/OrderTimeline';
 import LiveTracking from '../../components/LiveTracking';
 import { useApi, RetryError } from '../../useApi.jsx';
-import { productImage } from '../../lib/productImage';
+import { productImage, imageUrlsOf } from '../../lib/productImage';
 import { formatPrice, userLocale, DEFAULT_CURRENCY } from '../../lib/format';
 import { useStore } from '../../store';
 import { useNotificationStream } from '../../lib/useSse';
 import { trackingUrl } from '../../lib/carrierTracking';
+import { variantLabel, isFabric } from '../../lib/variant';
 import { t as translate, getLocale } from '../../i18n/core';
 
 const REFUND_WINDOW_DAYS = 15;
@@ -144,7 +145,7 @@ export default function TrackOrder() {
               return (
                 <div key={it.id} className="flex items-center gap-3">
                   <img
-                    src={productImage(it.product)}
+                    src={imageUrlsOf(it.variant?.imageUrls)[0] || productImage(it.product)}
                     alt=""
                     loading="lazy"
                     decoding="async"
@@ -153,7 +154,14 @@ export default function TrackOrder() {
                   />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-semibold line-clamp-1">{it.product.name}</div>
-                    <div className="text-label-md text-on-surface-variant"> {translate("Qty")} {it.quantity} · {formatPrice(it.priceCents, currency, language)} {translate("each")} </div>
+                    {variantLabel(it, translate) && (
+                      <div className="text-label-md text-on-surface-variant line-clamp-1">{variantLabel(it, translate)}</div>
+                    )}
+                    <div className="text-label-md text-on-surface-variant">
+                      {isFabric(it.product) ? translate("Length") : translate("Qty")} {it.quantity}{isFabric(it.product) ? ` ${translate("m")}` : ''}
+                      {' · '}{formatPrice(it.priceCents, currency, language)}{' '}
+                      {isFabric(it.product) ? translate("per metre / unit") : translate("each")}
+                    </div>
                   </div>
                   <div className="text-right">
                     <div className="font-semibold">{formatPrice(lineTotal, currency, language)}</div>

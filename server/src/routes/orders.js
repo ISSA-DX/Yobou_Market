@@ -41,6 +41,14 @@ function parseProductImages(product) {
   }
 }
 
+// Human label for the chosen variant, snapshotted on the order item.
+function variantLabel(variant) {
+  if (!variant) return null;
+  const parts = [variant.color, variant.size, variant.material, variant.quality]
+    .filter((s) => typeof s === 'string' && s.trim());
+  return parts.length ? parts.join(' · ') : null;
+}
+
 function parseOrder(order, { deliveryFeeToConfirm } = {}) {
   if (!order) return order;
   const flagged = {
@@ -52,7 +60,13 @@ function parseOrder(order, { deliveryFeeToConfirm } = {}) {
   if (!order.items) return flagged;
   return {
     ...flagged,
-    items: order.items.map((i) => ({ ...i, product: parseProductImages(i.product) })),
+    items: order.items.map((i) => ({
+      ...i,
+      // Legacy rows predate the snapshot column: derive from the live
+      // variant when it still exists.
+      variantLabel: i.variantLabel ?? variantLabel(i.variant),
+      product: parseProductImages(i.product),
+    })),
   };
 }
 
@@ -69,7 +83,7 @@ router.get('/', async (req, res, next) => {
     const orders = await prisma.order.findMany({
       where: { userId: req.user.id },
       include: {
-        items: { include: { product: true } },
+        items: { include: { product: true, variant: true } },
         timeline: { orderBy: { at: 'asc' } },
         address: true,
         refunds: { orderBy: { createdAt: 'desc' }, take: 1, select: { id: true, status: true } },
@@ -120,7 +134,7 @@ router.get('/:id', async (req, res, next) => {
     const order = await prisma.order.findUnique({
       where: { id: req.params.id },
       include: {
-        items: { include: { product: true } },
+        items: { include: { product: true, variant: true } },
         timeline: { orderBy: { at: 'asc' } },
         user: { select: { id: true, name: true, email: true } },
         address: true,
@@ -220,7 +234,7 @@ router.post('/', async (req, res, next) => {
     if (idempotencyKey) {
       const existing = await prisma.order.findFirst({
         where: { userId: req.user.id, idempotencyKey },
-        include: { items: { include: { product: true } }, timeline: true, address: true },
+        include: { items: { include: { product: true, variant: true } }, timeline: true, address: true },
       });
       if (existing) {
         return res.status(200).json({ order: parseOrder(existing), idempotentReplay: true, deliveryFeeToConfirm: existing.shippingCents === 0 });
@@ -268,6 +282,11 @@ router.post('/', async (req, res, next) => {
       if (!item.variantId && item.product.variants && item.product.variants.length > 0) {
         return res.status(400).json({ error: 'VARIANT_REQUIRED', productId: item.product.id });
       }
+      if (item.variant && item.variant.active === false) {
+        return res.status(400).json({
+          error: 'VARIANT_NOT_AVAILABLE', productId: item.product.id, variantId: item.variantId,
+        });
+      }
       const variantStock = item.variant && typeof item.variant.stock === 'number' ? item.variant.stock : null;
       const stockForCheck = variantStock != null ? variantStock : item.product.stock;
       if (stockForCheck < item.quantity) {
@@ -283,7 +302,8 @@ router.post('/', async (req, res, next) => {
       }
     }
 
-    const subtotalCents = items.reduce((s, i) => s + i.product.priceCents * i.quantity, 0);
+    const subtotalCents = items.reduce(
+      (s, i) => s + (i.variant?.priceCents ?? i.product.priceCents) * i.quantity, 0);
     const shippingCents = SHIPPING_CENTS; // à confirmer — excluded from total
     // Promo code: validated before charging so a bad code never takes money.
     let promo = null;
@@ -341,7 +361,9 @@ router.post('/', async (req, res, next) => {
       }
       for (const [variantId, qty] of byVariant) {
         const { count } = await tx.productVariant.updateMany({
-          where: { id: variantId, stock: { gte: qty } },
+          // active:true makes the decrement race-proof against a variant
+          // being deactivated between the pre-check and this transaction.
+          where: { id: variantId, active: true, stock: { gte: qty } },
           data: { stock: { decrement: qty } },
         });
         if (count !== 1) {
@@ -375,7 +397,9 @@ router.post('/', async (req, res, next) => {
               productId: i.productId,
               variantId: i.variantId || null,
               quantity: i.quantity,
-              priceCents: i.product.priceCents,
+              // Snapshot: variant price when set, else product price.
+              priceCents: i.variant?.priceCents ?? i.product.priceCents,
+              variantLabel: variantLabel(i.variant),
             })),
           },
           timeline: {
@@ -386,7 +410,7 @@ router.post('/', async (req, res, next) => {
           },
         },
         include: {
-          items: { include: { product: true } },
+          items: { include: { product: true, variant: true } },
           timeline: true,
           address: true,
         },
@@ -413,7 +437,7 @@ router.post('/', async (req, res, next) => {
       if (idempotencyKey && err && err.code === 'P2002') {
         const existing = await prisma.order.findFirst({
           where: { userId: req.user.id, idempotencyKey },
-          include: { items: { include: { product: true } }, timeline: true, address: true },
+          include: { items: { include: { product: true, variant: true } }, timeline: true, address: true },
         });
         if (existing) {
           return res.status(200).json({ order: parseOrder(existing), idempotentReplay: true, deliveryFeeToConfirm: existing.shippingCents === 0 });

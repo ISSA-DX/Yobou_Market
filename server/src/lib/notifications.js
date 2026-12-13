@@ -494,6 +494,9 @@ async function notifyProductChange({ action, product, title, body, link, tx }) {
     vendorId: product.vendorId || null,
     status: product.status || null,
     priceCents: product.priceCents != null ? product.priceCents : null,
+    productKind: product.productKind || 'STANDARD',
+    audience: product.audience || '',
+    gender: product.gender || '',
     imageUrls: typeof product.imageUrls === 'string'
       ? safeParseJson(product.imageUrls) || []
       : (product.imageUrls || []),
@@ -520,7 +523,10 @@ async function notifyProductChange({ action, product, title, body, link, tx }) {
       event: 'product_variants_changed',
       productId: product.id,
       variants: product.variants.map((v) => ({
-        id: v.id, color: v.color, size: v.size, stock: v.stock,
+        id: v.id, color: v.color, size: v.size,
+        material: v.material || '', quality: v.quality || '',
+        priceCents: v.priceCents ?? null, active: v.active !== false,
+        sku: v.sku || null, stock: v.stock,
       })),
     });
   }

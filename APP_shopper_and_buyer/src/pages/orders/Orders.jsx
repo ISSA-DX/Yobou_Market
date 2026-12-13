@@ -4,11 +4,12 @@ import { api } from '../../api';
 import Icon from '../../components/Icon';
 import StatusBadge, { statusLabel } from '../../components/StatusBadge';
 import { useApi, RetryError } from '../../useApi.jsx';
-import { productImage } from '../../lib/productImage';
+import { productImage, imageUrlsOf } from '../../lib/productImage';
 import { formatPrice, userLocale, DEFAULT_CURRENCY } from '../../lib/format';
 import { useStore } from '../../store';
 import { useNotificationStream } from '../../lib/useSse';
 import { toast } from '../../lib/toast';
+import { variantLabel, variantStock } from '../../lib/variant';
 import { t as translate } from '../../i18n/core';
 
 // Human-readable label per status for the live-update banner.
@@ -86,9 +87,17 @@ export default function Orders() {
     setBusyId(o.id);
     let added = 0;
     for (const it of Array.isArray(o.items) ? o.items : []) {
-      if (!it?.product || it.product.status !== 'LIVE' || it.product.stock < 1) continue;
+      if (!it?.product || it.product.status !== 'LIVE') continue;
+      // Re-add the same variant (colour/size/material/quality), capped
+      // by that variant's stock — never a silent substitute.
+      const variantId = it.variantId || it.variant?.id || null;
+      const cap = it.variant ? variantStock(it.variant) : it.product.stock;
+      if (!(cap >= 1)) continue;
       try {
-        await api('/api/cart', { method: 'POST', body: { productId: it.productId, quantity: Math.min(it.quantity, it.product.stock) } });
+        await api('/api/cart', {
+          method: 'POST',
+          body: { productId: it.productId, variantId, quantity: Math.min(it.quantity, cap) },
+        });
         added += 1;
       } catch { /* skip unavailable lines */ }
     }
@@ -208,7 +217,7 @@ function OrderCard({ order: o, locale, currency, language, highlight, busy, onBu
             {items.slice(0, 3).map((it, i) => (
               <img
                 key={it.id}
-                src={productImage(it.product)}
+                src={imageUrlsOf(it.variant?.imageUrls)[0] || productImage(it.product)}
                 alt=""
                 loading="lazy"
                 decoding="async"
@@ -225,6 +234,9 @@ function OrderCard({ order: o, locale, currency, language, highlight, busy, onBu
           </div>
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-sm line-clamp-1">{title}</div>
+            {items[0] && variantLabel(items[0], translate) && (
+              <div className="text-label-md text-on-surface-variant line-clamp-1">{variantLabel(items[0], translate)}</div>
+            )}
             <div className="text-label-md text-on-surface-variant">
               {items.length > 1 ? `${translate('and {count} more', { count: items.length - 1 })} · ` : ''}{units} {translate(units === 1 ? 'item' : 'items')}
             </div>

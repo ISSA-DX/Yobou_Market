@@ -10,7 +10,14 @@ export default function VariantsAccordion({ form, update, errors = {} }) {
   // Open by default when the product already has variants — the typical
   // edit-mode case. New products start collapsed so the small Stock
   // field above stays visually quiet.
-  const [open, setOpen] = useState(count > 0);
+  const isClothing = form.productKind === 'READY_MADE' || form.productKind === 'FABRIC';
+  const [open, setOpen] = useState(count > 0 || isClothing);
+
+  // Choosing Prêt-à-porter / Tissu in the product-type selector opens
+  // the editor straight away — variants are the point of those kinds.
+  useEffect(() => {
+    if (isClothing) setOpen(true);
+  }, [isClothing]);
 
   // Auto-expand when the form has variant errors. Without this the user
   // sees the top-level "Some variant rows need attention" alert but the

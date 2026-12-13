@@ -5,7 +5,7 @@ const { prisma } = require('../prisma');
 const { productChangeCreate, adminReview } = require('../lib/validators');
 const { requireAuth, requireRole, requireApprovedVendor } = require('../auth/middleware');
 const { notify, audit, notifyProductChange, notifyAdminsProductChangeSubmitted } = require('../lib/notifications');
-const { applyVariants } = require('./products');
+const { applyVariants, VARIANT_SELECT, variantStockSum } = require('./products');
 const { normalizeExtraCategories, applyExtraCategories, parseProposedPins } = require('../lib/placement');
 const { resolveCategoryFks } = require('../lib/categoryFk');
 
@@ -61,8 +61,8 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
       });
     }
     if (data.action === 'UPDATE'
-      && !['name', 'description', 'priceCents', 'compareAtPriceCents', 'category', 'subcategory',
-        'imageUrls', 'stock', 'status', 'variants', 'extraCategories',
+      && !['name', 'description', 'priceCents', 'compareAtPriceCents', 'category', 'subcategory', 'productKind',
+        'imageUrls', 'stock', 'status', 'variants', 'extraCategories', 'audience', 'gender',
         'showOnHome', 'showOnDeals', 'showOnFlashDeals', 'showOnSearch', 'showOnRecentDeals',
         'showOnNewArrivals', 'showOnCategorySpotlight', 'showOnBestSellers',
         'dealStartsAt', 'dealEndsAt', 'homePinOrder'].some((k) => data[k] !== undefined)) {
@@ -99,6 +99,9 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
         proposedPriceCents: data.priceCents ?? null,
         proposedCompareAtPriceCents: data.compareAtPriceCents !== undefined ? data.compareAtPriceCents : null,
         proposedCategory: data.category ?? null,
+        proposedProductKind: data.productKind ?? null,
+        proposedAudience: data.audience ?? null,
+        proposedGender: data.gender ?? null,
         proposedSubcategory: data.subcategory !== undefined ? (data.subcategory || '').trim() : null,
         proposedImageUrls: data.imageUrls !== undefined ? stringifyImageUrls(data.imageUrls) : null,
         proposedStock: data.stock ?? null,
@@ -242,7 +245,7 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
         // rejected-change cycle unchanged.
         const proposedPins = parseProposedPins(change.proposedExtraCategories);
         const stock = Array.isArray(proposedVariants) && proposedVariants.length > 0
-          ? proposedVariants.reduce((s, v) => s + (typeof v.stock === 'number' ? v.stock : 0), 0)
+          ? variantStockSum(proposedVariants)
           : (change.proposedStock ?? 0);
         // Placement flags on CREATE. null values fall through to the
         // schema defaults (home=true, deals=true, flash=false,
@@ -256,6 +259,9 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
             priceCents: change.proposedPriceCents ?? 0,
             compareAtPriceCents: change.proposedCompareAtPriceCents ?? null,
             category: change.proposedCategory || 'Uncategorized',
+            productKind: change.proposedProductKind || 'STANDARD',
+            audience: change.proposedAudience ?? '',
+            gender: change.proposedGender ?? '',
             subcategory: change.proposedSubcategory || null,
             ...(await resolveCategoryFks(tx, change.proposedCategory || 'Uncategorized', change.proposedSubcategory || null)),
             imageUrls: change.proposedImageUrls || '[]',
@@ -293,6 +299,9 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
         if (change.proposedDescription !== null) data.description = change.proposedDescription;
         if (change.proposedPriceCents !== null) data.priceCents = change.proposedPriceCents;
         if (change.proposedCategory !== null) data.category = change.proposedCategory;
+        if (change.proposedProductKind !== null) data.productKind = change.proposedProductKind;
+        if (change.proposedAudience !== null) data.audience = change.proposedAudience;
+        if (change.proposedGender !== null) data.gender = change.proposedGender;
         if (change.proposedSubcategory !== null) data.subcategory = change.proposedSubcategory || null;
         if (change.proposedCategory !== null || change.proposedSubcategory !== null) {
           const cur = await tx.product.findUnique({ where: { id: change.productId }, select: { category: true, subcategory: true } });
@@ -326,7 +335,7 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
         }
         if (Array.isArray(proposedVariants)) {
           if (proposedVariants.length > 0) {
-            data.stock = proposedVariants.reduce((s, v) => s + (typeof v.stock === 'number' ? v.stock : 0), 0);
+            data.stock = variantStockSum(proposedVariants);
           } else {
             // Empty list — drop all variants. Stock is intentionally
             // untouched here so a vendor clearing variants doesn't
@@ -406,7 +415,7 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
         where: { id: result.productId },
         include: {
           vendor: { select: { userId: true } },
-          variants: { select: { id: true, color: true, size: true, stock: true, imageUrls: true } },
+          variants: { select: VARIANT_SELECT },
         },
       });
     }
