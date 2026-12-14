@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Yobou Admin</title>
+<script>
+  // GitHub Pages deep-link stub: Pages has no SPA fallback for
+  // /admin/finance (root 404 sends it to the customer app/onboarding),
+  // so this static file is served instead and hands the route to
+  // the admin SPA as ?/finance; admin index.html restores the path.
+  (function () {
+    var suffix = 'finance/';
+    var path = window.location.pathname;
+    var base = path.slice(0, path.length - suffix.length);
+    window.location.replace(base + '?/finance' + window.location.hash);
+  })();
+</script></head><body>Redirecting to Yobou Admin…</body></html>
