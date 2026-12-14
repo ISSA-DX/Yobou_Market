@@ -488,3 +488,26 @@ html.dark,
    block above stays identical across apps. */
 .btn, .btn-sm, .btn-icon { min-height: 44px; }
 .input { min-height: 44px; }
+
+
+/* Admin web V2 (2026-12-14, Issa-approved prototype): desktop-first
+   platform for the laptop team; mobile stays responsive/touchable. */
+.admin-sidebar{background:linear-gradient(180deg,#091F52 0%,#0a2a6b 100%)!important;color:#fff;border-right:0!important}
+.admin-sidebar .admin-nav-item{color:rgba(255,255,255,.78)}
+.admin-sidebar .admin-nav-item:hover{background:rgba(255,255,255,.09);color:#fff}
+.admin-sidebar .admin-nav-item.active{background:rgba(245,130,32,.18);color:#fff;box-shadow:inset 3px 0 0 #F58220}
+.admin-plan-strip{scrollbar-width:none}
+.admin-plan-strip::-webkit-scrollbar{display:none}
+.btn-primary{background:linear-gradient(180deg,#ff9a3d,#F58220);box-shadow:0 6px 16px rgba(245,130,32,.28)}
+.btn-primary:hover{filter:brightness(1.05)}
+.btn-navy{background:linear-gradient(180deg,#123a9e,#091F52);color:#fff}
+:focus-visible{outline-color:rgba(245,130,32,.75)}
+.input:focus{border-color:#F58220;box-shadow:0 0 0 4px rgba(245,130,32,.14)}
+.card table td{padding-top:.55rem;padding-bottom:.55rem}
+@media (min-width:768px){
+  .btn,.btn-sm,.btn-icon{min-height:38px}
+  .btn-sm{min-height:32px}
+  .input{min-height:38px;padding-top:.5rem;padding-bottom:.5rem}
+  .bento{padding:1rem}
+}
+@media (max-width:767px){.btn,.input{min-height:44px}}

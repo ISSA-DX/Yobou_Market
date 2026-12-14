@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
 import { api } from '../api';
 import { useNotifications } from '../lib/useNotifications';
 import { useNotificationStream } from '../lib/useSse';
 import Icon from './Icon';
 import yobouMark from '../assets/yobou-logo-express-mark.svg';
-import { t as translate, getLocale } from '../i18n/core';
+import { t as translate, getLocale, getLanguage, setLanguage } from '../i18n/core';
 import { notificationPath } from '../lib/notificationLink';
 
 // PendingBadges — counts for the sidebar (Changes / Refunds).
@@ -62,10 +62,8 @@ function NavItem({ to, label, icon, badge }) {
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `relative flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-md text-sm transition ${
-          isActive
-            ? 'bg-primary/[0.07] text-primary font-semibold before:absolute before:-left-3 before:top-2 before:bottom-2 before:w-1 before:rounded-r-full before:bg-primary'
-            : 'text-on-surface-variant font-medium hover:bg-surface-low hover:text-on-surface'
+        `admin-nav-item relative flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-lg text-sm transition ${
+          isActive ? 'active font-semibold' : 'font-medium'
         }`
       }
     >
@@ -84,23 +82,32 @@ function NavItem({ to, label, icon, badge }) {
   );
 }
 
-const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: 'space_dashboard' },
-  { to: '/products', label: 'Products', icon: 'inventory_2' },
-  { to: '/categories', label: 'Categories', icon: 'category' },
-  { to: '/home-sections', label: 'Home & sections', icon: 'dashboard_customize' },
-  { to: '/campaigns', label: 'Campaigns', icon: 'view_carousel', badgeKey: 'campaigns' },
-  { to: '/changes', label: 'Changes', icon: 'pending_actions', badgeKey: 'changes' },
-  { to: '/refunds', label: 'Refunds', icon: 'assignment_return', badgeKey: 'refunds' },
-  { to: '/vendors', label: 'Vendors', icon: 'storefront' },
-  { to: '/orders', label: 'Orders', icon: 'receipt_long' },
-  { to: '/deliveries', label: 'Deliveries', icon: 'two_wheeler' },
-  { to: '/finance', label: 'Finance', icon: 'account_balance', badgeKey: 'payouts' },
-  { to: '/promotions', label: 'Promotions', icon: 'sell' },
-  { to: '/users', label: 'Users', icon: 'group' },
-  { to: '/broadcast', label: 'Broadcast', icon: 'campaign' },
-  { to: '/audit', label: 'Audit log', icon: 'fact_check' },
+const NAV_GROUPS = [
+  { label: 'Overview', items: [
+    { to: '/dashboard', label: 'Dashboard', icon: 'space_dashboard' },
+    { to: '/orders', label: 'Orders', icon: 'receipt_long' },
+    { to: '/deliveries', label: 'Deliveries', icon: 'two_wheeler' },
+  ]},
+  { label: 'Catalog', items: [
+    { to: '/products', label: 'Products', icon: 'inventory_2' },
+    { to: '/categories', label: 'Categories', icon: 'category' },
+    { to: '/home-sections', label: 'Home & sections', icon: 'dashboard_customize' },
+    { to: '/campaigns', label: 'Campaigns', icon: 'view_carousel', badgeKey: 'campaigns' },
+    { to: '/promotions', label: 'Promotions', icon: 'sell' },
+  ]},
+  { label: 'Validation', items: [
+    { to: '/changes', label: 'Changes', icon: 'pending_actions', badgeKey: 'changes' },
+    { to: '/refunds', label: 'Refunds', icon: 'assignment_return', badgeKey: 'refunds' },
+    { to: '/vendors', label: 'Vendors', icon: 'storefront' },
+  ]},
+  { label: 'Management', items: [
+    { to: '/finance', label: 'Finance', icon: 'account_balance', badgeKey: 'payouts' },
+    { to: '/users', label: 'Users', icon: 'group' },
+    { to: '/broadcast', label: 'Broadcast', icon: 'campaign' },
+    { to: '/audit', label: 'Audit log', icon: 'fact_check' },
+  ]},
 ];
+const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 function NotificationBell() {
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications(10);
@@ -228,6 +235,17 @@ export default function AdminShell() {
   const dark = useStore((s) => s.dark);
   const navigate = useNavigate();
   const counts = PendingBadges();
+  const [globalQ, setGlobalQ] = useState('');
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        document.getElementById('admin-global-search')?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   async function handleLogout() {
     await logout();
@@ -237,32 +255,33 @@ export default function AdminShell() {
   return (
     <div className="min-h-screen bg-surface flex">
       {/* Sidebar (desktop) */}
-      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-outline-variant/30 p-4">
+      <aside className="admin-sidebar hidden md:flex flex-col w-64 shrink-0 p-4 sticky top-0 h-screen">
         <div className="flex items-center gap-2 mb-8">
           <img src={yobouMark} alt="" className="w-9 h-9 rounded-md shadow-pop" />
           <div>
-            <div className="font-bold text-on-surface">{translate("Yobou")}</div>
-            <div className="text-label-sm text-on-surface-variant">{translate("Admin portal")}</div>
+            <div className="font-bold text-white">{translate("Yobou")}</div>
+            <div className="text-label-sm text-white/70">{translate("Admin portal")}</div>
           </div>
         </div>
-        <nav className="flex-1 space-y-1 overflow-y-auto">
-          {NAV_ITEMS.map((it) => (
-            <NavItem
-              key={it.to}
-              to={it.to}
-              label={translate(it.label)}
-              icon={it.icon}
-              badge={it.badgeKey ? counts[it.badgeKey] : 0}
-            />
+        <nav className="flex-1 overflow-y-auto pr-1" aria-label={translate("Menu")}>
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label} className="mb-4">
+              <div className="px-3 pb-1 text-[11px] uppercase tracking-[0.12em] text-white/50 font-bold">{translate(group.label)}</div>
+              <div className="space-y-0.5">
+                {group.items.map((it) => (
+                  <NavItem key={it.to} to={it.to} label={translate(it.label)} icon={it.icon} badge={it.badgeKey ? counts[it.badgeKey] : 0} />
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
-        <div className="border-t border-outline-variant/30 pt-3 space-y-1">
-          <div className="px-3 pt-1 pb-1 text-label-sm text-on-surface-variant uppercase tracking-wide font-semibold"> {translate("Settings")} </div>
+        <div className="border-t border-white/15 pt-3 space-y-1">
+          <div className="px-3 pt-1 pb-1 text-label-sm text-white/50 uppercase tracking-wide font-semibold"> {translate("Settings")} </div>
           <NavItem to="/preferences/appearance" label={translate("Appearance")} icon="palette" />
           <NavItem to="/preferences/notifications" label={translate("Notifications")} icon="notifications" />
           <button
             onClick={toggleDark}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-on-surface-variant hover:bg-surface-low"
+            className="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm"
             aria-label={dark ? translate("Switch to light mode") : translate("Switch to dark mode")}
           >
             <Icon name={dark ? 'light_mode' : 'dark_mode'} className="text-[20px]" />
@@ -270,7 +289,7 @@ export default function AdminShell() {
           </button>
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-on-surface-variant hover:bg-surface-low"
+            className="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm"
           >
             <Icon name="logout" className="text-[20px]" /> {translate("Logout")} </button>
         </div>
@@ -286,11 +305,18 @@ export default function AdminShell() {
               <img src={yobouMark} alt="" className="w-8 h-8 rounded-md shadow-pop shrink-0" />
               <div className="font-bold truncate">{translate("Yobou")} <span className="hidden min-[420px]:inline text-on-surface-variant text-xs font-normal">/ {translate("Admin portal")}</span></div>
             </div>
-            <div className="hidden md:flex items-center gap-2 text-on-surface-variant text-sm">
-              <Icon name="admin_panel_settings" className="text-[20px]" />
-              <span>{translate("Management portal")}</span>
-            </div>
-            <div className="flex items-center gap-1 shrink-0">
+            <form className="hidden md:flex flex-1 max-w-xl mx-4 relative" onSubmit={(e) => { e.preventDefault(); navigate(`/products?q=${encodeURIComponent(globalQ.trim())}`); }}>
+              <Icon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
+              <input id="admin-global-search" value={globalQ} onChange={(e) => setGlobalQ(e.target.value)} placeholder={translate("Search products…")} className="input pl-10 pr-16" aria-label={translate("Search products")} />
+              <kbd className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-on-surface-variant border border-outline-variant/50 rounded px-1.5 py-0.5">Ctrl K</kbd>
+            </form>
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="hidden lg:flex rounded-lg border border-outline-variant/50 overflow-hidden" role="group" aria-label={translate("Language")}>
+                {['fr','en'].map((code) => (
+                  <button key={code} type="button" aria-pressed={getLanguage() === code} onClick={() => setLanguage(code, { explicit: true })} className={`px-2.5 min-h-[38px] text-xs font-bold uppercase ${getLanguage() === code ? 'bg-[#091F52] text-white' : 'bg-white text-on-surface-variant'}`}>{code}</button>
+                ))}
+              </div>
+              <Link to="/products/new" className="btn-primary hidden sm:inline-flex"><Icon name="add" className="text-[18px]" />{translate("New product")}</Link>
               <NotificationBell />
               <button onClick={toggleDark} aria-label={dark ? translate("Switch to light mode") : translate("Switch to dark mode")} className="md:hidden p-2.5 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low">
                 <Icon name={dark ? 'light_mode' : 'dark_mode'} className="text-[20px]" />
@@ -306,9 +332,18 @@ export default function AdminShell() {
               </div>
             </div>
           </div>
+          <nav className="admin-plan-strip flex items-center gap-2 overflow-x-auto whitespace-nowrap px-4 md:px-8 py-2 border-t border-outline-variant/20 text-xs font-semibold" aria-label={translate("Workspace")}>
+            <span className="uppercase tracking-wide text-on-surface-variant">{translate("Workspace")} · 1 {translate("Verification") === 'Vérification' ? 'ligne' : 'line'} →</span>
+            <Link className="hover:text-primary" to="/dashboard">1 {translate("Overview")}</Link><span aria-hidden="true">→</span>
+            <Link className="hover:text-primary" to="/products">2 {translate("Products + bazin")}</Link><span aria-hidden="true">→</span>
+            <Link className="hover:text-primary" to="/orders">3 {translate("Dashboard + orders")}</Link><span aria-hidden="true">→</span>
+            <Link className="hover:text-primary" to="/changes">4 {translate("Validation")}</Link><span aria-hidden="true">→</span>
+            <Link className="hover:text-primary" to="/audit">5 {translate("Verification")}</Link>
+            <span className="ml-auto chip shrink-0">{translate("Cash on delivery only")} · {translate("Delivery fee to be confirmed")}</span>
+          </nav>
         </header>
 
-        <main className="flex-1 p-4 md:p-8 max-w-screen-2xl w-full">
+        <main className="flex-1 p-4 md:p-6 xl:p-8 max-w-[1600px] w-full mx-auto">
           <Outlet />
         </main>
       </div>

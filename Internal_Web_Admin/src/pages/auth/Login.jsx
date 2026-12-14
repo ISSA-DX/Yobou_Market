@@ -41,102 +41,68 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface p-4 sm:p-6">
-      <div className="w-full max-w-[440px]">
-        {/* Full Yobou Express logo on the approved navy brand panel,
-            with the FR/EN chooser kept right here. */}
-        <div
-          className="rounded-3xl overflow-hidden shadow-pop"
-          style={{ background: 'linear-gradient(135deg,#091F52 0%,#0a2a8f 62%,#123a9e 100%)' }}
-        >
-          <div className="px-6 pt-7 pb-5 text-center">
-            <img
-              src={`${import.meta.env.BASE_URL}yobou-admin-express-horizontal-800.png`}
-              alt="Yobou Express"
-              className="mx-auto w-full max-w-[280px] h-auto rounded-2xl"
-            />
-            <p className="mt-4 text-white font-extrabold text-lg leading-snug">{translate("Welcome to Yobou Admin")}</p>
-            <p className="mt-1 text-white/80 text-sm">{translate("Sign in to manage the marketplace.")}</p>
-            <div className="mx-auto mt-4 h-1 w-16 rounded-full" style={{ background: '#F58220' }} aria-hidden="true" />
-          </div>
-          <div className="px-5 pb-5">
-            <LanguageSettings className="[&_button]:bg-white/10 [&_button]:text-white [&_button]:border-white/30 [&_button]:min-h-[48px]" />
-          </div>
+    <div className="min-h-screen bg-surface lg:grid lg:grid-cols-[minmax(420px,44%)_1fr]">
+      {/* Brand platform panel (desktop) / header (mobile) */}
+      <section
+        className="relative overflow-hidden px-6 py-8 sm:px-10 lg:min-h-screen lg:flex lg:flex-col lg:justify-between"
+        style={{ background: 'linear-gradient(145deg,#091F52 0%,#0a2a8f 62%,#123a9e 100%)' }}
+      >
+        <div>
+          <img
+            src={`${import.meta.env.BASE_URL}yobou-admin-express-horizontal-800.png`}
+            alt="Yobou Express"
+            className="w-full max-w-[340px] h-auto rounded-2xl"
+          />
+          <p className="mt-8 text-white font-extrabold text-2xl lg:text-4xl leading-tight">{translate("Welcome to Yobou Admin")}</p>
+          <p className="mt-3 text-white/80 text-sm lg:text-base max-w-md">{translate("Desktop admin platform for the Yobou team.")}</p>
+          <p className="mt-2 text-white/70 text-sm max-w-md">{translate("Manage products, bazin fabric, orders and vendors from your laptop.")}</p>
+          <div className="mt-6 h-1 w-16 rounded-full" style={{ background: '#F58220' }} aria-hidden="true" />
         </div>
-
-        <div className="card p-6 sm:p-8 mt-4">
-          <h1 className="page-title">{translate("Sign in")}</h1>
-          <p className="page-subtitle">{translate("Administrator access only.")}</p>
-
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <div>
-              <label htmlFor="login-email" className="text-label-md font-semibold text-on-surface">{translate("Email address")}</label>
-              <input
-                id="login-email"
-                className="input mt-1 min-h-[52px]"
-                type="email"
-                autoComplete="email"
-                inputMode="email"
-                required
-                autoFocus
-                aria-describedby={err ? 'login-error' : undefined}
-                placeholder={translate("you@example.com")}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div>
-              <label htmlFor="login-password" className="text-label-md font-semibold text-on-surface">{translate("Password")}</label>
-              <div className="relative mt-1">
-                <input
-                  id="login-password"
-                  className="input pr-12 min-h-[52px]"
-                  autoComplete="current-password"
-                  aria-describedby={err ? 'login-error' : undefined}
-                  type={show ? 'text' : 'password'}
-                  required
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShow((s) => !s)}
-                  className="absolute right-1 top-1/2 -translate-y-1/2 p-3 min-w-[44px] min-h-[44px] text-on-surface-variant"
-                  aria-label={show ? translate("Hide password") : translate("Show password")}
-                  aria-pressed={show}
-                >
-                  <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
-                </button>
-              </div>
-            </div>
-
-            {err && (
-              <div id="login-error" role="alert" className="flex items-start gap-2 rounded-xl border border-error/30 bg-error/5 px-3 py-2.5 text-error text-sm font-medium">
-                <Icon name="error" className="text-[18px] shrink-0 mt-px" />
-                <span>{err}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={busy}
-              className="btn-primary w-full min-h-[52px] py-3 text-base font-bold disabled:opacity-60"
-              style={{ background: 'linear-gradient(90deg,#091F52,#123a9e)' }}
-            >
-              {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Sign in")}
-            </button>
-            <div className="text-center">
-              <Link to="/forgot-password" className="inline-flex items-center min-h-[44px] px-2 text-sm text-primary font-medium">{translate("Forgot password?")}</Link>
-            </div>
-          </form>
+        <div className="mt-8 lg:mt-12 max-w-md">
+          <LanguageSettings className="[&_button]:bg-white/10 [&_button]:text-white [&_button]:border-white/30 [&_button]:min-h-[48px]" />
+          <p className="mt-4 text-white/60 text-label-md">{translate("Cash on delivery only")} · {translate("Delivery fee to be confirmed")}</p>
         </div>
+      </section>
 
-        {/* Never advertise credentials on a production build. */}
-        {import.meta.env.DEV && (
-          <p className="mt-4 text-center text-label-md text-on-surface-variant"> {translate("Demo: admin@yobou.test / Admin123!")} </p>
-        )}
-      </div>
+      <main className="flex items-center justify-center p-4 sm:p-8 lg:p-12">
+        <div className="w-full max-w-[520px]">
+          <div className="card p-6 sm:p-8">
+            <h1 className="page-title">{translate("Sign in")}</h1>
+            <p className="page-subtitle">{translate("Administrator access only.")}</p>
+            <p className="mt-1 text-sm text-on-surface-variant">{translate("Sign in to manage the marketplace.")}</p>
+
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <div>
+                <label htmlFor="login-email" className="text-label-md font-semibold text-on-surface">{translate("Email address")}</label>
+                <input id="login-email" className="input mt-1 min-h-[52px]" type="email" autoComplete="email" inputMode="email" required autoFocus aria-describedby={err ? 'login-error' : undefined} placeholder={translate("you@example.com")} value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+              <div>
+                <label htmlFor="login-password" className="text-label-md font-semibold text-on-surface">{translate("Password")}</label>
+                <div className="relative mt-1">
+                  <input id="login-password" className="input pr-12 min-h-[52px]" autoComplete="current-password" aria-describedby={err ? 'login-error' : undefined} type={show ? 'text' : 'password'} required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-1 top-1/2 -translate-y-1/2 p-3 min-w-[44px] min-h-[44px] text-on-surface-variant" aria-label={show ? translate("Hide password") : translate("Show password")} aria-pressed={show}>
+                    <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
+                  </button>
+                </div>
+              </div>
+              {err && (
+                <div id="login-error" role="alert" className="flex items-start gap-2 rounded-xl border border-error/30 bg-error/5 px-3 py-2.5 text-error text-sm font-medium">
+                  <Icon name="error" className="text-[18px] shrink-0 mt-px" /><span>{err}</span>
+                </div>
+              )}
+              <button type="submit" disabled={busy} className="btn-primary w-full min-h-[52px] py-3 text-base font-bold disabled:opacity-60">
+                {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Sign in")}
+              </button>
+              <div className="text-center">
+                <Link to="/forgot-password" className="inline-flex items-center min-h-[44px] px-2 text-sm text-primary font-medium">{translate("Forgot password?")}</Link>
+              </div>
+            </form>
+          </div>
+          {import.meta.env.DEV && (
+            <p className="mt-4 text-center text-label-md text-on-surface-variant"> {translate("Demo: admin@yobou.test / Admin123!")} </p>
+          )}
+        </div>
+      </main>
     </div>
   );
 }

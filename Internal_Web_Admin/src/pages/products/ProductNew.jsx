@@ -376,7 +376,7 @@ export default function ProductNew() {
   }
 
   return (
-    <div className="space-y-5 max-w-6xl">
+    <div className="space-y-5 max-w-[1500px]">
       {/* ───── Header ───── */}
       <div className="flex items-start sm:items-center justify-between gap-3 flex-col sm:flex-row">
         <div>
@@ -452,12 +452,12 @@ export default function ProductNew() {
       )}
 
       {/* ───── Main two-column layout ───── */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-        <div className="lg:col-span-3 card p-5">
+      <div className="grid grid-cols-1 xl:grid-cols-5 gap-5 items-start">
+        <div className="xl:col-span-3 card p-5">
           <ProductFormFields form={form} update={update} errors={errors} />
         </div>
 
-        <aside className="lg:col-span-2 space-y-4 lg:sticky lg:top-4 lg:self-start">
+        <aside className="xl:col-span-2 space-y-4 xl:sticky xl:top-28 xl:self-start">
           <div className="card p-4">
             <div className="text-label-md text-on-surface-variant mb-2">{translate("Live preview")}</div>
             <ProductPreviewCard form={form} />
