@@ -96,6 +96,22 @@
         } catch (e) { /* localStorage blocked — fall through, store reapplies on mount */ }
       })();
     </script>
+    <script>
+      /* GitHub Pages SPA deep-link restore: root 404.html redirects
+         /Yobou_Market/admin/login -> /Yobou_Market/admin/?/login so the
+         admin app (not customer onboarding) loads; restore the real
+         path before React Router reads the URL. */
+      (function () {
+        var l = window.location;
+        if (l.search && l.search[1] === '/') {
+          var decoded = l.search.slice(1).split('&').map(function (s) {
+            return s.replace(/~and~/g, '&');
+          }).join('?');
+          window.history.replaceState(null, null,
+            l.pathname.replace(/\/$/, '') + decoded + l.hash);
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="boot-error" role="alert" aria-live="assertive">
