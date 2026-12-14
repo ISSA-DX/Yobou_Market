@@ -29,10 +29,11 @@ test('partner/web/customer deep links keep their app and query', () => {
   assert.equal(route('/Yobou_Market/login'), '/Yobou_Market/?/login');
   assert.equal(route('/Yobou_Market/web/cart'), '/Yobou_Market/web/?/cart');
 });
-test('workflow and every index.html carry the router/restore', () => {
-  const wf = readFileSync(new URL('../.github/workflows/deploy-web.yml', import.meta.url), 'utf8');
-  assert.match(wf, /\/Yobou_Market\/admin\//);
-  assert.doesNotMatch(wf, /http-equiv="refresh" content="0; url=\/Yobou_Market\/"/);
+test('admin route stubs exist and every index.html carries restore', () => {
+  for (const r of ['login', 'dashboard', 'products', 'products/new', 'orders', 'vendors']) {
+    const stub = readFileSync(new URL(`../Internal_Web_Admin/public/${r}/index.html`, import.meta.url), 'utf8');
+    assert.match(stub, new RegExp(`\\?/${r.replace('/', '\\/')}`), r);
+  }
   for (const app of ['APP_shopper_and_buyer', 'Internal_Web_Admin', 'Partner_Web_Vendor', 'Web_Version_APP']) {
     const html = readFileSync(new URL(`../${app}/index.html`, import.meta.url), 'utf8');
     assert.match(html, /SPA deep-link restore/, app);
