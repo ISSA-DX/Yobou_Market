@@ -99,4 +99,65 @@ describe('BOOTSTRAP_ADMIN_EMAILS', () => {
     const db = await prisma.user.findUnique({ where: { email: 'late@example.com' } });
     assert.equal(db.role, 'CUSTOMER');
   });
+
+  it('admin direct registration: listed email creates ADMIN account + audit', async () => {
+    process.env.BOOTSTRAP_ADMIN_EMAILS += ',direct@example.com';
+    const res = await request(app)
+      .post('/api/auth/admin/register')
+      .send({ name: 'Direct Admin', email: ' Direct@Example.com ', password: 'Password123!' })
+      .expect(201);
+    assert.equal(res.body.user.role, 'ADMIN');
+    assert.ok(res.body.accessToken);
+    const db = await prisma.user.findUnique({ where: { email: 'direct@example.com' } });
+    assert.equal(db.role, 'ADMIN');
+    const audit = await prisma.adminAuditLog.findMany({
+      where: { action: 'user.role.bootstrap', entityId: db.id },
+    });
+    assert.equal(audit.length, 1);
+    assert.match(audit[0].meta, /"source":"admin-register"/);
+    // And the new credentials log in to the admin portal.
+    const login = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'direct@example.com', password: 'Password123!' })
+      .expect(200);
+    assert.equal(login.body.user.role, 'ADMIN');
+  });
+
+  it('admin direct registration: unlisted email refused, no account created', async () => {
+    const res = await request(app)
+      .post('/api/auth/admin/register')
+      .send({ name: 'Intruder', email: 'intruder@example.com', password: 'Password123!' })
+      .expect(403);
+    assert.equal(res.body.error, 'ADMIN_REGISTRATION_NOT_AUTHORISED');
+    assert.equal(await prisma.user.findUnique({ where: { email: 'intruder@example.com' } }), null);
+  });
+
+  it('admin direct registration: existing account untouched (409)', async () => {
+    // plain@example.com exists as CUSTOMER and is not listed -> 403 first.
+    await request(app)
+      .post('/api/auth/admin/register')
+      .send({ name: 'Plain', email: 'plain@example.com', password: 'Password123!' })
+      .expect(403);
+    // Listed but already registered -> 409, password/role unchanged.
+    process.env.BOOTSTRAP_ADMIN_EMAILS += ',plain@example.com';
+    await request(app)
+      .post('/api/auth/admin/register')
+      .send({ name: 'Plain', email: 'plain@example.com', password: 'OtherPassword123!' })
+      .expect(409);
+    const db = await prisma.user.findUnique({ where: { email: 'plain@example.com' } });
+    assert.equal(db.role, 'CUSTOMER');
+    await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'plain@example.com', password: 'Password123!' })
+      .expect(200);
+  });
+
+  it('admin direct registration: short password rejected, no account', async () => {
+    process.env.BOOTSTRAP_ADMIN_EMAILS += ',shorty@example.com';
+    await request(app)
+      .post('/api/auth/admin/register')
+      .send({ name: 'Shorty', email: 'shorty@example.com', password: 'short' })
+      .expect(400);
+    assert.equal(await prisma.user.findUnique({ where: { email: 'shorty@example.com' } }), null);
+  });
 });

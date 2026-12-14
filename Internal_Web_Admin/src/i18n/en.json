@@ -1617,6 +1617,16 @@
     "Delivery fee to be confirmed": "Delivery fee to be confirmed",
     "Desktop admin platform for the Yobou team.": "Desktop admin platform for the Yobou team.",
     "Manage products, bazin fabric, orders and vendors from your laptop.": "Manage products, bazin fabric, orders and vendors from your laptop.",
-    "Nothing waiting.": "Nothing waiting."
+    "Nothing waiting.": "Nothing waiting.",
+    "Create admin account": "Create admin account",
+    "New administrator?": "New administrator?",
+    "Already have an admin account?": "Already have an admin account?",
+    "Create your admin account": "Create your admin account",
+    "Only authorised emails can create an admin account.": "Only authorised emails can create an admin account.",
+    "Confirm password": "Confirm password",
+    "Passwords do not match.": "Passwords do not match.",
+    "This email is not authorised to create an admin account.": "This email is not authorised to create an admin account.",
+    "An account already exists for this email. Sign in or reset your password.": "An account already exists for this email. Sign in or reset your password.",
+    "Check the form and try again.": "Check the form and try again."
   }
 }

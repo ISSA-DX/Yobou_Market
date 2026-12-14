@@ -7,7 +7,7 @@ const { registerCustomer, login } = require('../lib/validators');
 const { requireAuth } = require('./middleware');
 const { rateLimit, loginGuard } = require('../lib/rateLimit');
 const { issueResetLink, consumeResetToken, issuedBeforePasswordChange } = require('../lib/passwordReset');
-const { promoteBootstrapAdmin } = require('../lib/bootstrapAdmin');
+const { promoteBootstrapAdmin, isBootstrapAdminEmail } = require('../lib/bootstrapAdmin');
 
 const router = express.Router();
 
@@ -20,6 +20,9 @@ const TERMS_VERSION = '2026-10';
 const authLimiter = rateLimit({ name: 'auth', windowMs: 15 * 60 * 1000, max: 100 });
 const resetLimiter = rateLimit({ name: 'reset', windowMs: 60 * 60 * 1000, max: 10 });
 const guestLimiter = rateLimit({ name: 'guest', windowMs: 60 * 60 * 1000, max: 60 });
+// Admin direct registration is a privileged bootstrap path: keep it
+// much tighter than ordinary auth to slow allowlist probing.
+const adminRegisterLimiter = rateLimit({ name: 'admin-register', windowMs: 60 * 60 * 1000, max: 10 });
 
 const REFRESH_COOKIE = 'yobou_rt';
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -261,6 +264,51 @@ router.post('/register', authLimiter, async (req, res, next) => {
     // BOOTSTRAP_ADMIN_EMAILS: listed emails become ADMIN on register.
     user = await promoteBootstrapAdmin(prisma, user, 'register');
     await mergeGuestInto(req, user);
+    setRefreshCookie(res, signRefresh(user));
+    res.status(201).json({ accessToken: signAccess(user), user: publicUser(user) });
+  } catch (err) {
+    if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+    if (err.code === 'P2002') return res.status(409).json({ error: 'EMAIL_TAKEN' });
+    next(err);
+  }
+});
+
+// POST /api/auth/admin/register — create an ADMIN account directly
+// from the admin portal (no shopping account first). Protected by the
+// BOOTSTRAP_ADMIN_EMAILS allowlist: only a listed email may register
+// here, and it is created as ADMIN with an audit row. Unlisted emails
+// are refused and NO account is created. Existing accounts are never
+// modified by this endpoint (use login, which promotes listed users,
+// or forgot-password). Security note (same as bootstrap promotion):
+// whoever registers a listed email first gets admin — list only
+// emails you control, register promptly, remove the env once in.
+router.post('/admin/register', adminRegisterLimiter, async (req, res, next) => {
+  try {
+    const raw = registerCustomer.parse(req.body);
+    const data = { ...raw, name: raw.name.trim(), email: normalizeEmail(raw.email) };
+    if (!isBootstrapAdminEmail(data.email)) {
+      return res.status(403).json({ error: 'ADMIN_REGISTRATION_NOT_AUTHORISED' });
+    }
+    const existing = await prisma.user.findUnique({ where: { email: data.email } });
+    if (existing) return res.status(409).json({ error: 'EMAIL_TAKEN' });
+    const passwordHash = await bcrypt.hash(data.password, 12);
+    const user = await prisma.user.create({
+      data: { email: data.email, name: data.name, passwordHash, role: 'ADMIN' },
+      include: { vendor: true },
+    });
+    await prisma.adminAuditLog.create({
+      data: {
+        actorId: user.id,
+        action: 'user.role.bootstrap',
+        entityType: 'user',
+        entityId: user.id,
+        meta: JSON.stringify({
+          email: user.email, from: null, to: 'ADMIN',
+          source: 'admin-register', via: 'BOOTSTRAP_ADMIN_EMAILS',
+        }),
+      },
+    });
+    console.log(`[bootstrap-admin] registered ${user.email} as ADMIN (admin-register)`);
     setRefreshCookie(res, signRefresh(user));
     res.status(201).json({ accessToken: signAccess(user), user: publicUser(user) });
   } catch (err) {

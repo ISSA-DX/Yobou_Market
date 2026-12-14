@@ -1617,6 +1617,16 @@
     "Delivery fee to be confirmed": "Frais de livraison à confirmer",
     "Desktop admin platform for the Yobou team.": "Plateforme admin ordinateur pour l'équipe Yobou.",
     "Manage products, bazin fabric, orders and vendors from your laptop.": "Gérez produits, bazin, commandes et boutiques depuis votre ordinateur.",
-    "Nothing waiting.": "Rien en attente."
+    "Nothing waiting.": "Rien en attente.",
+    "Create admin account": "Créer un compte admin",
+    "New administrator?": "Nouvel administrateur ?",
+    "Already have an admin account?": "Vous avez déjà un compte admin ?",
+    "Create your admin account": "Créez votre compte admin",
+    "Only authorised emails can create an admin account.": "Seules les adresses e-mail autorisées peuvent créer un compte admin.",
+    "Confirm password": "Confirmer le mot de passe",
+    "Passwords do not match.": "Les mots de passe ne correspondent pas.",
+    "This email is not authorised to create an admin account.": "Cette adresse e-mail n'est pas autorisée à créer un compte admin.",
+    "An account already exists for this email. Sign in or reset your password.": "Un compte existe déjà pour cette adresse e-mail. Connectez-vous ou réinitialisez votre mot de passe.",
+    "Check the form and try again.": "Vérifiez le formulaire et réessayez."
   }
 }

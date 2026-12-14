@@ -98,6 +98,16 @@ export const useStore = create((set, get) => ({
 
   async login(email, password) {
     const data = await api('/api/auth/login', { method: 'POST', body: { email, password }, auth: false });
+    return get()._adoptSession(data);
+  },
+
+  // Direct admin registration (allowlist-protected on the server).
+  async registerAdmin(name, email, password) {
+    const data = await api('/api/auth/admin/register', { method: 'POST', body: { name, email, password }, auth: false });
+    return get()._adoptSession(data);
+  },
+
+  _adoptSession(data) {
     if (!data?.accessToken || !data?.user) {
       const err = new Error(data?.error || 'LOGIN_FAILED');
       err.data = data;
