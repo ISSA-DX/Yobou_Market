@@ -65,7 +65,17 @@ export default function Orders() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-headline-lg font-bold">{translate("All orders")}</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="text-headline-lg font-bold">{translate("All orders")}</h1>
+        <span className="chip">{translate("Cash on delivery only")}</span>
+        <span className="chip">{translate("Delivery fee to be confirmed")}</span>
+        <div className="ml-auto flex flex-wrap gap-1.5">
+          {STATUSES.map((s) => {
+            const n = orders.filter((o) => o.status === s).length;
+            return n ? <button key={s} type="button" onClick={() => { const next = { ...filters, status: s }; setFilters(next); setPage(0); load(0, next); }} className="btn-secondary btn-sm">{statusLabel(s)} <span className="tabular-nums font-bold">{n}</span></button> : null;
+          })}
+        </div>
+      </div>
 
       <form onSubmit={applyFilters} className="card p-4">
         <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-3">

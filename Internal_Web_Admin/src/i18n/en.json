@@ -1604,6 +1604,19 @@
     "Silver": "Silver",
     "Navy": "Navy",
     "Ivory": "Ivory",
-    "Too many variants: {max} maximum per product.": "Too many variants: {max} maximum per product."
+    "Too many variants: {max} maximum per product.": "Too many variants: {max} maximum per product.",
+    "Overview": "Overview",
+    "Catalog": "Catalog",
+    "Validation": "Validation",
+    "Management": "Management",
+    "Work queue": "Work queue",
+    "Workspace": "Workspace",
+    "Products + bazin": "Products + bazin",
+    "Dashboard + orders": "Dashboard + orders",
+    "Verification": "Verification",
+    "Delivery fee to be confirmed": "Delivery fee to be confirmed",
+    "Desktop admin platform for the Yobou team.": "Desktop admin platform for the Yobou team.",
+    "Manage products, bazin fabric, orders and vendors from your laptop.": "Manage products, bazin fabric, orders and vendors from your laptop.",
+    "Nothing waiting.": "Nothing waiting."
   }
 }

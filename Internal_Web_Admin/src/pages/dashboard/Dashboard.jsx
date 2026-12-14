@@ -45,6 +45,19 @@ export default function Dashboard() {
         <KPICard label={translate("Refunds pending")} value={kpis.pendingRefunds} icon="assignment_return" tone="secondary" />
       </div>
 
+      <div className="card p-4 flex flex-wrap items-center gap-2">
+        <h2 className="font-bold mr-2">{translate("Work queue")}</h2>
+        {[
+          { label: translate("Vendors pending"), value: kpis.pendingVendors, to: '/vendors' },
+          { label: translate("Changes pending"), value: kpis.pendingChanges, to: '/changes' },
+          { label: translate("Refunds pending"), value: kpis.pendingRefunds, to: '/refunds' },
+        ].map((item) => (
+          <Link key={item.to} to={item.to} className="btn-secondary btn-sm">{item.label} <span className="chip">{item.value || 0}</span></Link>
+        ))}
+        {(kpis.pendingVendors + kpis.pendingChanges + kpis.pendingRefunds) === 0 && <span className="text-sm text-on-surface-variant">{translate("Nothing waiting.")}</span>}
+        <span className="ml-auto text-label-md text-on-surface-variant">{translate("Cash on delivery only")} · {translate("Delivery fee to be confirmed")}</span>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-8 gap-4">
         {/* Revenue chart */}
         <div className="lg:col-span-5 card p-5">

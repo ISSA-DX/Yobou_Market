@@ -1,6 +1,6 @@
 import StatusBadge from '../../components/StatusBadge';
 import { useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, getAccessToken, refreshAccessToken } from '../../api';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
@@ -30,7 +30,8 @@ const BULK_ACTIONS = {
 };
 
 export default function Products() {
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [searchParams] = useSearchParams();
+  const [filters, setFilters] = useState(() => ({ ...EMPTY_FILTERS, q: searchParams.get('q') || '' }));
   const [selected, setSelected] = useState(() => new Set());
   const [bulk, setBulk] = useState(null); // { action, value }
   const [busy, setBusy] = useState(false);
@@ -351,7 +352,10 @@ export default function Products() {
                     <div className="text-label-md text-on-surface-variant line-through">{formatPrice(p.compareAtPriceCents , 'XOF')}</div>
                   )}
                 </td>
-                <td className={`px-4 py-3 ${p.stock === 0 ? 'text-error font-semibold' : p.stock <= 5 ? 'text-secondary font-semibold' : ''}`}>{p.stock}</td>
+                <td className={`px-4 py-3 ${p.stock === 0 ? 'text-error font-semibold' : p.stock <= 5 ? 'text-secondary font-semibold' : ''}`}>
+                  <div className="tabular-nums">{p.stock}</div>
+                  <div className="mt-1 h-1.5 w-16 rounded-full bg-surface-high overflow-hidden" aria-hidden="true"><div className={`h-full rounded-full ${p.stock === 0 ? 'bg-error' : p.stock <= 5 ? 'bg-secondary' : 'bg-tertiary'}`} style={{ width: `${Math.min(100, Math.max(4, (p.stock || 0) * 4))}%` }} /></div>
+                </td>
                 <td className="px-4 py-3 text-on-surface-variant">{p.vendor?.businessName || translate("Yobou Direct")}</td>
                 <td className="px-4 py-3">
                   <div className="flex flex-col gap-1 items-start">
