@@ -7,6 +7,7 @@ const { registerCustomer, login } = require('../lib/validators');
 const { requireAuth } = require('./middleware');
 const { rateLimit, loginGuard } = require('../lib/rateLimit');
 const { issueResetLink, consumeResetToken, issuedBeforePasswordChange } = require('../lib/passwordReset');
+const { promoteBootstrapAdmin } = require('../lib/bootstrapAdmin');
 
 const router = express.Router();
 
@@ -245,7 +246,7 @@ router.post('/register', authLimiter, async (req, res, next) => {
     const existing = await prisma.user.findUnique({ where: { email: data.email } });
     if (existing) return res.status(409).json({ error: 'EMAIL_TAKEN' });
     const passwordHash = await bcrypt.hash(data.password, 12);
-    const user = await prisma.user.create({
+    let user = await prisma.user.create({
       data: {
         email: data.email,
         name: data.name,
@@ -257,6 +258,8 @@ router.post('/register', authLimiter, async (req, res, next) => {
       },
       include: { vendor: true },
     });
+    // BOOTSTRAP_ADMIN_EMAILS: listed emails become ADMIN on register.
+    user = await promoteBootstrapAdmin(prisma, user, 'register');
     await mergeGuestInto(req, user);
     setRefreshCookie(res, signRefresh(user));
     res.status(201).json({ accessToken: signAccess(user), user: publicUser(user) });
@@ -276,7 +279,7 @@ router.post('/login', authLimiter, async (req, res, next) => {
       res.set('Retry-After', String(lockedFor));
       return res.status(429).json({ error: 'TOO_MANY_ATTEMPTS', retryAfterSec: lockedFor });
     }
-    const user = await prisma.user.findUnique({
+    let user = await prisma.user.findUnique({
       where: { email: data.email },
       include: { vendor: true },
     });
@@ -293,6 +296,11 @@ router.post('/login', authLimiter, async (req, res, next) => {
 
     const disabledError = checkAccountDisabled(user, res);
     if (disabledError) return disabledError;
+
+    // BOOTSTRAP_ADMIN_EMAILS: listed emails become ADMIN on login
+    // (idempotent). After password + disabled checks so a refused
+    // login never mutates the account.
+    user = await promoteBootstrapAdmin(prisma, user, 'login');
 
     const vendorError = checkVendorStatus(user, res);
     if (vendorError) return vendorError;
