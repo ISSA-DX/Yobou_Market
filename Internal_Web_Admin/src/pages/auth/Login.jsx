@@ -14,17 +14,28 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const login = useStore((s) => s.login);
+  const registerAdmin = useStore((s) => s.registerAdmin);
+  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [show, setShow] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    setErr(''); setBusy(true);
+    setErr('');
+    if (mode === 'register') {
+      if (password.length < 8) { setErr(translate("Password must be at least 8 characters.")); return; }
+      if (password !== confirm) { setErr(translate("Passwords do not match.")); return; }
+    }
+    setBusy(true);
     try {
-      const user = await login(email, password);
+      const user = mode === 'register'
+        ? await registerAdmin(name.trim(), email, password)
+        : await login(email, password);
       if (user.role !== 'ADMIN') {
         // This portal is admin-only. Bounce non-admins immediately.
         await useStore.getState().logout();
@@ -67,34 +78,57 @@ export default function Login() {
       <main className="flex items-center justify-center p-4 sm:p-8 lg:p-12">
         <div className="w-full max-w-[520px]">
           <div className="card p-6 sm:p-8">
-            <h1 className="page-title">{translate("Sign in")}</h1>
+            <h1 className="page-title">{mode === 'register' ? translate("Create your admin account") : translate("Sign in")}</h1>
             <p className="page-subtitle">{translate("Administrator access only.")}</p>
-            <p className="mt-1 text-sm text-on-surface-variant">{translate("Sign in to manage the marketplace.")}</p>
+            <p className="mt-1 text-sm text-on-surface-variant">{mode === 'register' ? translate("Only authorised emails can create an admin account.") : translate("Sign in to manage the marketplace.")}</p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              {mode === 'register' && (
+                <div>
+                  <label htmlFor="register-name" className="text-label-md font-semibold text-on-surface">{translate("Full name")}</label>
+                  <input id="register-name" className="input mt-1 min-h-[52px]" type="text" autoComplete="name" required autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+                </div>
+              )}
               <div>
                 <label htmlFor="login-email" className="text-label-md font-semibold text-on-surface">{translate("Email address")}</label>
-                <input id="login-email" className="input mt-1 min-h-[52px]" type="email" autoComplete="email" inputMode="email" required autoFocus aria-describedby={err ? 'login-error' : undefined} placeholder={translate("you@example.com")} value={email} onChange={(e) => setEmail(e.target.value)} />
+                <input id="login-email" className="input mt-1 min-h-[52px]" type="email" autoComplete="email" inputMode="email" required autoFocus={mode === 'login'} aria-describedby={err ? 'login-error' : undefined} placeholder={translate("you@example.com")} value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
               <div>
                 <label htmlFor="login-password" className="text-label-md font-semibold text-on-surface">{translate("Password")}</label>
                 <div className="relative mt-1">
-                  <input id="login-password" className="input pr-12 min-h-[52px]" autoComplete="current-password" aria-describedby={err ? 'login-error' : undefined} type={show ? 'text' : 'password'} required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
+                  <input id="login-password" className="input pr-12 min-h-[52px]" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} aria-describedby={err ? 'login-error' : undefined} type={show ? 'text' : 'password'} required placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} />
                   <button type="button" onClick={() => setShow((s) => !s)} className="absolute right-1 top-1/2 -translate-y-1/2 p-3 min-w-[44px] min-h-[44px] text-on-surface-variant" aria-label={show ? translate("Hide password") : translate("Show password")} aria-pressed={show}>
                     <Icon name={show ? 'visibility_off' : 'visibility'} className="text-[20px]" />
                   </button>
                 </div>
               </div>
+              {mode === 'register' && (
+                <div>
+                  <label htmlFor="register-confirm" className="text-label-md font-semibold text-on-surface">{translate("Confirm password")}</label>
+                  <input id="register-confirm" className="input mt-1 min-h-[52px]" type={show ? 'text' : 'password'} autoComplete="new-password" required placeholder="••••••••" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+                </div>
+              )}
               {err && (
                 <div id="login-error" role="alert" className="flex items-start gap-2 rounded-xl border border-error/30 bg-error/5 px-3 py-2.5 text-error text-sm font-medium">
                   <Icon name="error" className="text-[18px] shrink-0 mt-px" /><span>{err}</span>
                 </div>
               )}
               <button type="submit" disabled={busy} className="btn-primary w-full min-h-[52px] py-3 text-base font-bold disabled:opacity-60">
-                {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Sign in")}
+                {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {mode === 'register' ? translate("Create admin account") : translate("Sign in")}
               </button>
               <div className="text-center">
-                <Link to="/forgot-password" className="inline-flex items-center min-h-[44px] px-2 text-sm text-primary font-medium">{translate("Forgot password?")}</Link>
+                {mode === 'login' ? (
+                  <>
+                    <p className="text-sm text-on-surface-variant">{translate("New administrator?")}</p>
+                    <button type="button" onClick={() => { setMode('register'); setErr(''); }} className="inline-flex items-center min-h-[44px] px-2 text-sm text-primary font-semibold">{translate("Create admin account")}</button>
+                    <div><Link to="/forgot-password" className="inline-flex items-center min-h-[44px] px-2 text-sm text-primary font-medium">{translate("Forgot password?")}</Link></div>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-on-surface-variant">{translate("Already have an admin account?")}</p>
+                    <button type="button" onClick={() => { setMode('login'); setErr(''); }} className="inline-flex items-center min-h-[44px] px-2 text-sm text-primary font-semibold">{translate("Sign in")}</button>
+                  </>
+                )}
               </div>
             </form>
           </div>
@@ -117,6 +151,9 @@ function humanizeError(e) {
   }
   if (code === 'NETWORK_ERROR') return translate('Cannot reach the server. Check your internet connection.');
   if (code === 'INVALID_CREDENTIALS') return translate('Email or password is incorrect.');
+  if (code === 'ADMIN_REGISTRATION_NOT_AUTHORISED') return translate('This email is not authorised to create an admin account.');
+  if (code === 'EMAIL_TAKEN') return translate('An account already exists for this email. Sign in or reset your password.');
+  if (code === 'INVALID_INPUT') return translate('Check the form and try again.');
   if (code === 'TOO_MANY_ATTEMPTS') return translate('Too many wrong passwords. Wait 15 minutes or reset your password.');
   if (code === 'RATE_LIMITED') return translate('Too many attempts. Please wait a few minutes and try again.');
   if (code === 'VENDOR_PENDING' || code === 'VENDOR_REJECTED') return translate('This portal is for administrators only.');

@@ -1,6 +1,6 @@
 const { z } = require('zod');
 
-const email = z.string().email();
+const email = z.string().trim().email();
 const password = z.string().min(8).max(128);
 
 const registerCustomer = z.object({
