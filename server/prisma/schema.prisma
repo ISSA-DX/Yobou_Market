@@ -33,6 +33,7 @@ model User {
   auditLogEntries        AdminAuditLog[]
   notifications          Notification[]
   reviews                Review[]
+  mobileMoneyTxns        MobileMoneyTxn[]
 
   // Preferences
   language           String  @default("fr")
@@ -96,10 +97,12 @@ model Vendor {
 model VendorLedger {
   id              String   @id @default(cuid())
   vendorId        String
-  vendor          Vendor   @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  vendor          Vendor   @relation(fields: [vendorId], references: [id], onDelete: Restrict)
   kind            String // EARNING | REFUND | PAYOUT | ADJUSTMENT
   orderId         String?
+  order           Order?   @relation(fields: [orderId], references: [id], onDelete: Restrict)
   payoutId        String?
+  payout          Payout?  @relation(fields: [payoutId], references: [id], onDelete: Restrict)
   grossCents      Int      @default(0) // items total before commission
   commissionCents Int      @default(0)
   amountCents     Int // signed effect on the balance
@@ -113,7 +116,8 @@ model VendorLedger {
 model Payout {
   id          String    @id @default(cuid())
   vendorId    String
-  vendor      Vendor    @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  vendor      Vendor    @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  ledgerEntries VendorLedger[]
   amountCents Int
   status      String    @default("REQUESTED") // REQUESTED | PAID | REJECTED
   method      String? // e.g. "Bank transfer", "Orange Money"
@@ -248,7 +252,7 @@ model ProductVariant {
   // Inactive variants stay listed for the admin but cannot be carted
   // or ordered, and their stock is excluded from Product.stock.
   active    Boolean  @default(true)
-  sku       String?
+  sku       String?  @unique
   stock     Int      @default(0)
   // Per-color photo gallery override. Empty array = fall back to the
   // product-level imageUrls on the storefront. Each row is an absolute
@@ -350,6 +354,9 @@ model CartItem {
   // products. Per-variant inventory accounting lives here so the
   // cart's stock check is accurate.
   variantId String?
+  // DBMS V2: '' when variantId is NULL so @@unique below also covers
+  // no-variant rows (SQLite/Postgres treat NULLs as distinct).
+  variantKey String @default("")
   quantity  Int     @default(1)
   // "Ready for checkout" toggle. The Cart page shows a per-row checkbox
   // so the shopper can deselect items they're saving for later; only
@@ -372,7 +379,7 @@ model CartItem {
   // A user can only have one cart row per (product, variant) combo;
   // for legacy products variantId is null and the unique still works
   // because SQLite treats NULL as distinct.
-  @@unique([userId, productId, variantId])
+  @@unique([userId, productId, variantKey])
 }
 
 model Address {
@@ -452,6 +459,7 @@ model Order {
   refunds   Refund[]
   delivery  Delivery?
   mobileMoneyTxns MobileMoneyTxn[]
+  vendorLedgers   VendorLedger[]
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
 
@@ -568,11 +576,11 @@ model Coupon {
 model CouponRedemption {
   id            String   @id @default(cuid())
   couponId      String
-  coupon        Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  coupon        Coupon   @relation(fields: [couponId], references: [id], onDelete: Restrict)
   userId        String
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Restrict)
   orderId       String   @unique
-  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
   discountCents Int
   createdAt     DateTime @default(now())
 
@@ -582,14 +590,15 @@ model CouponRedemption {
 model MobileMoneyTxn {
   id            String   @id @default(cuid())
   orderId       String
-  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Restrict)
   userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Restrict)
   provider      String
   country       String
   amountCents   Int
   currency      String   @default("XOF")
   status        String   @default("PENDING")
-  providerTxnId String?
+  providerTxnId String?  @unique
   maskedPhone   String
   failureReason String?
   createdAt     DateTime @default(now())
@@ -709,7 +718,7 @@ model ProductChange {
 model Refund {
   id            String    @id @default(cuid())
   orderId       String
-  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Restrict)
   requestedById String
   requestedBy   User      @relation("RefundRequester", fields: [requestedById], references: [id])
   reason        String

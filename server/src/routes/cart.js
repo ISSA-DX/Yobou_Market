@@ -86,6 +86,7 @@ router.post('/', async (req, res, next) => {
         userId: req.user.id,
         productId: data.productId,
         variantId: data.variantId || null,
+        variantKey: data.variantId || '',
       },
     });
     const currentQty = existing?.quantity || 0;
@@ -118,6 +119,7 @@ router.post('/', async (req, res, next) => {
           userId: req.user.id,
           productId: data.productId,
           variantId: data.variantId || null,
+          variantKey: data.variantId || '',
           quantity: data.quantity,
           // Brand-new cart rows default to "selected for checkout". Amazon
           // behavior: tapping Add-to-Cart lands the item in the order,

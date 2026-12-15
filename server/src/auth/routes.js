@@ -49,6 +49,7 @@ async function transferGuestCart(guestId, newId) {
         userId: newId,
         productId: item.productId,
         variantId: item.variantId || null,
+        variantKey: item.variantId || '',
       },
     });
     const mergedQty = Math.min(99, (existing?.quantity || 0) + item.quantity);
@@ -76,6 +77,7 @@ async function transferGuestCart(guestId, newId) {
           userId: newId,
           productId: item.productId,
           variantId: item.variantId || null,
+          variantKey: item.variantId || '',
           quantity: Math.min(99, item.quantity),
           // Carry over the guest's selection intent — if they
           // deliberately unchecked the row before logging in, the
