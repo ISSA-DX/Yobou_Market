@@ -464,6 +464,23 @@ export default function ProductNew() {
             <p className="text-label-sm text-on-surface-variant mt-3"> {translate("This is what shoppers will see in the catalog grid. Updates as you type.")} </p>
           </div>
 
+
+          <div className="card p-4">
+            <div className="font-bold mb-1">{translate("Publication checklist")}</div>
+            {[
+              [Boolean(form.name?.trim()), translate("Product name")],
+              [Boolean(form.category), translate("Category")],
+              [form.priceCents > 0, translate("Price (FCFA)")],
+              [(form.imageUrls || []).length > 0, translate("Cover photo")],
+              [form.productKind === 'STANDARD' || (form.variants || []).length > 0, translate("Variants (clothing / fabric)")],
+            ].map(([ok, label]) => (
+              <div key={label} className="pf-check">
+                <Icon name={ok ? 'check_circle' : 'radio_button_unchecked'} className={`text-[20px] ${ok ? 'text-tertiary' : 'text-on-surface-variant'}`} />
+                <span>{label}</span>
+              </div>
+            ))}
+            <p className="text-label-sm text-on-surface-variant mt-2">{translate("Cash on delivery only")} · {translate("Delivery fee to be confirmed")}</p>
+          </div>
           <div className="card p-4 space-y-3">
             <div>
               <label htmlFor="pf-status" className="text-label-md text-on-surface-variant">{translate("Visibility")}</label>

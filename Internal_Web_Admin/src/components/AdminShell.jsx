@@ -256,12 +256,9 @@ export default function AdminShell() {
     <div className="min-h-screen bg-surface flex">
       {/* Sidebar (desktop) */}
       <aside className="admin-sidebar hidden md:flex flex-col w-64 shrink-0 p-4 sticky top-0 h-screen">
-        <div className="flex items-center gap-2 mb-8">
-          <img src={yobouMark} alt="" className="w-9 h-9 rounded-md shadow-pop" />
-          <div>
-            <div className="font-bold text-white">{translate("Yobou")}</div>
-            <div className="text-label-sm text-white/70">{translate("Admin portal")}</div>
-          </div>
+        <div className="admin-logo-card mb-6">
+          <img src={`${import.meta.env.BASE_URL}yobou-admin-express-horizontal-800.png`} alt="Yobou Express — E-commerce, Logistics, Transport" />
+          <div className="admin-logo-label">{translate("Admin portal")}<small>{translate("Desktop platform · V3 Sahel Tissé")}</small></div>
         </div>
         <nav className="flex-1 overflow-y-auto pr-1" aria-label={translate("Menu")}>
           {NAV_GROUPS.map((group) => (
@@ -302,7 +299,7 @@ export default function AdminShell() {
           <div className="flex items-center justify-between px-4 md:px-8 h-16">
             <div className="md:hidden flex items-center gap-1 min-w-0">
               <MobileNav counts={counts} onLogout={handleLogout} />
-              <img src={yobouMark} alt="" className="w-8 h-8 rounded-md shadow-pop shrink-0" />
+              <img src={`${import.meta.env.BASE_URL}yobou-admin-express-horizontal-800.png`} alt="Yobou Express" className="h-9 w-auto rounded-md bg-white p-0.5 shrink-0" />
               <div className="font-bold truncate">{translate("Yobou")} <span className="hidden min-[420px]:inline text-on-surface-variant text-xs font-normal">/ {translate("Admin portal")}</span></div>
             </div>
             <form className="hidden md:flex flex-1 max-w-xl mx-4 relative" onSubmit={(e) => { e.preventDefault(); navigate(`/products?q=${encodeURIComponent(globalQ.trim())}`); }}>

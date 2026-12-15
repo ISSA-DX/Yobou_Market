@@ -32,6 +32,16 @@ import { t as translate } from '../i18n/core';
 // and no currency conversion. Text is kept locally while typing so
 // the cursor does not jump and the field can be cleared; re-synced
 // from props only when the value changes elsewhere.
+function SectionHead({ n, id, title, sub }) {
+  return (
+    <div className="pf-section-head">
+      <span className="pf-num" aria-hidden="true">{n}</span>
+      <div><h3 id={id} className="font-bold text-base">{title}</h3>
+      <p className="text-label-md text-on-surface-variant">{sub}</p></div>
+    </div>
+  );
+}
+
 function MoneyInput({ id, cents, onCents, emptyMeansNull = false, ...rest }) {
   const format = (c) => (c == null || c === 0 ? '' : String(Math.round(c)));
   const [text, setText] = useState(() => format(cents));
@@ -204,10 +214,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
     <div className="space-y-6">
       {/* ───── Identity ───── */}
       <section aria-labelledby="pf-identity" className="space-y-3">
-        <div>
-          <h3 id="pf-identity" className="font-bold text-base">{translate("Identity")}</h3>
-          <p className="text-label-md text-on-surface-variant">{translate("How shoppers find and recognise your product.")}</p>
-        </div>
+<SectionHead n={1} id="pf-identity" title={translate("Identity")} sub={translate("How shoppers find and recognise your product.")} />
 
         <div>
           <label htmlFor="pf-name" className="text-label-md text-on-surface-variant"> {translate("Product name")} <span aria-hidden="true" className="text-error">*</span>
@@ -357,10 +364,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
 
       {/* ───── Pricing ───── */}
       <section aria-labelledby="pf-pricing" className="space-y-3 pt-3 border-t border-outline-variant/30">
-        <div>
-          <h3 id="pf-pricing" className="font-bold text-base">{translate("Pricing")}</h3>
-          <p className="text-label-md text-on-surface-variant">{translate("What shoppers pay at checkout.")}</p>
-        </div>
+<SectionHead n={2} id="pf-pricing" title={translate("Pricing")} sub={translate("What shoppers pay at checkout.")} />
         <div>
           <label htmlFor="pf-price" className="text-label-md text-on-surface-variant"> {translate("Price (FCFA)")} <span aria-hidden="true" className="text-error">*</span>
           </label>
@@ -416,10 +420,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
 
       {/* ───── Description ───── */}
       <section aria-labelledby="pf-desc" className="space-y-3 pt-3 border-t border-outline-variant/30">
-        <div>
-          <h3 id="pf-desc" className="font-bold text-base">{translate("Description")}</h3>
-          <p className="text-label-md text-on-surface-variant">{translate("Features, materials, dimensions, warranty — what a shopper needs to know.")}</p>
-        </div>
+<SectionHead n={3} id="pf-desc" title={translate("Description")} sub={translate("Features, materials, dimensions, warranty — what a shopper needs to know.")} />
         <div>
           <label htmlFor="pf-description" className="sr-only">{translate("Product description")}</label>
           <textarea
@@ -440,10 +441,7 @@ export default function ProductFormFields({ form, update, errors = {} }) {
 
       {/* ───── Media ───── */}
       <section aria-labelledby="pf-media" className="space-y-3 pt-3 border-t border-outline-variant/30">
-        <div>
-          <h3 id="pf-media" className="font-bold text-base">{translate("Media")}</h3>
-          <p className="text-label-md text-on-surface-variant"> {translate("The")} <strong>{translate("first image")}</strong> {translate("is the cover shoppers see in the catalog grid. Use a square or 4:3 photo for best results.")} </p>
-        </div>
+        <SectionHead n={5} id="pf-media" title={translate("Media")} sub={translate("Photos and media — first image is the cover shoppers see first.")} />
         <input
           ref={fileRef}
           type="file"
@@ -569,6 +567,13 @@ export default function ProductFormFields({ form, update, errors = {} }) {
         )}
       </section>
 
+
+      <section aria-labelledby="pf-delivery" className="space-y-3 pt-3 border-t border-outline-variant/30">
+        <SectionHead n={6} id="pf-delivery" title={translate("Delivery & returns")} sub={translate("Cash on delivery only")} />
+        <div className="note" role="note" style={{background:'#fff3df',border:'1px solid #e7c48a',borderRadius:14,padding:16,color:'#6b3a12'}}>
+          {translate("Cash on delivery only")} · {translate("Delivery fee to be confirmed")}
+        </div>
+      </section>
     </div>
   );
 }
