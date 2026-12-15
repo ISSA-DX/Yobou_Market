@@ -79,6 +79,7 @@ const ALLOWED_ORIGINS = new Set([
   // (/Yobou_Market/, /Yobou_Market/admin/) share the same origin so they're
   // covered by the single entry below.
   'https://issa-dx.github.io',
+  'https://yobou-admin.pages.dev',          // Cloudflare Pages admin (production)
   ...(process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean) : []),
 ]);
 
@@ -107,6 +108,11 @@ function isLocalishOrigin(origin) {
 function isOriginAllowed(origin) {
   if (!origin) return true;            // no Origin header — same-origin or native client, allow
   if (ALLOWED_ORIGINS.has(origin)) return true;
+  // Cloudflare Pages preview deployments: <hash>.yobou-admin.pages.dev
+  try {
+    const u = new URL(origin);
+    if (u.protocol === 'https:' && u.hostname.endsWith('.yobou-admin.pages.dev')) return true;
+  } catch { /* fall through */ }
   if (isLocalishOrigin(origin)) return true;
   return false;
 }

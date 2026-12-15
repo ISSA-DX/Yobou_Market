@@ -1,0 +1,3 @@
+# Cloudflare Pages SPA fallback: deep links / refreshes serve the admin app.
+# Static route stubs (login/, products/, ...) still work via path restore.
+/*    /index.html   200

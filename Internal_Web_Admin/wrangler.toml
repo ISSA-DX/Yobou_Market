@@ -1,0 +1,5 @@
+# Cloudflare Pages — Yobou Admin (free plan)
+# Dashboard Git integration is the recommended setup; see docs/CLOUDFLARE-ADMIN.md
+name = "yobou-admin"
+compatibility_date = "2026-12-15"
+pages_build_output_dir = "dist"
