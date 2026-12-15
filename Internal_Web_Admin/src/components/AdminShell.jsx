@@ -336,7 +336,7 @@ export default function AdminShell() {
             <Link className="hover:text-primary" to="/orders">3 {translate("Dashboard + orders")}</Link><span aria-hidden="true">→</span>
             <Link className="hover:text-primary" to="/changes">4 {translate("Validation")}</Link><span aria-hidden="true">→</span>
             <Link className="hover:text-primary" to="/audit">5 {translate("Verification")}</Link>
-            <span className="ml-auto chip shrink-0">{translate("Cash on delivery only")} · {translate("Delivery fee to be confirmed")}</span>
+            <span className="ml-auto chip shrink-0 hidden 2xl:inline-flex">{translate("Cash on delivery only")} · {translate("Delivery fee to be confirmed")}</span>
           </nav>
         </header>
 

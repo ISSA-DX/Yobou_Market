@@ -533,7 +533,10 @@ main .page-subtitle,main h1+p{color:#f0ddba}
 .admin-logo-label small{display:block;color:#5b6b8c;font-size:11.5px;margin-top:2px;letter-spacing:0;text-transform:none;font-weight:650}
 .admin-sidebar .admin-nav-item{color:#f3e7d3;min-height:44px}
 .admin-sidebar .admin-nav-item:hover,.admin-sidebar .admin-nav-item.active{background:linear-gradient(90deg,#f5822033,#d9a44122);color:#fff8ec;box-shadow:inset 3px 0 0 #F58220}
-.admin-plan-strip{background:#fffaf0ee;color:#6b4a2f}
+.admin-plan-strip{background:#fffaf0ee;color:#6b4a2f;flex-wrap:nowrap}
+.admin-plan-strip>*{flex:0 0 auto;white-space:nowrap}
+.admin-plan-strip a{padding:.15rem .1rem;border-radius:.35rem}
+.admin-plan-strip a:hover{background:#f582201f}
 header.sticky{background:rgba(10,18,40,.88)!important;color:#f3e7d3}
 .input{background:#fffdf7;border-color:#d8bd93;min-height:44px}
 label,.label{font-weight:700}
