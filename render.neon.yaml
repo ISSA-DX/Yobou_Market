@@ -1,0 +1,53 @@
+# Render Blueprint — TEMPLATE free testing stack (Neon + R2 + Brevo).
+# Render only reads render.yaml; this file provisions NOTHING until
+# renamed. Set the secret variables in the Render dashboard first.
+# See docs/FREE-TESTING-STACK.md. Pilot only — free tiers sleep/quota.
+services:
+  - type: web
+    name: yobou-server
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install && npx prisma generate
+    startCommand: node src/boot.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # Neon pooled connection string (dashboard)
+      - key: DIRECT_URL
+        sync: false # Neon direct connection string (dashboard)
+      - key: MAIN_ADMIN_EMAIL
+        value: issamaiga438@gmail.com
+      - key: STORAGE_PROVIDER
+        value: r2
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_BUCKET
+        value: yobou-photos
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_PUBLIC_BASE_URL
+        sync: false
+      - key: SMTP_URL
+        sync: false # Brevo free SMTP
+      - key: MAIL_FROM
+        sync: false
+      - key: ADMIN_URL
+        value: https://yobou-admin.pages.dev/
+      - key: SHOPPER_URL
+        value: https://issa-dx.github.io/Yobou_Market/
+      - key: DELIVERY_CODE_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: SEED_DEMO_ACCOUNTS
+        value: "0"
+      - key: ALLOW_LOCAL_ORIGINS
+        value: "0"

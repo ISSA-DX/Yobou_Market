@@ -200,13 +200,13 @@ router.post('/upload', requireAuth, requireAdminOrApprovedVendor, (req, res, nex
         return res.status(400).json({ error: 'INVALID_IMAGE' });
       }
       if (!req.file) return res.status(400).json({ error: 'NO_FILE' });
-      const { filename, thumbFilename } = await processProductImage(req.file.buffer, UPLOAD_DIR);
+      const { filename, thumbFilename, url, thumbUrl } = await processProductImage(req.file.buffer, UPLOAD_DIR);
       // Absolute URL — see absoluteUploadUrl. Required so the deployed
       // GitHub-Pages admin can render the thumbnail without same-origin
       // collision with the API.
       res.json({
-        url: absoluteUploadUrl(req, filename),
-        thumbUrl: absoluteUploadUrl(req, thumbFilename),
+        url: url || absoluteUploadUrl(req, filename),
+        thumbUrl: thumbUrl || absoluteUploadUrl(req, thumbFilename),
       });
     } catch (e) {
       if (e instanceof InvalidImageError) return res.status(400).json({ error: 'INVALID_IMAGE' });

@@ -26,7 +26,7 @@ async function makeUser(role = 'CUSTOMER', extras = {}) {
 async function seedCheckout({ priceCents = 1500, stock = 10, quantity = 2, language } = {}) {
   const customer = await makeUser('CUSTOMER', language ? { language } : {});
   const addr = await prisma.address.create({
-    data: { userId: customer.id, line1: '1 St', city: 'Bamako', state: 'S', postal: 'P' },
+    data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: '1 St', city: 'Bamako', state: 'S', postal: 'P' },
   });
   const product = await prisma.product.create({
     data: {
@@ -90,7 +90,7 @@ test('orders — concurrent last-unit orders: exactly one succeeds (oversell)', 
   const a = await seedCheckout({ stock: 1, quantity: 1 });
   const customerB = await makeUser('CUSTOMER');
   const addrB = await prisma.address.create({
-    data: { userId: customerB.id, line1: '2 St', city: 'Bamako', state: 'S', postal: 'P' },
+    data: { userId: customerB.id, phone: '70000000', quartier: 'Test', line1: '2 St', city: 'Bamako', state: 'S', postal: 'P' },
   });
   await prisma.cartItem.create({
     data: { userId: customerB.id, productId: a.product.id, quantity: 1, selectedForCheckout: true },
@@ -306,7 +306,7 @@ test('vendor orders — vendor can ship and cancel PLACED COD orders', async () 
   });
   const customer = await makeUser('CUSTOMER');
   const addr = await prisma.address.create({
-    data: { userId: customer.id, line1: '1 St', city: 'Bamako', state: 'S', postal: 'P' },
+    data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: '1 St', city: 'Bamako', state: 'S', postal: 'P' },
   });
   const product = await prisma.product.create({
     data: {

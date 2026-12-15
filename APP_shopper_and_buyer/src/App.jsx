@@ -83,6 +83,7 @@ const Notifications = lazy(() => import('./pages/Notifications.jsx'));
 const ForgotPassword = lazy(() => import('./pages/auth/PasswordReset.jsx').then((m) => ({ default: m.ForgotPassword })));
 
 const ResetPassword = lazy(() => import('./pages/auth/PasswordReset.jsx').then((m) => ({ default: m.ResetPassword })));
+const VerifyEmail = lazy(() => import('./pages/auth/PasswordReset.jsx').then((m) => ({ default: m.VerifyEmail })));
 
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
@@ -175,6 +176,7 @@ export default function App() {
           <Route path="/forgot-password" element={<TransactionLayout><ForgotPassword /></TransactionLayout>} />
 
           <Route path="/reset-password" element={<TransactionLayout><ResetPassword /></TransactionLayout>} />
+          <Route path="/verify-email" element={<TransactionLayout><VerifyEmail /></TransactionLayout>} />
 
           {/* Public / customer pages — full-screen on phones (no tab bar),
               with the site header on laptops. */}

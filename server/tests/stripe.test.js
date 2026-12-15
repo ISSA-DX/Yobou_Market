@@ -57,7 +57,7 @@ describe('Stripe scaffold', { concurrency: 1 }, () => {
     const address = await prisma.address.create({
       data: {
         userId: me.body.user.id,
-        line1: '1 Test St',
+        phone: '70000000', quartier: 'Test', line1: '1 Test St',
         city: 'TC',
         state: 'CA',
         postal: '94000',
@@ -150,7 +150,7 @@ describe('Stripe scaffold', { concurrency: 1 }, () => {
     const attackerLogin = await require('supertest')(app).post('/api/auth/login').send({ email: attackerEmail, password: 'Password123!' });
     const ownerMe = await require('supertest')(app).get('/api/auth/me').set('Authorization', `Bearer ${ownerLogin.body.accessToken}`);
     const address = await prisma.address.create({
-      data: { userId: ownerMe.body.user.id, line1: '1 Test St', city: 'TC', state: 'CA', postal: '94000', isDefault: true },
+      data: { userId: ownerMe.body.user.id, phone: '70000000', quartier: 'Test', line1: '1 Test St', city: 'TC', state: 'CA', postal: '94000', isDefault: true },
     });
     const adminEmail = `stripe-admin2-${Date.now()}@test.com`;
     await prisma.user.create({
@@ -190,7 +190,7 @@ describe('Stripe scaffold', { concurrency: 1 }, () => {
     const token = login.body.accessToken;
     const me = await require('supertest')(app).get('/api/auth/me').set('Authorization', `Bearer ${token}`);
     const address = await prisma.address.create({
-      data: { userId: me.body.user.id, line1: '1 Test St', city: 'TC', state: 'CA', postal: '94000', isDefault: true },
+      data: { userId: me.body.user.id, phone: '70000000', quartier: 'Test', line1: '1 Test St', city: 'TC', state: 'CA', postal: '94000', isDefault: true },
     });
     const adminEmail = `stripe-admin3-${Date.now()}@test.com`;
     await prisma.user.create({

@@ -66,7 +66,7 @@ test('admin products bulk — delete hides products that have order history', as
   const app = getApp();
   const { direct, owned, token } = await seed();
   const customer = await makeUser('CUSTOMER');
-  const addr = await prisma.address.create({ data: { userId: customer.id, line1: 'x', city: 'x', state: 'x', postal: 'x' } });
+  const addr = await prisma.address.create({ data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: 'x', city: 'x', state: 'x', postal: 'x' } });
   await prisma.order.create({
     data: { userId: customer.id, addressId: addr.id, totalCents: 1000, paymentMethod: 'CARD', items: { create: [{ productId: owned.id, quantity: 1, priceCents: 1000 }] } },
   });

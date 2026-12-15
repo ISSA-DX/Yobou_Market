@@ -19,7 +19,7 @@ async function seed() {
   const app = getApp();
   const admin = await makeUser('ADMIN');
   const shopper = await makeUser();
-  const addr = await prisma.address.create({ data: { userId: shopper.id, line1: 'x', city: 'x', state: 'x', postal: 'x' } });
+  const addr = await prisma.address.create({ data: { userId: shopper.id, phone: '70000000', quartier: 'Test', line1: 'x', city: 'x', state: 'x', postal: 'x' } });
   const product = await prisma.product.create({
     data: { name: 'Lamp', description: '', priceCents: 3000, category: 'Home', imageUrls: '[]', stock: 20 },
   });

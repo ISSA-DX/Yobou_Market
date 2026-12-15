@@ -24,7 +24,7 @@ async function seed({ status = 'PAID', paymentMethod = 'CARD' } = {}) {
   const vendorA = await makeUser('VENDOR', { vendor: { create: { businessName: 'Store A', phone: '1', status: 'APPROVED' } } });
   const vendorB = await makeUser('VENDOR', { vendor: { create: { businessName: 'Store B', phone: '2', status: 'APPROVED' } } });
   const addr = await prisma.address.create({
-    data: { userId: customer.id, line1: '1 Market St', city: 'Dakar', state: 'DK', postal: '10000' },
+    data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: '1 Market St', city: 'Dakar', state: 'DK', postal: '10000' },
   });
   const mk = (name, vendorId, priceCents) => prisma.product.create({
     data: { name, description: '', priceCents, category: 'C', imageUrls: '[]', stock: 10, status: 'LIVE', vendorId },
@@ -78,8 +78,12 @@ test('delivery — full courier lifecycle: assign → pickup → deliver', async
   assert.strictEqual(shipped.status, 'SHIPPED');
   assert.strictEqual(shipped.carrier, 'YobouDirect');
 
-  const { deliveryCode } = await prisma.delivery.findUnique({ where: { id: job.id } });
-  assert.match(deliveryCode, /^\d{4}$/);
+  const row = await prisma.delivery.findUnique({ where: { id: job.id } });
+  assert.strictEqual(row.deliveryCode, null); // hash at rest, no plaintext
+  assert.ok(row.deliveryCodeHash);
+  const { codeFor } = require('../src/lib/deliveryCode');
+  const deliveryCode = codeFor(row.id, row.deliveryCodeVersion);
+  assert.match(deliveryCode, /^\d{6}$/);
   const wrong = await request(app, 'POST', `/api/driver/deliveries/${job.id}/deliver`, {
     token: driverT, body: { recipientName: 'Awa', code: deliveryCode === '0000' ? '1111' : '0000' },
   });
@@ -102,11 +106,11 @@ test('delivery — COD requires the full cash amount and marks the order paid', 
   assert.strictEqual(d.codAmountCents, 5000);
   await request(app, 'POST', `/api/driver/deliveries/${d.id}/pickup`, { token: driverT });
 
-  const short = await request(app, 'POST', `/api/driver/deliveries/${d.id}/deliver`, { token: driverT, body: { codCollectedCents: 4000, code: d.deliveryCode } });
+  const short = await request(app, 'POST', `/api/driver/deliveries/${d.id}/deliver`, { token: driverT, body: { codCollectedCents: 4000, code: require('../src/lib/deliveryCode').codeFor(d.id, d.deliveryCodeVersion) } });
   assert.strictEqual(short.status, 400);
   assert.strictEqual(short.body.error, 'COD_AMOUNT_SHORT');
 
-  const ok = await request(app, 'POST', `/api/driver/deliveries/${d.id}/deliver`, { token: driverT, body: { codCollectedCents: 5000, code: d.deliveryCode } });
+  const ok = await request(app, 'POST', `/api/driver/deliveries/${d.id}/deliver`, { token: driverT, body: { codCollectedCents: 5000, code: require('../src/lib/deliveryCode').codeFor(d.id, d.deliveryCodeVersion) } });
   assert.strictEqual(ok.status, 200, JSON.stringify(ok.body));
   const after = await prisma.order.findUnique({ where: { id: order.id } });
   assert.strictEqual(after.status, 'DELIVERED');

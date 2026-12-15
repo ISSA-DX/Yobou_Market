@@ -19,6 +19,7 @@
  */
 const { prisma } = require('../prisma');
 const { pushEvent } = require('./notifications');
+const { codeFor } = require('./deliveryCode');
 
 const STALE_MS = 2 * 60 * 1000; // a fix older than this is shown as "signal lost"
 const PING_EVERY_MS = 10 * 1000; // breadcrumb sampling interval per delivery
@@ -144,9 +145,12 @@ async function trackingFor(orderId, audience) {
     route,
     // Proof-of-delivery position is for admins and the customer only.
     dropoff: audience !== 'vendor' && d.deliveredLat != null ? { lat: d.deliveredLat, lng: d.deliveredLng } : null,
-    // The hand-over code: the customer shows it to the courier; admins can
-    // read it to support a customer on the phone. Never sent to vendors.
-    deliveryCode: audience !== 'vendor' && ACTIVE.includes(d.status) ? d.deliveryCode : null,
+    // Hand-over code: customer only (never vendor/admin/courier views).
+    // Re-derived by HMAC; DB stores only its hash. Legacy plaintext
+    // rows show their stored code until rotated by re-dispatch.
+    deliveryCode: audience === 'customer' && ACTIVE.includes(d.status)
+      ? (d.deliveryCodeHash ? codeFor(d.id, d.deliveryCodeVersion || 1) : d.deliveryCode)
+      : null,
     rating: audience !== 'vendor' && d.rating ? { stars: d.rating, comment: d.ratingComment, at: d.ratedAt } : null,
     canRate: audience === 'customer' && d.status === 'DELIVERED' && !d.rating,
   };

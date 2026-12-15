@@ -177,3 +177,33 @@ export function ResetPassword() {
     </Shell>
   );
 }
+
+// /verify-email?token=… → POST /api/auth/verify-email { token }
+export function VerifyEmail() {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const [state, setState] = useState('idle'); // idle | busy | done | error
+  async function submit() {
+    setState('busy');
+    try {
+      await api('/api/auth/verify-email', { method: 'POST', body: { token: params.get('token') || '' }, auth: false });
+      setState('done');
+    } catch { setState('error'); }
+  }
+  return (
+    <Shell title={translate("Confirm your email address")}>
+      {state === 'done' ? (
+        <>
+          <p className="text-sm">{translate("Your email address is confirmed. You can now sign in.")}</p>
+          <button type="button" onClick={() => navigate('/login')} className="btn-primary w-full min-h-[44px] py-3 mt-6">{translate("Back to sign in")}</button>
+        </>
+      ) : (
+        <>
+          <p className="text-sm">{translate("Click the button to confirm that this email address belongs to you.")}</p>
+          {state === 'error' && <p role="alert" className="text-error text-sm mt-3">{translate("This link is invalid or has expired. Sign in and request a new one.")}</p>}
+          <button type="button" disabled={state === 'busy'} onClick={submit} className="btn-primary w-full min-h-[44px] py-3 mt-6 disabled:opacity-60">{translate("Confirm my email")}</button>
+        </>
+      )}
+    </Shell>
+  );
+}

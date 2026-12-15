@@ -1633,6 +1633,13 @@
     "Delivery & returns": "Livraison et retours",
     "Publication checklist": "Checklist de publication",
     "Cover photo": "Photo de couverture",
-    "Variants (clothing / fabric)": "Variantes (vêtements / tissu)"
+    "Variants (clothing / fabric)": "Variantes (vêtements / tissu)",
+    "Confirm your email address": "Confirmez votre adresse e-mail",
+    "Your email address is confirmed. You can now sign in.": "Votre adresse e-mail est confirmée. Vous pouvez maintenant vous connecter.",
+    "Click the button to confirm that this email address belongs to you.": "Cliquez sur le bouton pour confirmer que cette adresse e-mail vous appartient.",
+    "This link is invalid or has expired. Sign in and request a new one.": "Ce lien est invalide ou expiré. Connectez-vous et demandez-en un nouveau.",
+    "Confirm my email": "Confirmer mon e-mail",
+    "Invitation access key": "Clé d'accès d'invitation",
+    "Admin access is by invitation only: enter the access key given by the main admin.": "L'accès admin se fait uniquement sur invitation : saisissez la clé d'accès donnée par l'admin principal."
   }
 }

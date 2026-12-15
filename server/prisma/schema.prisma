@@ -54,6 +54,10 @@ model User {
   acceptedTermsAt   DateTime?
   termsVersion      String?
   passwordResets    PasswordResetToken[]
+  emailVerifiedAt   DateTime?
+  emailVerifications EmailVerificationToken[]
+  adminGrant        AdminGrant?
+  adminInvitesCreated AdminInvite[] @relation("AdminInviteCreator")
   couponRedemptions CouponRedemption[]
 
   // Last activity timestamp used by the SSE connection housekeeper.
@@ -387,6 +391,9 @@ model Address {
   userId        String
   user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
   recipientName String?
+  phone         String?
+  quartier      String?
+  landmark      String?
   line1         String
   city          String
   state         String
@@ -428,6 +435,9 @@ model Order {
   addressId      String
   address        Address @relation(fields: [addressId], references: [id], onDelete: Restrict)
   snapshotName   String?
+  snapshotPhone  String?
+  snapshotQuartier String?
+  snapshotLandmark String?
   snapshotLine1  String?
   snapshotCity   String?
   snapshotState  String?
@@ -496,7 +506,13 @@ model Delivery {
   deliveredLng      Float?
   // 4-digit code shown to the customer; the courier must enter it to
   // complete the delivery (proves the hand-over to the right person).
+  // Legacy plaintext code (pre-P0). New codes are never stored here;
+  // see deliveryCodeHash/codeVersion in lib/deliveryCode.js.
   deliveryCode      String?
+  deliveryCodeHash  String?
+  deliveryCodeVersion Int @default(1)
+  deliveryCodeAttempts Int @default(0)
+  deliveryCodeLockedUntil DateTime?
   // Customer's rating of the courier after delivery.
   rating            Int? // 1..5
   ratingComment     String?
@@ -954,4 +970,57 @@ model HomeSlide {
 
   @@index([isActive, sortOrder])
   @@index([startsAt, endsAt])
+}
+
+// Email ownership proof. Only SHA-256 of the token is stored.
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  @@index([userId])
+}
+
+// Admin authority separate from base role. Exactly one MAIN is enforced
+// transactionally in lib/adminAccess.js (partial unique index on Postgres
+// is documented in docs/P0-FOUNDATIONS.md for the hosted migration).
+model AdminGrant {
+  id           String    @id @default(cuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tier         String    // MAIN | DELEGATE
+  permissions  String    @default("[]") // JSON array of permission strings
+  status       String    @default("PENDING") // PENDING | ACTIVE | SUSPENDED | REVOKED
+  grantedById  String?
+  expiresAt    DateTime?
+  revokedAt    DateTime?
+  revokeReason String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  @@index([tier, status])
+}
+
+// Single-use, email-bound invite created only by MAIN. Key returned once;
+// only its SHA-256 is stored.
+model AdminInvite {
+  id             String    @id @default(cuid())
+  email          String
+  name           String?
+  permissions    String    @default("[]")
+  keyHash        String    @unique
+  keyPrefix      String
+  status         String    @default("PENDING") // PENDING | ACCEPTED | REVOKED | EXPIRED
+  createdById    String
+  createdBy      User      @relation("AdminInviteCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  grantExpiresAt DateTime?
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  acceptedByUserId String?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  @@index([email, status])
 }

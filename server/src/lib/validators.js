@@ -56,7 +56,7 @@ const variantInput = z.object({
   material: z.string().trim().max(60).default(''),
   quality: z.string().trim().max(40).default(''),
   // Per-variant price in whole FCFA; null/omitted = product price.
-  priceCents: z.number().int().nonnegative().nullable().optional().default(null),
+  priceCents: z.number().int().positive().nullable().optional().default(null),
   active: z.boolean().default(true),
   sku: z.string().trim().max(64).nullable().optional()
     .transform((v) => (v ? v : null)),
@@ -122,6 +122,9 @@ const productUpsertBase = z.object({
   extraCategories: z.array(categoryPin).max(10).default([]),
 });
 const productUpsert = productUpsertBase.refine(
+  (d) => d.status !== 'LIVE' || d.priceCents > 0,
+  { message: 'A LIVE product must have a price above 0 FCFA', path: ['priceCents'] }
+).refine(
   // A deal is only valid if it's strictly more expensive than the
   // current price. A non-null compareAtPriceCents <= priceCents would
   // either be a no-op (visual bug) or a price hike mislabelled as a
@@ -159,6 +162,11 @@ const cartAdd = z.object({
 
 const address = z.object({
   recipientName: z.string().min(1).max(120).optional(),
+  // COD delivery in Mali: courier needs a reachable phone + quartier;
+  // landmark (repère) optional but strongly encouraged in the UI.
+  phone: z.string().trim().min(8).max(20),
+  quartier: z.string().trim().min(2).max(120),
+  landmark: z.string().trim().max(200).optional(),
   line1: z.string().min(1).max(300),
   city: z.string().min(1).max(120),
   state: z.string().min(1).max(120),

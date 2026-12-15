@@ -68,14 +68,15 @@ test('reset links expire and only the newest one works; vendors/couriers get the
   assert.strictEqual((await request(app, 'POST', '/api/auth/reset-password', { body: { token: second, password: 'Whatever123!' } })).body.error, 'RESET_TOKEN_INVALID');
 });
 
-test('admin can issue a reset link for support; non-admins cannot', async () => {
+test('admin can email a reset link for support (never returned); non-admins cannot', async () => {
   await resetTestDb();
   const app = getApp();
   const admin = await makeUser('ADMIN');
   const customer = await makeUser();
   const r = await request(app, 'POST', `/api/admin/users/${customer.id}/password-reset`, { token: signAccessFor(admin) });
   assert.strictEqual(r.status, 200, JSON.stringify(r.body));
-  assert.match(r.body.url, /reset-password\?token=/);
+  assert.strictEqual(r.body.emailed, true);
+  assert.strictEqual(r.body.url, undefined); // P0: link never returned to admin
   assert.strictEqual(r.body.expiresInMinutes, 30);
   const denied = await request(app, 'POST', `/api/admin/users/${admin.id}/password-reset`, { token: signAccessFor(customer) });
   assert.strictEqual(denied.status, 403);

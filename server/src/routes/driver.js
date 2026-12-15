@@ -17,6 +17,7 @@ const { requireAuth, requireRole } = require('../auth/middleware');
 const { notify, notifyOrderAudience, notifyMany } = require('../lib/notifications');
 const { recordLocation, setDuty } = require('../lib/tracking');
 const { recordEarnings } = require('../lib/ledger');
+const { codeFor, verifyCode, recordFailedAttempt } = require('../lib/deliveryCode');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('DRIVER'));
@@ -52,6 +53,9 @@ function present(d) {
       createdAt: o.createdAt,
       customerName: o.snapshotName || o.user?.name || null,
       address: {
+        phone: o.snapshotPhone || o.address?.phone || '',
+        quartier: o.snapshotQuartier || o.address?.quartier || '',
+        landmark: o.snapshotLandmark || o.address?.landmark || '',
         line1: o.snapshotLine1 || o.address?.line1 || '',
         city: o.snapshotCity || o.address?.city || '',
         state: o.snapshotState || o.address?.state || '',
@@ -223,11 +227,12 @@ router.post('/deliveries/:id/pickup', async (req, res, next) => {
         meta: { orderId: updated.id, deliveryId: d.id, status: 'SHIPPED' },
       }, tx);
     });
-    // The delivery code goes to the customer only (never to vendors/admins' inbox).
-    if (d.deliveryCode) {
-      await notify(order.userId, {
+    // Delivery code goes to the customer only, re-derived (hash at rest).
+    {
+      const code = d.deliveryCodeHash ? codeFor(d.id, d.deliveryCodeVersion || 1) : d.deliveryCode;
+      if (code) await notify(order.userId, {
         kind: 'tracking_updated',
-        title: `Your delivery code: ${d.deliveryCode}`,
+        title: `Your delivery code: ${code}`,
         body: `Give this code to the courier when your order ${shortId(order.id)} arrives.`,
         link: `/orders/${order.id}/track`,
         meta: { orderId: order.id, deliveryId: d.id },
@@ -247,7 +252,7 @@ const deliverBody = z.object({
   // Courier's GPS at hand-over — stored as proof of delivery.
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),
-  // The customer's 4-digit delivery code (shown on their Track Order page).
+  // The customer's 6-digit delivery code (shown on their Track Order page).
   code: z.string().trim().max(10).optional(),
 });
 
@@ -257,8 +262,13 @@ router.post('/deliveries/:id/deliver', async (req, res, next) => {
     const d = await loadOwn(req);
     if (!d) return res.status(404).json({ error: 'NOT_FOUND' });
     if (d.status !== 'PICKED_UP') return res.status(409).json({ error: 'INVALID_DELIVERY_STATE', currentStatus: d.status });
-    if (d.deliveryCode && data.code !== d.deliveryCode) {
-      return res.status(400).json({ error: 'INVALID_DELIVERY_CODE' });
+    const codeResult = verifyCode(d, data.code);
+    if (codeResult === 'locked') {
+      return res.status(429).json({ error: 'DELIVERY_CODE_LOCKED', retryAfterMin: 15 });
+    }
+    if (codeResult === 'invalid') {
+      const locked = await recordFailedAttempt(prisma, d);
+      return res.status(400).json({ error: locked ? 'DELIVERY_CODE_LOCKED' : 'INVALID_DELIVERY_CODE' });
     }
     // Cash-on-delivery: the courier must confirm they collected exactly
     // the amount due (over-collection would inflate cash-to-hand-in).
@@ -282,6 +292,8 @@ router.post('/deliveries/:id/deliver', async (req, res, next) => {
           recipientName: data.recipientName || null,
           proofNote: data.proofNote || null,
           codCollectedCents: d.codAmountCents > 0 ? data.codCollectedCents : null,
+          deliveryCode: null, deliveryCodeHash: null, deliveryCodeAttempts: 0,
+          deliveryCodeLockedUntil: null,
           deliveredLat: data.lat ?? null,
           deliveredLng: data.lng ?? null,
           failReason: null,

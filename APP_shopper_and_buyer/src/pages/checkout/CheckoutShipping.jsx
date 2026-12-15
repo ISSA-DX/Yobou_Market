@@ -17,7 +17,7 @@ export default function CheckoutShipping() {
   const { data: cartData } = useApi('/api/cart');
   const addresses = (Array.isArray(data?.addresses) ? data.addresses : []).filter((a) => a?.id);
   const [form, setForm] = useState({
-    recipientName: '', street: '', city: '', state: '', postal: '', isDefault: true,
+    recipientName: '', phone: '', quartier: '', landmark: '', street: '', city: '', state: '', postal: '', isDefault: true,
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -44,6 +44,9 @@ export default function CheckoutShipping() {
     const def = addresses.find((a) => a.isDefault) || addresses[0];
     setForm((f) => ({
       recipientName: f.recipientName || def.recipientName || '',
+      phone: f.phone || def.phone || '',
+      quartier: f.quartier || def.quartier || '',
+      landmark: f.landmark || def.landmark || '',
       street: f.street || def.line1 || '',
       city: f.city || def.city || '',
       state: f.state || def.state || '',
@@ -62,6 +65,9 @@ export default function CheckoutShipping() {
     try {
       const body = {
         recipientName: form.recipientName,
+        phone: form.phone,
+        quartier: form.quartier,
+        landmark: form.landmark || undefined,
         line1: form.street,
         city: form.city,
         state: form.state,
@@ -189,6 +195,20 @@ export default function CheckoutShipping() {
         <div>
           <label className="text-label-md text-on-surface-variant">{translate("Full name")}</label>
           <input className="input mt-1" required value={form.recipientName} onChange={(e) => update('recipientName', e.target.value)} placeholder={translate("Recipient full name")} aria-label={translate("Full name")} autoComplete="name" />
+        </div>
+        <div>
+          <label className="text-label-md text-on-surface-variant">{translate("Phone (for the courier)")}</label>
+          <input className="input mt-1" required type="tel" value={form.phone} onChange={(e) => update('phone', e.target.value)} placeholder="+223 70 00 00 00" aria-label={translate("Phone (for the courier)")} autoComplete="tel" />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-label-md text-on-surface-variant">{translate("Quartier (neighbourhood)")}</label>
+            <input className="input mt-1" required value={form.quartier} onChange={(e) => update('quartier', e.target.value)} aria-label={translate("Quartier (neighbourhood)")} />
+          </div>
+          <div>
+            <label className="text-label-md text-on-surface-variant">{translate("Landmark (optional)")}</label>
+            <input className="input mt-1" value={form.landmark} onChange={(e) => update('landmark', e.target.value)} placeholder={translate("e.g. Near the mosque")} aria-label={translate("Landmark (optional)")} />
+          </div>
         </div>
         <div>
           <label className="text-label-md text-on-surface-variant">{translate("Street address")}</label>

@@ -482,7 +482,7 @@ function CancelModal({ open, order, onClose, onDone }) {
     }
     setBusy(true); setError('');
     try {
-      await api(`/api/admin/orders/${order.id}/cancel`, {
+      await api(`/api/orders/${order.id}/cancel`, {
         method: 'POST',
         body: { reason: reason.trim(), restoreStock },
       });
@@ -563,12 +563,12 @@ function ShipModal({ open, order, onClose, onDone }) {
     }
     setBusy(true); setError('');
     try {
-      await api(`/api/admin/orders/${order.id}/ship`, {
+      await api(`/api/orders/${order.id}/ship`, {
         method: 'POST',
         body: {
           carrier,
           trackingNumber: trackingNumber.trim(),
-          estimatedDelivery: estimatedDelivery || undefined,
+          estimatedDelivery: estimatedDelivery ? new Date(`${estimatedDelivery}T12:00:00`).toISOString() : undefined,
           note: note.trim() || undefined,
         },
       });

@@ -63,7 +63,7 @@ test('register — carries the guest cart and addresses into the new account', a
   const guest = await request(app, 'POST', '/api/auth/guest');
   const guestId = guest.body.user.id;
   await prisma.cartItem.create({ data: { userId: guestId, productId: product.id, quantity: 2 } });
-  await prisma.address.create({ data: { userId: guestId, line1: 'Rue 123', city: 'Bamako', state: 'Bamako', postal: '', isDefault: true } });
+  await prisma.address.create({ data: { userId: guestId, phone: '70000000', quartier: 'Test', line1: 'Rue 123', city: 'Bamako', state: 'Bamako', postal: '', isDefault: true } });
 
   const reg = await request(app, 'POST', '/api/auth/register', {
     headers: { Cookie: cookieFrom(guest) },

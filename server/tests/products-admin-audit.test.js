@@ -113,7 +113,7 @@ test('admin product delete — 409 with no audit when product has orders', async
   // the full checkout flow — the delete path only checks for an
   // existing OrderItem).
   const addr = await prisma.address.create({
-    data: { userId: customer.id, line1: '1 St', city: 'C', state: 'S', postal: 'P' },
+    data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: '1 St', city: 'C', state: 'S', postal: 'P' },
   });
   const order = await prisma.order.create({
     data: {

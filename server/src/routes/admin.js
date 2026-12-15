@@ -18,6 +18,7 @@ const { requireAuth, requireRole } = require('../auth/middleware');
 const { parseImageUrls } = require('./products');
 const { notifyMany, notifyProductChange, audit } = require('../lib/notifications');
 const { issueResetLink } = require('../lib/passwordReset');
+const { ensureMainAdmin, isMainAdmin, PERMISSIONS, hashKey, newInviteKey } = require('../lib/adminAccess');
 
 const { FLAG_KEYS, normalizeExtraCategories, applyExtraCategories } = require('../lib/placement');
 const { resolveCategoryFks } = require('../lib/categoryFk');
@@ -430,15 +431,17 @@ router.get('/orders/:id', async (req, res, next) => {
       },
     });
     if (!order) return res.status(404).json({ error: 'NOT_FOUND' });
+    if (order.delivery) { delete order.delivery.deliveryCode; delete order.delivery.deliveryCodeHash; }
     res.json({ order });
   } catch (err) { next(err); }
 });
 
 // Generic admin-side order edit (tracking, internal notes, address swap).
 const adminOrderEdit = z.object({
-  trackingNumber: z.string().trim().min(1).max(100).optional(),
-  carrier: z.enum(['DHL', 'FedEx', 'UPS', 'USPS', 'YobouDirect', 'Other']).optional(),
-  estimatedDelivery: z.string().datetime({ offset: true }).nullable().optional(),
+  trackingNumber: z.string().trim().max(100).nullable().optional(),
+  carrier: z.enum(['DHL', 'FedEx', 'UPS', 'USPS', 'YobouDirect', 'Other']).nullable().optional(),
+  // Full datetime or plain YYYY-MM-DD from the admin date picker.
+  estimatedDelivery: z.string().regex(/^(\d{4}-\d{2}-\d{2}|\d{4}-\d{2}-\d{2}T.+)$/).nullable().optional(),
   cancelReason: z.string().trim().min(3).max(500).optional(),
 });
 
@@ -449,8 +452,8 @@ router.patch('/orders/:id', async (req, res, next) => {
     if (!before) return res.status(404).json({ error: 'NOT_FOUND' });
 
     const updates = {};
-    if (data.trackingNumber !== undefined) updates.trackingNumber = data.trackingNumber;
-    if (data.carrier !== undefined) updates.carrier = data.carrier;
+    if (data.trackingNumber !== undefined) updates.trackingNumber = data.trackingNumber || null;
+    if (data.carrier !== undefined) updates.carrier = data.carrier || null;
     if (data.estimatedDelivery !== undefined) {
       updates.estimatedDelivery = data.estimatedDelivery ? new Date(data.estimatedDelivery) : null;
     }
@@ -520,16 +523,25 @@ router.patch('/users/:id', async (req, res, next) => {
     if (data.role === undefined && data.disabled === undefined) {
       return res.status(400).json({ error: 'NO_OP' });
     }
-    // Don't allow an admin to demote themselves — at least one ADMIN must remain.
-    if (data.role && data.role !== 'ADMIN' && req.user.id === req.params.id) {
-      return res.status(400).json({ error: 'CANNOT_DEMOTE_SELF' });
-    }
     const updates = {};
     if (data.role !== undefined) updates.role = data.role;
     if (data.disabled !== undefined) updates.disabledAt = data.disabled ? new Date() : null;
 
     const before = await prisma.user.findUnique({ where: { id: req.params.id } });
     if (!before) return res.status(404).json({ error: 'NOT_FOUND' });
+    // P0: only MAIN may create/remove admins or touch an admin account.
+    const touchesAdmin = before.role === 'ADMIN' || data.role === 'ADMIN';
+    if (touchesAdmin && !(await isMainAdmin(req.user))) {
+      return res.status(403).json({ error: 'MAIN_ADMIN_ONLY' });
+    }
+    if (before.role === 'ADMIN' && data.role && data.role !== 'ADMIN'
+        && (await prisma.adminGrant.findFirst({ where: { userId: before.id, tier: 'MAIN', status: 'ACTIVE' } }))) {
+      return res.status(400).json({ error: 'CANNOT_DEMOTE_MAIN_ADMIN' });
+    }
+    // Don't allow an admin to demote themselves — at least one ADMIN must remain.
+    if (data.role && data.role !== 'ADMIN' && req.user.id === req.params.id) {
+      return res.status(400).json({ error: 'CANNOT_DEMOTE_SELF' });
+    }
     if (before.role === 'ADMIN' && data.disabled === true) {
       return res.status(400).json({ error: 'CANNOT_DISABLE_ADMIN' });
     }
@@ -561,17 +573,105 @@ router.post('/users/:id/password-reset', async (req, res, next) => {
   try {
     const user = await prisma.user.findUnique({ where: { id: req.params.id } });
     if (!user) return res.status(404).json({ error: 'NOT_FOUND' });
+    if (user.role === 'ADMIN' && !(await isMainAdmin(req.user))) {
+      return res.status(403).json({ error: 'MAIN_ADMIN_ONLY' });
+    }
     if (user.disabledAt) return res.status(400).json({ error: 'ACCOUNT_DISABLED' });
-    const link = await issueResetLink(user);
+    // P0: link is emailed only, never returned to the requesting admin.
+    const { expiresInMinutes } = await issueResetLink(user);
     await audit(req.user.id, { action: 'user.password_reset', entityType: 'user', entityId: user.id, meta: { email: user.email } });
-    res.json(link);
+    res.json({ ok: true, emailed: true, expiresInMinutes });
   } catch (err) { next(err); }
 });
 
 // ---------------------------------------------------------------------------
-// Audit log — read-only
+// Admin team — MAIN-only invites / grants (P0)
 // ---------------------------------------------------------------------------
-router.get('/audit-log', async (req, res, next) => {
+const inviteCreate = z.object({
+  email: z.string().trim().email().max(200),
+  name: z.string().trim().max(120).optional(),
+  permissions: z.array(z.enum(PERMISSIONS)).max(PERMISSIONS.length).default([]),
+  expiresInHours: z.number().int().min(1).max(72).default(24),
+  grantExpiresAt: z.string().datetime({ offset: true }).nullable().optional(),
+});
+router.post('/invites', ensureMainAdmin, async (req, res, next) => {
+  try {
+    const data = inviteCreate.parse(req.body || {});
+    const email = data.email.trim().toLowerCase();
+    const { key, prefix } = newInviteKey();
+    // Re-issuing invalidates earlier pending keys for this email.
+    await prisma.adminInvite.updateMany({
+      where: { email, status: 'PENDING' }, data: { status: 'REVOKED', revokedAt: new Date() },
+    });
+    const invite = await prisma.adminInvite.create({
+      data: {
+        email, name: data.name || null,
+        permissions: JSON.stringify([...new Set(data.permissions)]),
+        keyHash: hashKey(key), keyPrefix: prefix, createdById: req.user.id,
+        grantExpiresAt: data.grantExpiresAt ? new Date(data.grantExpiresAt) : null,
+        expiresAt: new Date(Date.now() + data.expiresInHours * 3600 * 1000),
+      },
+    });
+    await audit(req.user.id, { action: 'admin.invite.created', entityType: 'user', entityId: invite.id, meta: { email, permissions: data.permissions } });
+    // Key shown ONCE to MAIN for out-of-band sharing; never stored raw.
+    res.status(201).json({ invite: { id: invite.id, email, keyPrefix: prefix, expiresAt: invite.expiresAt, permissions: data.permissions }, key });
+  } catch (err) {
+    if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+    return next(err);
+  }
+});
+router.get('/invites', ensureMainAdmin, async (_req, res, next) => {
+  try {
+    const invites = await prisma.adminInvite.findMany({ orderBy: { createdAt: 'desc' }, take: 100 });
+    res.json({ invites: invites.map(({ keyHash, ...i }) => i) });
+  } catch (err) { next(err); }
+});
+router.delete('/invites/:id', ensureMainAdmin, async (req, res, next) => {
+  try {
+    const { count } = await prisma.adminInvite.updateMany({
+      where: { id: req.params.id, status: 'PENDING' },
+      data: { status: 'REVOKED', revokedAt: new Date() },
+    });
+    if (!count) return res.status(404).json({ error: 'NOT_FOUND' });
+    await audit(req.user.id, { action: 'admin.invite.revoked', entityType: 'user', entityId: req.params.id, meta: {} });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+router.get('/grants', ensureMainAdmin, async (_req, res, next) => {
+  try {
+    const grants = await prisma.adminGrant.findMany({
+      include: { user: { select: { id: true, email: true, name: true, role: true, emailVerifiedAt: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    res.json({ grants });
+  } catch (err) { next(err); }
+});
+router.post('/grants/:userId/revoke', ensureMainAdmin, async (req, res, next) => {
+  try {
+    const grant = await prisma.adminGrant.findUnique({ where: { userId: req.params.userId } });
+    if (!grant) return res.status(404).json({ error: 'NOT_FOUND' });
+    if (grant.tier === 'MAIN') return res.status(400).json({ error: 'CANNOT_REVOKE_MAIN_ADMIN' });
+    const reason = String(req.body?.reason || '').slice(0, 300) || null;
+    await prisma.$transaction([
+      prisma.adminGrant.update({
+        where: { id: grant.id },
+        data: { status: 'REVOKED', revokedAt: new Date(), revokeReason: reason },
+      }),
+      // Demote + revoke sessions immediately (passwordChangedAt check).
+      prisma.user.update({
+        where: { id: grant.userId },
+        data: { role: 'CUSTOMER', passwordChangedAt: new Date() },
+      }),
+    ]);
+    await audit(req.user.id, { action: 'admin.grant.revoked', entityType: 'user', entityId: grant.userId, meta: { reason } });
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// ---------------------------------------------------------------------------
+// Audit log — read-only (MAIN only)
+// ---------------------------------------------------------------------------
+router.get('/audit-log', ensureMainAdmin, async (req, res, next) => {
   try {
     const where = {};
     if (req.query.action) where.action = String(req.query.action);

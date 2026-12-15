@@ -11,13 +11,13 @@
  */
 const express = require('express');
 const bcrypt = require('bcrypt');
-const crypto = require('crypto');
 const { z } = require('zod');
 const { prisma } = require('../prisma');
 const { requireAuth, requireRole } = require('../auth/middleware');
 const { notify, audit } = require('../lib/notifications');
 const { formatFCFA } = require('../lib/currency');
 const { fleet, STALE_MS } = require('../lib/tracking');
+const { codeFields } = require('../lib/deliveryCode');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('ADMIN'));
@@ -34,7 +34,6 @@ const DISPATCHABLE = {
 };
 
 const shortId = (id) => `#${id.slice(-6).toUpperCase()}`;
-const newDeliveryCode = () => String(crypto.randomInt(0, 10000)).padStart(4, '0');
 
 const orderSummary = {
   select: {
@@ -189,7 +188,7 @@ router.get('/deliveries', async (req, res, next) => {
         order: orderSummary,
       },
     });
-    res.json({ deliveries });
+    res.json({ deliveries: deliveries.map(({ deliveryCode, deliveryCodeHash, ...d }) => d) });
   } catch (err) { next(err); }
 });
 
@@ -228,14 +227,17 @@ router.post('/orders/:id/assign-driver', async (req, res, next) => {
         err.code = 'ALREADY_PICKED_UP';
         throw err;
       }
-      const row = await tx.delivery.upsert({
+      let row = await tx.delivery.upsert({
         where: { orderId: order.id },
-        create: { orderId: order.id, driverId, codAmountCents, deliveryCode: newDeliveryCode() },
-        // Re-assignment keeps the customer's code (they may already have it).
+        create: { orderId: order.id, driverId, codAmountCents },
+        // Re-assignment rotates the code (new courier, fresh attempts).
         update: {
           driverId, status: 'ASSIGNED', assignedAt: new Date(), failReason: null, pickedUpAt: null, codAmountCents,
-          ...(order.delivery?.deliveryCode ? {} : { deliveryCode: newDeliveryCode() }),
         },
+      });
+      const version = (row.deliveryCodeVersion || 1) + (order.delivery ? 1 : 0);
+      row = await tx.delivery.update({
+        where: { id: row.id }, data: codeFields(row.id, version),
       });
       // Paid orders move to PROCESSING once a courier is on it; COD and
       // re-dispatched (SHIPPED) orders keep their status.

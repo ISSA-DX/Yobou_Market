@@ -38,7 +38,7 @@ describe('Refunds API', { concurrency: 1 }, () => {
       },
     });
     const addr = await prisma.address.create({
-      data: { userId: user.id, line1: '1 St', city: 'X', state: 'X', postal: '00000' },
+      data: { userId: user.id, phone: '70000000', quartier: 'Test', line1: '1 St', city: 'X', state: 'X', postal: '00000' },
     });
     const product = await prisma.product.create({
       data: { name: 'X', description: '', priceCents: 1000, category: 'X', stock: 5 },
