@@ -1,5 +1,18 @@
 # Yobou Market
 
+**E-commerce platform for Mali — customer app, vendor and admin portals, Express/Prisma API, French/English, cash on delivery.**
+
+Yobou is an end-to-end commerce pilot designed for Malian shoppers, vendors and operations teams. It brings together a customer experience, vendor tools, a desktop-first admin website and an Android app around one API and database.
+
+**My role:** product design, full-stack development, security/operations audit and P0 fixes.  
+**Stack:** React, Vite, Node.js, Express, Prisma, PostgreSQL/SQLite, Capacitor.  
+**Status:** pilot on free-tier hosting. Payments are simulated/paused and the platform is not yet launched for real customers or cash.  
+**Live admin:** https://yobou-admin.pages.dev/login
+
+> Demo credentials are intentionally not published. Local seed/demo accounts should be created from your own environment configuration; never reuse demo passwords in production.
+
+---
+
 A multi-portal e-commerce platform with three role-segregated portals — **Customer**, **Vendor**, and **Admin** — built around a single Express + Prisma API and a Vite + React frontend.
 
 > Design references live in the original `*/code.html` mockup folders and the design system spec at `premium_commerce_collective/DESIGN.md`. The React app implements the same visual language using the design tokens directly in Tailwind config.
@@ -52,15 +65,9 @@ npm run dev:all                   # everything at once
 
 Open <http://localhost:5173>.
 
-### Demo accounts (after `npm run seed`)
+### Demo accounts
 
-| Role     | Email                  | Password    | Notes                            |
-| -------- | ---------------------- | ----------- | -------------------------------- |
-| Admin    | `admin@yobou.test`     | `Admin123!` | Full admin access                |
-| Vendor   | `vendor1@yobou.test`   | `Vendor123!`| Approved; can list products       |
-| Vendor   | `vendor2@yobou.test`   | `Vendor123!`| **Pending approval**             |
-| Courier  | `driver@yobou.test`    | `Driver123!`| Signs in to the Partner app → `/courier` |
-| Customer | `shopper@yobou.test`   | `Shopper123!` | Pre-loaded cart + 2 sample orders |
+Demo account credentials are intentionally not published in this README. Create local demo accounts through the seed/environment setup for your own environment, and change any default credentials before deployment.
 
 ---
 
