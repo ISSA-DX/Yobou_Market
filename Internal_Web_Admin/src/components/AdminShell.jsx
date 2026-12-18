@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
+import { prefetchRoute } from '../routes';
 import { useStore } from '../store';
 import { api } from '../api';
 import { useNotifications } from '../lib/useNotifications';
@@ -61,6 +62,9 @@ function NavItem({ to, label, icon, badge }) {
   return (
     <NavLink
       to={to}
+      onMouseEnter={() => prefetchRoute(to)}
+      onFocus={() => prefetchRoute(to)}
+      onTouchStart={() => prefetchRoute(to)}
       className={({ isActive }) =>
         `admin-nav-item relative flex items-center gap-3 px-3 py-2 min-h-[40px] rounded-lg text-sm transition ${
           isActive ? 'active font-semibold' : 'font-medium'

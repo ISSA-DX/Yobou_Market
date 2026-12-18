@@ -4,6 +4,19 @@ const BASE = import.meta.env.VITE_API_BASE || '';
 
 let accessToken = null;
 let refreshing = null; // single in-flight refresh promise
+export function fetchWithTimeout(url, opts = {}, timeoutMs = 20000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+}
+// Wake a sleeping free-tier API while the user reads/types on login.
+let waking = null;
+export function wakeApi() {
+  if (waking) return waking;
+  waking = fetchWithTimeout(`${BASE}/api/health`, { credentials: 'omit' }, 60000)
+    .catch(() => {}).finally(() => { waking = null; });
+  return waking;
+}
 const listeners = new Set();
 
 export function setAccessToken(t) {
@@ -25,7 +38,7 @@ function notifyAuthChange(state) {
 
 export async function refreshAccessToken() {
   if (refreshing) return refreshing;
-  refreshing = fetch(`${BASE}/api/auth/refresh`, { method: 'POST', credentials: 'include' })
+  refreshing = fetchWithTimeout(`${BASE}/api/auth/refresh`, { method: 'POST', credentials: 'include' }, 60000)
     .then(async (r) => {
       if (!r.ok) throw new Error('NO_REFRESH');
       const data = await r.json();
@@ -42,7 +55,7 @@ export async function refreshAccessToken() {
   return refreshing;
 }
 
-export async function api(path, { method = 'GET', body, headers = {}, auth = true, retry = true } = {}) {
+export async function api(path, { method = 'GET', body, headers = {}, auth = true, retry = true, timeoutMs = 20000 } = {}) {
   const opts = {
     method,
     credentials: 'include',
@@ -56,7 +69,7 @@ export async function api(path, { method = 'GET', body, headers = {}, auth = tru
   // so the error carries a `code` and a useful `message`.
   let res;
   try {
-    res = await fetch(`${BASE}${path}`, opts);
+    res = await fetchWithTimeout(`${BASE}${path}`, opts, timeoutMs);
   } catch (networkErr) {
     const err = new Error(
       networkErr?.message || 'Network request failed'
@@ -75,7 +88,7 @@ export async function api(path, { method = 'GET', body, headers = {}, auth = tru
     // Try one silent refresh, then retry once.
     try {
       await refreshAccessToken();
-      return api(path, { method, body, headers, auth, retry: false });
+      return api(path, { method, body, headers, auth, retry: false, timeoutMs });
     } catch {
       accessToken = null;
       notifyAuthChange({ user: null });
@@ -124,7 +137,7 @@ export async function apiForm(path, { method = 'POST', body, auth = true, retry 
 
   let res;
   try {
-    res = await fetch(`${BASE}${path}`, opts);
+    res = await fetchWithTimeout(`${BASE}${path}`, opts, 120000);
   } catch (networkErr) {
     const err = new Error(networkErr?.message || 'Network request failed');
     err.code = 'NETWORK_ERROR';

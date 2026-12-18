@@ -2,7 +2,8 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const { z } = require('zod');
 const { prisma } = require('../prisma');
-const { signAccess, signRefresh, verifyRefresh } = require('./jwt');
+const { signAccess, verifyRefresh, refreshTtlMs } = require('./jwt');
+const { issueRefreshSession, findRefreshSession, revokeFamily, revokeRefreshToken, revokeAllUserSessions } = require('../lib/refreshSessions');
 const { registerCustomer, login } = require('../lib/validators');
 const { requireAuth } = require('./middleware');
 const { rateLimit, loginGuard } = require('../lib/rateLimit');
@@ -25,7 +26,6 @@ const guestLimiter = rateLimit({ name: 'guest', windowMs: 60 * 60 * 1000, max: 6
 const adminRegisterLimiter = rateLimit({ name: 'admin-register', windowMs: 60 * 60 * 1000, max: 10 });
 
 const REFRESH_COOKIE = 'yobou_rt';
-const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 // Transfer a guest user's cart into a freshly-logged-in user's cart.
 // Keeps the (productId, variantId) row count minimal: existing identical
@@ -136,7 +136,7 @@ async function mergeGuestInto(req, user) {
   await transferGuestAddresses(prior.id, user.id);
 }
 
-function setRefreshCookie(res, token) {
+function refreshCookieOptions(remember=false) {
   // Cross-site cookie policy. When the refresh cookie is issued, every
   // subsequent XHR/fetch from a real client has to carry it back so
   // /api/auth/refresh can mint a new access token before page-level
@@ -163,15 +163,24 @@ function setRefreshCookie(res, token) {
   // page refresh signed the user out.)
   const isProduction = process.env.NODE_ENV === 'production';
   const crossOrigin = isProduction || process.env.CROSS_SITE_COOKIES === '1';
-  res.cookie(REFRESH_COOKIE, token, {
+  return {
     httpOnly: true,
     sameSite: crossOrigin ? 'none' : 'lax',
     secure: crossOrigin,
-    maxAge: REFRESH_TTL_MS,
+    maxAge: refreshTtlMs(remember),
     path: '/api/auth',
-  });
+  };
+}
+async function issueSession(req, res, user, remember=false) {
+  const { token } = await issueRefreshSession(user, { remember, userAgent: req.headers?.['user-agent'] });
+  res.cookie(REFRESH_COOKIE, token, refreshCookieOptions(remember));
+}
+function clearRefreshCookie(res) {
+  const { maxAge, ...opts } = refreshCookieOptions(false);
+  res.clearCookie(REFRESH_COOKIE, opts);
 }
 
+const rememberFrom = (req, fallback=false) => req.body?.remember === undefined ? fallback : req.body.remember === true;
 function normalizeEmail(email) {
   return email.trim().toLowerCase();
 }
@@ -266,11 +275,11 @@ router.post('/register', authLimiter, async (req, res, next) => {
     // BOOTSTRAP_ADMIN_EMAILS: listed emails become ADMIN on register.
     user = await promoteBootstrapAdmin(prisma, user, 'register');
     await mergeGuestInto(req, user);
-    setRefreshCookie(res, signRefresh(user));
+    await issueSession(req, res, user, rememberFrom(req, true));
     res.status(201).json({ accessToken: signAccess(user), user: publicUser(user) });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
-    if (err.code === 'P2002') return res.status(409).json({ error: 'EMAIL_TAKEN' });
+    if (err.code === 'P2002') return res.status(409).json({ error: 'ACCOUNT_EXISTS_USE_LOGIN' });
     next(err);
   }
 });
@@ -292,7 +301,7 @@ router.post('/admin/register', adminRegisterLimiter, async (req, res, next) => {
       return res.status(403).json({ error: 'ADMIN_REGISTRATION_NOT_AUTHORISED' });
     }
     const existing = await prisma.user.findUnique({ where: { email: data.email } });
-    if (existing) return res.status(409).json({ error: 'EMAIL_TAKEN' });
+    if (existing) return res.status(409).json({ error: 'ACCOUNT_EXISTS_USE_LOGIN', role: existing.role });
     const passwordHash = await bcrypt.hash(data.password, 12);
     const user = await prisma.user.create({
       data: { email: data.email, name: data.name, passwordHash, role: 'ADMIN' },
@@ -311,7 +320,7 @@ router.post('/admin/register', adminRegisterLimiter, async (req, res, next) => {
       },
     });
     console.log(`[bootstrap-admin] registered ${user.email} as ADMIN (admin-register)`);
-    setRefreshCookie(res, signRefresh(user));
+    await issueSession(req, res, user, rememberFrom(req, true));
     res.status(201).json({ accessToken: signAccess(user), user: publicUser(user) });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
@@ -360,7 +369,7 @@ router.post('/login', authLimiter, async (req, res, next) => {
     // a refused login must not mutate the account.
     await mergeGuestInto(req, user);
 
-    setRefreshCookie(res, signRefresh(user));
+    await issueSession(req, res, user, rememberFrom(req, user.role === 'ADMIN'));
     res.json({ accessToken: signAccess(user), user: publicUser(user) });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
@@ -391,7 +400,7 @@ router.post('/guest', guestLimiter, async (req, res, next) => {
     // their cart.
     const current = await sessionUserFromCookie(req);
     if (current && !current.disabledAt && !isBlockedVendor(current)) {
-      setRefreshCookie(res, signRefresh(current));
+      await issueSession(req, res, current, true);
       return res.json({
         accessToken: signAccess(current),
         user: publicUser(current),
@@ -408,7 +417,7 @@ router.post('/guest', guestLimiter, async (req, res, next) => {
       data: { email, name: 'Guest', passwordHash, role: 'CUSTOMER' },
       include: { vendor: true },
     });
-    setRefreshCookie(res, signRefresh(user));
+    await issueSession(req, res, user, true);
     res.status(201).json({
       accessToken: signAccess(user),
       user: publicUser(user),
@@ -431,8 +440,22 @@ router.post('/refresh', async (req, res) => {
     if (!user) return res.status(401).json({ error: 'USER_GONE' });
     // A password change/reset signs out every older session.
     if (issuedBeforePasswordChange(user, payload.iat)) {
-      res.clearCookie(REFRESH_COOKIE, { path: '/api/auth' });
+      clearRefreshCookie(res);
       return res.status(401).json({ error: 'SESSION_REVOKED' });
+    }
+    // DB-backed rotation. Legacy (pre-session-table) tokens have no
+    // jti: accept once and migrate them into a tracked family.
+    const session = payload.jti ? await findRefreshSession(token) : null;
+    if (payload.jti) {
+      if (!session || session.userId !== user.id || session.expiresAt <= new Date()) {
+        clearRefreshCookie(res);
+        return res.status(401).json({ error: 'SESSION_EXPIRED' });
+      }
+      if (session.revokedAt) {
+        await revokeFamily(session.familyId);
+        clearRefreshCookie(res);
+        return res.status(401).json({ error: 'SESSION_REUSED' });
+      }
     }
 
     const disabledError = checkAccountDisabled(user, res);
@@ -441,15 +464,19 @@ router.post('/refresh', async (req, res) => {
     const vendorError = checkVendorStatus(user, res);
     if (vendorError) return vendorError;
 
-    setRefreshCookie(res, signRefresh(user));
+    const remember = session ? session.remember : payload.rem !== false;
+    const issued = await issueRefreshSession(user, { remember, familyId: session?.familyId || payload.fam, userAgent: req.headers?.['user-agent'] });
+    if (session) await prisma.refreshSession.update({ where:{id:session.id}, data:{revokedAt:new Date(), replacedById:issued.session.id, lastUsedAt:new Date()} });
+    res.cookie(REFRESH_COOKIE, issued.token, refreshCookieOptions(remember));
     res.json({ accessToken: signAccess(user), user: publicUser(user) });
   } catch {
     res.status(401).json({ error: 'BAD_REFRESH' });
   }
 });
 
-router.post('/logout', (_req, res) => {
-  res.clearCookie(REFRESH_COOKIE, { path: '/api/auth' });
+router.post('/logout', async (req, res) => {
+  await revokeRefreshToken(req.cookies?.[REFRESH_COOKIE]).catch(()=>{});
+  clearRefreshCookie(res);
   res.json({ ok: true });
 });
 
@@ -514,7 +541,8 @@ router.post('/change-password', requireAuth, async (req, res, next) => {
       data: { passwordHash, passwordChangedAt: new Date() },
       include: { vendor: true },
     });
-    setRefreshCookie(res, signRefresh(updated));
+    await revokeAllUserSessions(updated.id);
+    await issueSession(req, res, updated, true);
     res.json({ ok: true, accessToken: signAccess(updated) });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });

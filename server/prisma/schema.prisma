@@ -34,6 +34,7 @@ model User {
   notifications          Notification[]
   reviews                Review[]
   mobileMoneyTxns        MobileMoneyTxn[]
+  refreshSessions        RefreshSession[]
 
   // Preferences
   language           String  @default("fr")
@@ -954,4 +955,25 @@ model HomeSlide {
 
   @@index([isActive, sortOrder])
   @@index([startsAt, endsAt])
+}
+
+// DB-backed refresh sessions: survive API restarts (when DB persists),
+// rotate on every use, reuse of an old token revokes the family.
+model RefreshSession {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash    String    @unique
+  familyId     String
+  remember     Boolean   @default(false)
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?
+  userAgent    String?
+  createdAt    DateTime  @default(now())
+  lastUsedAt   DateTime  @default(now())
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
 }
