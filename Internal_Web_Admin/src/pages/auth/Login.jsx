@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useStore } from '../../store';
+import { wakeApi } from '../../api';
 import Icon from '../../components/Icon';
 import { t as translate } from '../../i18n/core';
 import { LanguageSettings } from '../../i18n/react.jsx';
@@ -14,6 +15,11 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const login = useStore((s) => s.login);
+  const user = useStore((s) => s.user);
+  useEffect(() => { wakeApi(); }, []);
+  useEffect(() => {
+    if (user?.role === 'ADMIN') navigate(location.state?.from?.pathname || '/dashboard', { replace: true });
+  }, [user, navigate, location]);
   const registerAdmin = useStore((s) => s.registerAdmin);
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [name, setName] = useState('');
