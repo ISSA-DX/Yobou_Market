@@ -29,6 +29,7 @@ export default function Login() {
   const [show, setShow] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  const [remember, setRemember] = useState(true);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -40,8 +41,8 @@ export default function Login() {
     setBusy(true);
     try {
       const user = mode === 'register'
-        ? await registerAdmin(name.trim(), email, password)
-        : await login(email, password);
+        ? await registerAdmin(name.trim(), email, password, remember)
+        : await login(email, password, remember);
       if (user.role !== 'ADMIN') {
         // This portal is admin-only. Bounce non-admins immediately.
         await useStore.getState().logout();
@@ -51,6 +52,7 @@ export default function Login() {
       const from = location.state?.from?.pathname;
       navigate(from && from !== '/login' ? from : '/dashboard', { replace: true });
     } catch (e) {
+      if (e?.data?.error === 'ACCOUNT_EXISTS_USE_LOGIN' || e?.data?.error === 'EMAIL_TAKEN') setMode('login');
       setErr(humanizeError(e));
     } finally {
       setBusy(false);
@@ -119,6 +121,10 @@ export default function Login() {
                   <Icon name="error" className="text-[18px] shrink-0 mt-px" /><span>{err}</span>
                 </div>
               )}
+              <label className="flex items-center gap-3 min-h-[44px] text-sm font-medium cursor-pointer">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-5 w-5 accent-[#F58220]" />
+                {translate("Keep me signed in on this device (90 days)")}
+              </label>
               <button type="submit" disabled={busy} className="btn-primary w-full min-h-[52px] py-3 text-base font-bold disabled:opacity-60">
                 {busy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {mode === 'register' ? translate("Create admin account") : translate("Sign in")}
               </button>
@@ -158,7 +164,7 @@ function humanizeError(e) {
   if (code === 'NETWORK_ERROR') return translate('Cannot reach the server. Check your internet connection.');
   if (code === 'INVALID_CREDENTIALS') return translate('Email or password is incorrect.');
   if (code === 'ADMIN_REGISTRATION_NOT_AUTHORISED') return translate('This email is not authorised to create an admin account.');
-  if (code === 'EMAIL_TAKEN') return translate('An account already exists for this email. Sign in or reset your password.');
+  if (code === 'EMAIL_TAKEN' || code === 'ACCOUNT_EXISTS_USE_LOGIN') return translate('An account already exists for this email. Sign in or reset your password.');
   if (code === 'INVALID_INPUT') return translate('Check the form and try again.');
   if (code === 'TOO_MANY_ATTEMPTS') return translate('Too many wrong passwords. Wait 15 minutes or reset your password.');
   if (code === 'RATE_LIMITED') return translate('Too many attempts. Please wait a few minutes and try again.');

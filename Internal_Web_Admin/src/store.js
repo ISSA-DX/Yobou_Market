@@ -99,14 +99,14 @@ export const useStore = create((set, get) => ({
     return get()._applyTheme(get().dark ? 'light' : 'dark', true);
   },
 
-  async login(email, password) {
-    const data = await api('/api/auth/login', { method: 'POST', body: { email, password }, auth: false, timeoutMs: 75000 });
+  async login(email, password, remember = true) {
+    const data = await api('/api/auth/login', { method: 'POST', body: { email, password, remember }, auth: false, timeoutMs: 75000 });
     return get()._adoptSession(data);
   },
 
   // Direct admin registration (allowlist-protected on the server).
-  async registerAdmin(name, email, password) {
-    const data = await api('/api/auth/admin/register', { method: 'POST', body: { name, email, password }, auth: false });
+  async registerAdmin(name, email, password, remember = true) {
+    const data = await api('/api/auth/admin/register', { method: 'POST', body: { name, email, password, remember }, auth: false, timeoutMs: 75000 });
     return get()._adoptSession(data);
   },
 
