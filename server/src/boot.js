@@ -6,6 +6,10 @@
 //     environment are used as-is (never overwritten), the generated
 //     prisma/schema.postgres.prisma is synced with `prisma db push`.
 //     See docs/FREE-TESTING-STACK.md.
+//     SKIP_DB_PUSH=1 skips that sync (staging workaround when the host
+//     cannot reach Neon on 5432, P1001): initialise the database once
+//     with server/prisma/neon-init.sql in the Neon SQL Editor instead.
+//     A postgres DATABASE_URL is still required in that mode.
 //   - anything else → local SQLite file on the data dir (below).
 //
 // Why the SQLite path exists:
@@ -80,7 +84,13 @@ console.log(`[boot] UPLOAD_DIR = ${UPLOAD_DIR}`);
 // on the Neon deploy — see render.neon.yaml); re-running it at boot OOM-
 // crashed Render's 512MB free tier, so boot only syncs the schema.
 try {
-  if (IS_POSTGRES) {
+  if (process.env.SKIP_DB_PUSH === '1') {
+    if (!IS_POSTGRES) {
+      console.error('[boot] SKIP_DB_PUSH=1 requires a postgres:// DATABASE_URL; refusing to boot on SQLite with schema sync skipped.');
+      process.exit(1);
+    }
+    console.warn('[boot] SKIP_DB_PUSH=1 — skipping prisma db push. Schema must already exist (server/prisma/neon-init.sql run in Neon SQL Editor).');
+  } else if (IS_POSTGRES) {
     // migrations/ are SQLite-era; db push from the generated Postgres
     // schema is the pilot sync path (idempotent, no migration files).
     console.log('[boot] Running prisma db push (PostgreSQL schema)...');
