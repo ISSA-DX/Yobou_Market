@@ -1,14 +1,19 @@
-# Render Blueprint — TEMPLATE free testing stack (Neon + R2 + Brevo).
-# Render only reads render.yaml; this file provisions NOTHING until
-# renamed. Set the secret variables in the Render dashboard first.
-# See docs/FREE-TESTING-STACK.md. Pilot only — free tiers sleep/quota.
+# Render Blueprint — TEMPLATE free testing stack (Neon DB + Neon Object
+# Storage + Brevo). Render only reads render.yaml; this file provisions
+# NOTHING until renamed. Set the secret variables in the Render
+# dashboard first. See docs/FREE-TESTING-STACK.md.
+# Pilot only — free tiers sleep/quota. No card anywhere (R2 dropped
+# 2026-12-18: its activation requires a payment method).
 services:
   - type: web
     name: yobou-server
     runtime: node
     plan: free
     rootDir: server
-    buildCommand: npm install && npx prisma generate
+    # Generate the Postgres Prisma schema from the committed SQLite one,
+    # then generate the client against it (see
+    # server/scripts/make-postgres-schema.js). Local tests keep SQLite.
+    buildCommand: npm install && node scripts/make-postgres-schema.js && npx prisma generate --schema prisma/schema.postgres.prisma
     startCommand: node src/boot.js
     healthCheckPath: /api/health
     autoDeploy: true
@@ -22,21 +27,23 @@ services:
       - key: MAIN_ADMIN_EMAIL
         value: issamaiga438@gmail.com
       - key: STORAGE_PROVIDER
-        value: r2
-      - key: R2_ACCOUNT_ID
-        sync: false
-      - key: R2_BUCKET
+        value: s3
+      - key: S3_ENDPOINT
+        value: https://br-frosty-cell-bgegky0a.storage.c-9.eu-central-1.aws.neon.tech
+      - key: S3_BUCKET
         value: yobou-photos
-      - key: R2_ACCESS_KEY_ID
+      - key: S3_REGION
+        value: eu-central-1
+      - key: S3_ACCESS_KEY_ID
+        sync: false # Neon console → Connect → Storage
+      - key: S3_SECRET_ACCESS_KEY
         sync: false
-      - key: R2_SECRET_ACCESS_KEY
-        sync: false
-      - key: R2_PUBLIC_BASE_URL
-        sync: false
+      - key: S3_PUBLIC_BASE_URL
+        value: https://br-frosty-cell-bgegky0a.storage.c-9.eu-central-1.aws.neon.tech/yobou-photos
       - key: SMTP_URL
-        sync: false # Brevo free SMTP
+        sync: false # Brevo: smtps://c9538c001@smtp-brevo.com:<key>@smtp-relay.brevo.com:465
       - key: MAIL_FROM
-        sync: false
+        value: "Yobou <issamaiga438@gmail.com>"
       - key: ADMIN_URL
         value: https://yobou-admin.pages.dev/
       - key: SHOPPER_URL
