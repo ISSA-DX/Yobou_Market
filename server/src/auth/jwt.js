@@ -39,11 +39,16 @@ function signAccess(user) {
   );
 }
 
-function signRefresh(user) {
+const REFRESH_TTL_DAYS = Number(process.env.JWT_REFRESH_TTL_DAYS || 7);
+const REMEMBER_TTL_DAYS = Number(process.env.JWT_REMEMBER_TTL_DAYS || 90);
+function refreshTtlMs(remember) {
+  return (remember ? REMEMBER_TTL_DAYS : REFRESH_TTL_DAYS) * 24 * 60 * 60 * 1000;
+}
+function signRefresh(user, { remember = false, familyId, jti } = {}) {
   return jwt.sign(
-    { sub: user.id, type: 'refresh' },
+    { sub: user.id, type: 'refresh', rem: !!remember, fam: familyId },
     REFRESH_SECRET,
-    { expiresIn: process.env.JWT_REFRESH_TTL || '7d' }
+    { expiresIn: Math.floor(refreshTtlMs(remember) / 1000), jwtid: jti }
   );
 }
 
@@ -55,4 +60,4 @@ function verifyRefresh(token) {
   return jwt.verify(token, REFRESH_SECRET);
 }
 
-module.exports = { signAccess, signRefresh, verifyAccess, verifyRefresh };
+module.exports = { signAccess, signRefresh, verifyAccess, verifyRefresh, refreshTtlMs };

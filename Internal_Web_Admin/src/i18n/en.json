@@ -1641,5 +1641,6 @@
     "Confirm my email": "Confirm my email",
     "Invitation access key": "Invitation access key",
     "Admin access is by invitation only: enter the access key given by the main admin.": "Admin access is by invitation only: enter the access key given by the main admin."
+    "Keep me signed in on this device (90 days)": "Keep me signed in on this device (90 days)"
   }
 }
