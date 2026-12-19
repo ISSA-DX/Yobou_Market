@@ -246,6 +246,10 @@ router.post('/', async (req, res, next) => {
       where: { id: data.addressId, userId: req.user.id },
     });
     if (!address) return res.status(400).json({ error: 'ADDRESS_INVALID' });
+    // P0 COD checkout: no phone/quartier = courier cannot deliver.
+    if (!address.phone || !address.quartier) {
+      return res.status(400).json({ error: 'ADDRESS_CONTACT_REQUIRED', fields: ['phone', 'quartier'] });
+    }
 
     // Only the rows the shopper explicitly ticked flow into the order.
     // Unselected rows stay in the cart for a future checkout pass —
@@ -276,6 +280,10 @@ router.post('/', async (req, res, next) => {
     for (const item of items) {
       if (item.product.status !== 'LIVE') {
         return res.status(400).json({ error: 'PRODUCT_NOT_AVAILABLE', productId: item.product.id });
+      }
+      // P0 zero-price guard: legacy 0-FCFA LIVE rows are not orderable.
+      if ((item.variant?.priceCents ?? item.product.priceCents) <= 0) {
+        return res.status(400).json({ error: 'PRODUCT_PRICE_NOT_SET', productId: item.product.id });
       }
       // A variant product ordered without a variant would decrement the
       // parent stock but no variant row — overselling every variant.
@@ -388,6 +396,9 @@ router.post('/', async (req, res, next) => {
           idempotencyKey,
           status: initialStatus,
           snapshotName: address.recipientName || req.user.name,
+          snapshotPhone: address.phone,
+          snapshotQuartier: address.quartier,
+          snapshotLandmark: address.landmark || null,
           snapshotLine1: address.line1,
           snapshotCity: address.city,
           snapshotState: address.state,
@@ -533,14 +544,17 @@ router.patch('/:id/status', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
       return res.status(400).json({ error: 'INVALID_STATUS_TRANSITION' });
     }
 
+    // P0: nobody (admin included) jumps a courier-managed COD order to
+    // DELIVERED/SHIPPED — that bypasses hand-over code + cash collection.
+    if (['SHIPPED', 'DELIVERED'].includes(data.status) && (await courierManaged(order.id))) {
+      return res.status(409).json({ error: 'COURIER_MANAGED' });
+    }
     if (req.user.role === 'VENDOR') {
       if (!req.user.vendor || req.user.vendor.status !== 'APPROVED') {
         return res.status(403).json({ error: 'VENDOR_PENDING' });
       }
       const ownsAny = order.items.some((i) => i.product.vendorId === req.user.vendor.id);
       if (!ownsAny) return res.status(403).json({ error: 'FORBIDDEN' });
-      // Orders handed to a Yobou courier are progressed by the courier app.
-      if (await courierManaged(order.id)) return res.status(409).json({ error: 'COURIER_MANAGED' });
       const allowedBaseStatuses =
         order.paymentMethod === 'COD'
           ? ['PLACED', 'PAID', 'PROCESSING', 'SHIPPED']

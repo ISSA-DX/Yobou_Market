@@ -95,7 +95,7 @@ test('home — best sellers: units sold desc, then newest, pins first, flag resp
   const pinned = await adminProduct(app, t, { name: 'Pinned Unsold', priceCents: 500, homePinOrder: 0 });
 
   const address = await prisma.address.create({
-    data: { userId: customer.id, line1: '1 rue', city: 'Bamako', state: 'BKO', postal: '00000' },
+    data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: '1 rue', city: 'Bamako', state: 'BKO', postal: '00000' },
   });
   const order = await prisma.order.create({
     data: { userId: customer.id, addressId: address.id, totalCents: 0, paymentMethod: 'COD' },

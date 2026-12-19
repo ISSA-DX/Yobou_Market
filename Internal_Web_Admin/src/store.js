@@ -104,9 +104,11 @@ export const useStore = create((set, get) => ({
     return get()._adoptSession(data);
   },
 
-  // Direct admin registration (allowlist-protected on the server).
-  async registerAdmin(name, email, password, remember = true) {
-    const data = await api('/api/auth/admin/register', { method: 'POST', body: { name, email, password, remember }, auth: false, timeoutMs: 75000 });
+  // Admin access is invite-only: key created by the main admin,
+  // bound to this email, single-use. Grant activates after the
+  // invitee confirms their email address.
+  async registerAdmin(name, email, password, key, remember = true) {
+    const data = await api('/api/auth/admin-invite/accept', { method: 'POST', body: { name, email, password, key, remember }, auth: false });
     return get()._adoptSession(data);
   },
 

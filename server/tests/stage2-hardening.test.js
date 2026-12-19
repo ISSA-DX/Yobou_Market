@@ -114,7 +114,7 @@ test('upload — oversized file is a clean 413', async () => {
 async function seedCustomerWithCart({ stock = 5, quantity = 1 } = {}) {
   const customer = await makeUser('CUSTOMER');
   const addr = await prisma.address.create({
-    data: { userId: customer.id, line1: '1 St', city: 'Bamako', state: 'S', postal: 'P' },
+    data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: '1 St', city: 'Bamako', state: 'S', postal: 'P' },
   });
   const product = await prisma.product.create({
     data: {
@@ -158,7 +158,7 @@ test('orders — concurrent last-unit orders: exactly one succeeds, stock never 
   // Second customer, same product, own cart + address.
   const customerB = await makeUser('CUSTOMER');
   const addrB = await prisma.address.create({
-    data: { userId: customerB.id, line1: '2 St', city: 'Bamako', state: 'S', postal: 'P' },
+    data: { userId: customerB.id, phone: '70000000', quartier: 'Test', line1: '2 St', city: 'Bamako', state: 'S', postal: 'P' },
   });
   await prisma.cartItem.create({
     data: { userId: customerB.id, productId: a.product.id, quantity: 1, selectedForCheckout: true },

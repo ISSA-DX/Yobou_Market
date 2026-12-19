@@ -32,7 +32,7 @@ test('notifications — admin cancel writes Notification rows for customer, vend
     vendor: { create: { businessName: 'V Co', phone: '555', status: 'APPROVED' } },
   });
   const addr = await prisma.address.create({
-    data: { userId: customer.id, line1: '1 St', city: 'C', state: 'S', postal: 'P' },
+    data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: '1 St', city: 'C', state: 'S', postal: 'P' },
   });
   const product = await prisma.product.create({
     data: {

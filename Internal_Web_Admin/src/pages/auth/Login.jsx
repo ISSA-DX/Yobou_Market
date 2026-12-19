@@ -26,6 +26,7 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [inviteKey, setInviteKey] = useState('');
   const [show, setShow] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -41,7 +42,7 @@ export default function Login() {
     setBusy(true);
     try {
       const user = mode === 'register'
-        ? await registerAdmin(name.trim(), email, password, remember)
+        ? await registerAdmin(name.trim(), email, password, inviteKey.trim(), remember)
         : await login(email, password, remember);
       if (user.role !== 'ADMIN') {
         // This portal is admin-only. Bounce non-admins immediately.
@@ -88,7 +89,7 @@ export default function Login() {
           <div className="card p-6 sm:p-8">
             <h1 className="page-title">{mode === 'register' ? translate("Create your admin account") : translate("Sign in")}</h1>
             <p className="page-subtitle">{translate("Administrator access only.")}</p>
-            <p className="mt-1 text-sm text-on-surface-variant">{mode === 'register' ? translate("Only authorised emails can create an admin account.") : translate("Sign in to manage the marketplace.")}</p>
+            <p className="mt-1 text-sm text-on-surface-variant">{mode === 'register' ? translate("Admin access is by invitation only: enter the access key given by the main admin.") : translate("Sign in to manage the marketplace.")}</p>
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               {mode === 'register' && (
@@ -110,6 +111,12 @@ export default function Login() {
                   </button>
                 </div>
               </div>
+              {mode === 'register' && (
+                <div>
+                  <label htmlFor="invite-key" className="text-label-md font-semibold text-on-surface">{translate("Invitation access key")}</label>
+                  <input id="invite-key" className="input mt-1 min-h-[52px]" type="text" autoComplete="off" required value={inviteKey} onChange={(e) => setInviteKey(e.target.value)} placeholder="yobou_inv_…" />
+                </div>
+              )}
               {mode === 'register' && (
                 <div>
                   <label htmlFor="register-confirm" className="text-label-md font-semibold text-on-surface">{translate("Confirm password")}</label>

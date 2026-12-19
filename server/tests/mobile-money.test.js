@@ -26,7 +26,7 @@ describe('Mobile Money API', () => {
         role: 'CUSTOMER',
         addresses: {
           create: {
-            line1: '123 Test St',
+            phone: '70000000', quartier: 'Test', line1: '123 Test St',
             city: 'Testville',
             state: 'TS',
             postal: '12345',

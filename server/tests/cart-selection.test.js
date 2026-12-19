@@ -55,7 +55,7 @@ describe('Cart selection for checkout', { concurrency: 1 }, () => {
     return prisma.address.create({
       data: {
         userId,
-        line1: '1 Test St',
+        phone: '70000000', quartier: 'Test', line1: '1 Test St',
         city: 'T',
         state: 'TS',
         postal: '12345',

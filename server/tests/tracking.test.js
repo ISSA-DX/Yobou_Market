@@ -23,7 +23,7 @@ async function seed() {
   const stranger = await makeUser('CUSTOMER');
   const vendor = await makeUser('VENDOR', { vendor: { create: { businessName: 'Store', phone: '1', status: 'APPROVED' } } });
   const otherVendor = await makeUser('VENDOR', { vendor: { create: { businessName: 'Other', phone: '2', status: 'APPROVED' } } });
-  const addr = await prisma.address.create({ data: { userId: customer.id, line1: 'x', city: 'Dakar', state: 'x', postal: 'x' } });
+  const addr = await prisma.address.create({ data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: 'x', city: 'Dakar', state: 'x', postal: 'x' } });
   const product = await prisma.product.create({
     data: { name: 'P', description: '', priceCents: 1000, category: 'C', imageUrls: '[]', stock: 5, vendorId: vendor.vendor.id },
   });
@@ -87,7 +87,7 @@ test('tracking — delivered: proof-of-delivery GPS stored, live position hidden
   const s = await seed();
   const t = signAccessFor(s.driver);
   await request(s.app, 'POST', `/api/driver/deliveries/${s.delivery.id}/pickup`, { token: t });
-  const done = await request(s.app, 'POST', `/api/driver/deliveries/${s.delivery.id}/deliver`, { token: t, body: { lat: 14.71, lng: -17.46, code: s.delivery.deliveryCode } });
+  const done = await request(s.app, 'POST', `/api/driver/deliveries/${s.delivery.id}/deliver`, { token: t, body: { lat: 14.71, lng: -17.46, code: require('../src/lib/deliveryCode').codeFor(s.delivery.id, s.delivery.deliveryCodeVersion) } });
   assert.strictEqual(done.status, 200, JSON.stringify(done.body));
 
   const c = await track(s, s.customer);

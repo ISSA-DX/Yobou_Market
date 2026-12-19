@@ -14,7 +14,7 @@ test('DBMS V2 — financial history cannot be cascade-erased (Restrict)', async 
   await prisma.vendorLedger.create({ data: { vendorId: vendor.id, kind: 'EARNING', amountCents: 100 } });
   await assert.rejects(prisma.vendor.delete({ where: { id: vendor.id } }));
   const customer = await mkUser();
-  const addr = await prisma.address.create({ data: { userId: customer.id, line1: 'x', city: 'x', state: 'x', postal: 'x' } });
+  const addr = await prisma.address.create({ data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: 'x', city: 'x', state: 'x', postal: 'x' } });
   const order = await prisma.order.create({ data: { userId: customer.id, addressId: addr.id, totalCents: 100, paymentMethod: 'COD' } });
   await prisma.refund.create({ data: { orderId: order.id, requestedById: customer.id, reason: 'r', amountCents: 50 } });
   await assert.rejects(prisma.order.delete({ where: { id: order.id } }));
@@ -26,7 +26,7 @@ test('DBMS V2 — ledger order/payout and mobile-money user are real FKs; provid
   const vendor = await prisma.vendor.create({ data: { userId: vu.id, businessName: 'A', phone: '1' } });
   await assert.rejects(prisma.vendorLedger.create({ data: { vendorId: vendor.id, kind: 'EARNING', amountCents: 1, orderId: 'missing' } }));
   const customer = await mkUser();
-  const addr = await prisma.address.create({ data: { userId: customer.id, line1: 'x', city: 'x', state: 'x', postal: 'x' } });
+  const addr = await prisma.address.create({ data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: 'x', city: 'x', state: 'x', postal: 'x' } });
   const order = await prisma.order.create({ data: { userId: customer.id, addressId: addr.id, totalCents: 100, paymentMethod: 'COD' } });
   const base = { orderId: order.id, userId: customer.id, provider: 'X', country: 'ML', amountCents: 100, maskedPhone: '***', providerTxnId: 'txn-1' };
   await prisma.mobileMoneyTxn.create({ data: base });

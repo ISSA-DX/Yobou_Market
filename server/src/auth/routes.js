@@ -8,7 +8,8 @@ const { registerCustomer, login } = require('../lib/validators');
 const { requireAuth } = require('./middleware');
 const { rateLimit, loginGuard } = require('../lib/rateLimit');
 const { issueResetLink, consumeResetToken, issuedBeforePasswordChange } = require('../lib/passwordReset');
-const { promoteBootstrapAdmin, isBootstrapAdminEmail } = require('../lib/bootstrapAdmin');
+const { claimMainAdminIfEligible, hashKey } = require('../lib/adminAccess');
+const { issueVerificationLink, consumeVerificationToken } = require('../lib/emailVerification');
 
 const router = express.Router();
 
@@ -191,6 +192,7 @@ function publicUser(user) {
     email: user.email,
     name: user.name,
     role: user.role,
+    emailVerified: Boolean(user.emailVerifiedAt),
     language: user.language,
     currency: user.currency,
     theme: user.theme,
@@ -272,8 +274,9 @@ router.post('/register', authLimiter, async (req, res, next) => {
       },
       include: { vendor: true },
     });
-    // BOOTSTRAP_ADMIN_EMAILS: listed emails become ADMIN on register.
-    user = await promoteBootstrapAdmin(prisma, user, 'register');
+    // P0: registration never grants admin. Email verification is issued;
+    // the main-admin claim (verified email only) happens on login/verify.
+    await issueVerificationLink(user).catch(() => {});
     await mergeGuestInto(req, user);
     await issueSession(req, res, user, rememberFrom(req, true));
     res.status(201).json({ accessToken: signAccess(user), user: publicUser(user) });
@@ -293,39 +296,116 @@ router.post('/register', authLimiter, async (req, res, next) => {
 // or forgot-password). Security note (same as bootstrap promotion):
 // whoever registers a listed email first gets admin — list only
 // emails you control, register promptly, remove the env once in.
-router.post('/admin/register', adminRegisterLimiter, async (req, res, next) => {
+router.post('/admin/register', adminRegisterLimiter, (_req, res) => {
+  // P0: public admin registration is closed. Admins exist only via a
+  // main-admin invite key (POST /api/auth/admin-invite/accept). Generic
+  // response — no allowlist/existence oracle.
+  return res.status(403).json({ error: 'ADMIN_INVITE_REQUIRED' });
+});
+
+// POST /api/auth/admin-invite/accept { email, key, name?, password }
+// Email-bound, single-use, expiring key created by MAIN. Existing
+// account: password must match. New account: password >= 12 chars.
+// Grant activates only after email verification.
+const inviteAccept = z.object({
+  email: z.string().trim().email().max(200),
+  key: z.string().trim().min(10).max(200),
+  name: z.string().trim().min(1).max(120).optional(),
+  password: z.string().min(8).max(128),
+  remember: z.boolean().optional(),
+});
+router.post('/admin-invite/accept', adminRegisterLimiter, async (req, res, next) => {
   try {
-    const raw = registerCustomer.parse(req.body);
-    const data = { ...raw, name: raw.name.trim(), email: normalizeEmail(raw.email) };
-    if (!isBootstrapAdminEmail(data.email)) {
-      return res.status(403).json({ error: 'ADMIN_REGISTRATION_NOT_AUTHORISED' });
+    const data = inviteAccept.parse(req.body || {});
+    const email = normalizeEmail(data.email);
+    const invite = await prisma.adminInvite.findUnique({ where: { keyHash: hashKey(data.key) } });
+    const invalid = () => res.status(400).json({ error: 'INVITE_INVALID' });
+    if (!invite || invite.status !== 'PENDING' || invite.expiresAt < new Date()
+        || invite.email !== email) return invalid();
+    let user = await prisma.user.findUnique({ where: { email }, include: { vendor: true } });
+    if (user) {
+      if (user.disabledAt) return invalid();
+      if (!(await bcrypt.compare(data.password, user.passwordHash))) return invalid();
+      const existingGrant = await prisma.adminGrant.findUnique({ where: { userId: user.id } });
+      if (existingGrant && existingGrant.status === 'ACTIVE') return invalid();
+    } else {
+      if (data.password.length < 12) {
+        return res.status(400).json({ error: 'ADMIN_PASSWORD_TOO_SHORT', minLength: 12 });
+      }
+      user = await prisma.user.create({
+        data: {
+          email, name: data.name || invite.name || email.split('@')[0],
+          passwordHash: await bcrypt.hash(data.password, 12), role: 'CUSTOMER',
+        },
+        include: { vendor: true },
+      });
     }
-    const existing = await prisma.user.findUnique({ where: { email: data.email } });
-    if (existing) return res.status(409).json({ error: 'ACCOUNT_EXISTS_USE_LOGIN', role: existing.role });
-    const passwordHash = await bcrypt.hash(data.password, 12);
-    const user = await prisma.user.create({
-      data: { email: data.email, name: data.name, passwordHash, role: 'ADMIN' },
-      include: { vendor: true },
+    const verified = Boolean(user.emailVerifiedAt);
+    await prisma.$transaction(async (tx) => {
+      const claimed = await tx.adminInvite.updateMany({
+        where: { id: invite.id, status: 'PENDING', expiresAt: { gte: new Date() } },
+        data: { status: 'ACCEPTED', acceptedAt: new Date(), acceptedByUserId: user.id },
+      });
+      if (claimed.count === 0) { const e = new Error('INVITE_INVALID'); e.code = 'INVITE_INVALID'; throw e; }
+      await tx.adminGrant.upsert({
+        where: { userId: user.id },
+        create: {
+          userId: user.id, tier: 'DELEGATE', permissions: invite.permissions,
+          status: verified ? 'ACTIVE' : 'PENDING', grantedById: invite.createdById,
+          expiresAt: invite.grantExpiresAt,
+        },
+        update: {
+          tier: 'DELEGATE', permissions: invite.permissions,
+          status: verified ? 'ACTIVE' : 'PENDING', grantedById: invite.createdById,
+          expiresAt: invite.grantExpiresAt, revokedAt: null, revokeReason: null,
+        },
+      });
+      if (verified) await tx.user.update({ where: { id: user.id }, data: { role: 'ADMIN' } });
     });
     await prisma.adminAuditLog.create({
       data: {
-        actorId: user.id,
-        action: 'user.role.bootstrap',
-        entityType: 'user',
-        entityId: user.id,
-        meta: JSON.stringify({
-          email: user.email, from: null, to: 'ADMIN',
-          source: 'admin-register', via: 'BOOTSTRAP_ADMIN_EMAILS',
-        }),
+        actorId: user.id, action: 'admin.invite.accepted', entityType: 'user', entityId: user.id,
+        meta: JSON.stringify({ email, verified, permissions: invite.permissions }),
       },
+    }).catch(() => {});
+    if (!verified) await issueVerificationLink(user).catch(() => {});
+    const fresh = await prisma.user.findUnique({ where: { id: user.id }, include: { vendor: true } });
+    await issueSession(req, res, fresh, rememberFrom(req, true));
+    return res.status(201).json({
+      accessToken: signAccess(fresh), user: publicUser(fresh),
+      adminGrant: verified ? 'ACTIVE' : 'PENDING_EMAIL_VERIFICATION',
     });
-    console.log(`[bootstrap-admin] registered ${user.email} as ADMIN (admin-register)`);
-    await issueSession(req, res, user, rememberFrom(req, true));
-    res.status(201).json({ accessToken: signAccess(user), user: publicUser(user) });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
-    if (err.code === 'P2002') return res.status(409).json({ error: 'EMAIL_TAKEN' });
-    next(err);
+    if (err.code === 'INVITE_INVALID') return res.status(400).json({ error: 'INVITE_INVALID' });
+    return next(err);
+  }
+});
+
+// Email verification: confirm link token / resend (generic response).
+router.post('/verify-email', resetLimiter, async (req, res, next) => {
+  try {
+    const { token } = z.object({ token: z.string().min(10).max(200) }).parse(req.body || {});
+    let user = await consumeVerificationToken(token);
+    user = await claimMainAdminIfEligible(user, 'verify-email');
+    return res.json({ ok: true, email: user.email, role: user.role, emailVerified: true });
+  } catch (err) {
+    if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT' });
+    if (err.message === 'EMAIL_TOKEN_INVALID') return res.status(400).json({ error: 'EMAIL_TOKEN_INVALID' });
+    return next(err);
+  }
+});
+router.post('/resend-verification', resetLimiter, async (req, res, next) => {
+  try {
+    const { email } = z.object({ email: z.string().trim().email().max(200) }).parse(req.body || {});
+    const user = await prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
+    if (user && !user.disabledAt && !user.emailVerifiedAt) {
+      await await issueVerificationLink(user).catch(() => {});
+    }
+    return res.json({ ok: true });
+  } catch (err) {
+    if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT' });
+    return next(err);
   }
 });
 
@@ -356,10 +436,9 @@ router.post('/login', authLimiter, async (req, res, next) => {
     const disabledError = checkAccountDisabled(user, res);
     if (disabledError) return disabledError;
 
-    // BOOTSTRAP_ADMIN_EMAILS: listed emails become ADMIN on login
-    // (idempotent). After password + disabled checks so a refused
-    // login never mutates the account.
-    user = await promoteBootstrapAdmin(prisma, user, 'login');
+    // P0 main-admin claim: verified main email + no MAIN grant yet
+    // (or legacy pre-model ADMIN). Never promotes anyone else.
+    user = await claimMainAdminIfEligible(user, 'login');
 
     const vendorError = checkVendorStatus(user, res);
     if (vendorError) return vendorError;
@@ -483,6 +562,7 @@ router.post('/logout', async (req, res) => {
 const updateProfile = z.object({
   name: z.string().trim().min(1).max(120).optional(),
   email: z.string().email().optional(),
+  currentPassword: z.string().min(1).max(128).optional(),
   language: z.enum(['en', 'fr', 'es', 'de', 'zh']).optional(),
   currency: z.enum(['USD', 'EUR', 'GBP', 'CAD', 'XOF', 'CNY']).optional(),
   theme: z.enum(['light', 'dark', 'system']).optional(),
@@ -494,19 +574,39 @@ const updateProfile = z.object({
 
 router.patch('/me', requireAuth, async (req, res, next) => {
   try {
-    const data = updateProfile.parse(req.body);
+    const { currentPassword, ...data } = updateProfile.parse(req.body);
+    let emailChanged = false;
     if (data.email) {
       data.email = normalizeEmail(data.email);
-      const existing = await prisma.user.findFirst({
-        where: { email: data.email, id: { not: req.user.id } },
-      });
-      if (existing) return res.status(409).json({ error: 'EMAIL_TAKEN' });
+      if (data.email !== req.user.email) {
+        // P0: email change needs password proof, resets verification,
+        // and suspends any delegate grant until re-verified. This
+        // closes the change-email-to-main-address squat.
+        const me = await prisma.user.findUnique({ where: { id: req.user.id } });
+        if (!currentPassword || !(await bcrypt.compare(currentPassword, me.passwordHash))) {
+          return res.status(400).json({ error: 'CURRENT_PASSWORD_REQUIRED' });
+        }
+        const existing = await prisma.user.findFirst({
+          where: { email: data.email, id: { not: req.user.id } },
+        });
+        if (existing) return res.status(409).json({ error: 'EMAIL_TAKEN' });
+        emailChanged = true;
+      } else {
+        delete data.email;
+      }
     }
     const user = await prisma.user.update({
       where: { id: req.user.id },
-      data,
+      data: { ...data, ...(emailChanged ? { emailVerifiedAt: null } : {}) },
       include: { vendor: true },
     });
+    if (emailChanged) {
+      await prisma.adminGrant.updateMany({
+        where: { userId: user.id, tier: 'DELEGATE', status: 'ACTIVE' },
+        data: { status: 'PENDING' },
+      }).catch(() => {});
+      await issueVerificationLink(user).catch(() => {});
+    }
     res.json({ accessToken: signAccess(user), user: publicUser(user) });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });

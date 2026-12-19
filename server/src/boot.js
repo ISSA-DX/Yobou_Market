@@ -1,7 +1,18 @@
-// Boot wrapper — runs the schema migration and seeds the DB if empty,
+// Boot wrapper — runs the schema sync and seeds the DB if empty,
 // then starts the API. Used as the Render start command.
 //
-// Why this exists:
+// Two database modes, chosen by DATABASE_URL:
+//   - postgres://…  → Neon pilot. DATABASE_URL/DIRECT_URL from the
+//     environment are used as-is (never overwritten), the generated
+//     prisma/schema.postgres.prisma is synced with `prisma db push`.
+//     See docs/FREE-TESTING-STACK.md.
+//     SKIP_DB_PUSH=1 skips that sync (staging workaround when the host
+//     cannot reach Neon on 5432, P1001): initialise the database once
+//     with server/prisma/neon-init.sql in the Neon SQL Editor instead.
+//     A postgres DATABASE_URL is still required in that mode.
+//   - anything else → local SQLite file on the data dir (below).
+//
+// Why the SQLite path exists:
 // 1. Render's persistent disk isn't always mounted by the time
 //    `prisma db push` runs (the disk is documented as not accessible
 //    during pre-deploy / build phases, and there have been edge
@@ -18,6 +29,8 @@
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
+
+const IS_POSTGRES = /^postgres(ql)?:\/\//.test(process.env.DATABASE_URL || '');
 
 function pickWritableDir(candidates) {
   for (const dir of candidates) {
@@ -50,39 +63,49 @@ const UPLOAD_DIR = process.env.UPLOAD_DIR
   : path.join(DATA_DIR, 'uploads');
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-
-// Update DATABASE_URL so Prisma uses the resolved path. The schema
-// uses `env("DATABASE_URL")`, which is read by Prisma at runtime.
-const dbFile = path.join(DATA_DIR, 'dev.db');
-process.env.DATABASE_URL = `file:${dbFile}`;
 process.env.UPLOAD_DIR = UPLOAD_DIR;
 
+if (IS_POSTGRES) {
+  // Neon: keep the environment's DATABASE_URL (pooled) and DIRECT_URL.
+  // The generated Postgres schema must exist for db push; regenerate it
+  // here too so a plain `node src/boot.js` works without the build step.
+  require('../scripts/make-postgres-schema.js').main();
+  console.log('[boot] DATABASE_URL is PostgreSQL (Neon) — using env as-is');
+} else {
+  // SQLite: point Prisma at the resolved data-dir file.
+  const dbFile = path.join(DATA_DIR, 'dev.db');
+  process.env.DATABASE_URL = `file:${dbFile}`;
+  console.log(`[boot] DATABASE_URL = file:${dbFile} (SQLite)`);
+}
 console.log(`[boot] DATA_DIR = ${DATA_DIR}`);
 console.log(`[boot] UPLOAD_DIR = ${UPLOAD_DIR}`);
-console.log(`[boot] DATABASE_URL = ${process.env.DATABASE_URL}`);
 
-// v0.3.14 → v0.3.15: REMOVED the explicit `npx prisma generate` step
-// here. The render.yaml build command already runs `npx prisma generate`
-// at build time, so re-running it at boot was redundant and was OOM-
-// crashing Render's 512MB free tier (the deploy was returning
-// `update_failed` because the start command was being killed). The
-// build's client is the one we want at runtime; the boot-time step
-// added boot latency (5-15s) and a memory spike for zero benefit.
+// The build command runs `prisma generate` (against the Postgres schema
+// on the Neon deploy — see render.neon.yaml); re-running it at boot OOM-
+// crashed Render's 512MB free tier, so boot only syncs the schema.
 try {
-  // MIGRATIONS_ENABLED=1 → use `prisma migrate deploy` (production-safe,
-  // requires server/prisma/migrations/ to exist and be in sync with the
-  // schema). Off → fall back to `prisma db push` (dev convenience —
-  // syncs the DB directly from schema.prisma, no migration files
-  // needed). --skip-generate is passed to both because the build
-  // command already ran `prisma generate`.
-  if (process.env.MIGRATIONS_ENABLED === '1') {
+  if (process.env.SKIP_DB_PUSH === '1') {
+    if (!IS_POSTGRES) {
+      console.error('[boot] SKIP_DB_PUSH=1 requires a postgres:// DATABASE_URL; refusing to boot on SQLite with schema sync skipped.');
+      process.exit(1);
+    }
+    console.warn('[boot] SKIP_DB_PUSH=1 — skipping prisma db push. Schema must already exist (server/prisma/neon-init.sql run in Neon SQL Editor).');
+  } else if (IS_POSTGRES) {
+    // migrations/ are SQLite-era; db push from the generated Postgres
+    // schema is the pilot sync path (idempotent, no migration files).
+    console.log('[boot] Running prisma db push (PostgreSQL schema)...');
+    execSync('npx prisma db push --skip-generate --schema prisma/schema.postgres.prisma', {
+      stdio: 'inherit',
+      env: process.env,
+    });
+  } else if (process.env.MIGRATIONS_ENABLED === '1') {
     console.log('[boot] Running prisma migrate deploy (MIGRATIONS_ENABLED=1)...');
     execSync('npx prisma migrate deploy --skip-generate', {
       stdio: 'inherit',
       env: process.env,
     });
   } else {
-    console.log('[boot] Running prisma db push (dev mode)...');
+    console.log('[boot] Running prisma db push (SQLite dev mode)...');
     execSync('npx prisma db push --skip-generate', {
       stdio: 'inherit',
       env: process.env,

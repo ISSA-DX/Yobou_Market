@@ -1008,6 +1008,17 @@
     "Children": "Children",
     "Men": "Men",
     "Women": "Women",
-    "Unisex": "Unisex"
+    "Unisex": "Unisex",
+    "Phone (for the courier)": "Phone (for the courier)",
+    "Quartier (neighbourhood)": "Quartier (neighbourhood)",
+    "Landmark (optional)": "Landmark (optional)",
+    "e.g. Near the mosque": "e.g. Near the mosque",
+    "Confirm your email address": "Confirm your email address",
+    "Your email address is confirmed. You can now sign in.": "Your email address is confirmed. You can now sign in.",
+    "Click the button to confirm that this email address belongs to you.": "Click the button to confirm that this email address belongs to you.",
+    "This link is invalid or has expired. Sign in and request a new one.": "This link is invalid or has expired. Sign in and request a new one.",
+    "Confirm my email": "Confirm my email",
+    "Invitation access key": "Invitation access key",
+    "Admin access is by invitation only: enter the access key given by the main admin.": "Admin access is by invitation only: enter the access key given by the main admin."
   }
 }

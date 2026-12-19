@@ -126,4 +126,19 @@ function orderConfirmationEmail({ name, order, url, language }) {
   };
 }
 
-module.exports = { sendMail, outbox, resetPasswordEmail, orderConfirmationEmail };
+function verifyEmailEmail({ name, url, hours, language }) {
+  if (!isEn(language)) {
+    return {
+      subject: 'Confirmez votre adresse e-mail Yobou',
+      text: `Bonjour ${name},\n\nConfirmez votre adresse e-mail (lien valable ${hours} h, une seule utilisation) :\n${url}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`,
+      html: layout('Confirmez votre adresse e-mail', `<p>Bonjour ${esc(name)},</p><p>Cliquez pour confirmer votre adresse e-mail. Lien valable ${hours} h, une seule utilisation.</p><p style="margin:24px 0"><a href="${esc(url)}" style="background:#1d4ed8;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Confirmer mon e-mail</a></p>`),
+    };
+  }
+  return {
+    subject: 'Confirm your Yobou email address',
+    text: `Hi ${name},\n\nConfirm your email address (link valid ${hours}h, single use):\n${url}\n\nIf you didn't ask for this, ignore this email.`,
+    html: layout('Confirm your email address', `<p>Hi ${esc(name)},</p><p>Click to confirm your email address. Link valid ${hours}h, single use.</p><p style="margin:24px 0"><a href="${esc(url)}" style="background:#1d4ed8;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:bold">Confirm my email</a></p>`),
+  };
+}
+
+module.exports = { sendMail, outbox, resetPasswordEmail, orderConfirmationEmail, verifyEmailEmail };

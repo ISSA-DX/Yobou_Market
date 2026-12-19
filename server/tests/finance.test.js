@@ -24,7 +24,7 @@ async function seed({ paymentMethod = 'CARD', status = 'PAID' } = {}) {
   const customer = await makeUser('CUSTOMER');
   const a = await makeUser('VENDOR', { vendor: { create: { businessName: 'A', phone: '1', status: 'APPROVED', commissionBps: 1000 } } });
   const b = await makeUser('VENDOR', { vendor: { create: { businessName: 'B', phone: '2', status: 'APPROVED', commissionBps: 2000 } } });
-  const addr = await prisma.address.create({ data: { userId: customer.id, line1: 'x', city: 'x', state: 'x', postal: 'x' } });
+  const addr = await prisma.address.create({ data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: 'x', city: 'x', state: 'x', postal: 'x' } });
   const mk = (vendorId, priceCents) => prisma.product.create({
     data: { name: 'P', description: '', priceCents, category: 'C', imageUrls: '[]', stock: 9, vendorId },
   });
@@ -47,7 +47,7 @@ async function deliverByCourier(s, extra = {}) {
   const d = await prisma.delivery.findUnique({ where: { orderId: s.order.id } });
   const t = signAccessFor(s.driver);
   await request(s.app, 'POST', `/api/driver/deliveries/${d.id}/pickup`, { token: t });
-  const r = await request(s.app, 'POST', `/api/driver/deliveries/${d.id}/deliver`, { token: t, body: { code: d.deliveryCode, ...extra } });
+  const r = await request(s.app, 'POST', `/api/driver/deliveries/${d.id}/deliver`, { token: t, body: { code: require('../src/lib/deliveryCode').codeFor(d.id, d.deliveryCodeVersion), ...extra } });
   assert.strictEqual(r.status, 200, JSON.stringify(r.body));
   return d;
 }
@@ -170,7 +170,8 @@ test('delivery code + rating — customer sees the code, vendor never; customer 
   await request(s.app, 'POST', `/api/admin/orders/${s.order.id}/assign-driver`, { token: s.adminT, body: { driverId: s.driver.id } });
   const d = await prisma.delivery.findUnique({ where: { orderId: s.order.id } });
   const c = await request(s.app, 'GET', `/api/orders/${s.order.id}/tracking`, { token: signAccessFor(s.customer) });
-  assert.strictEqual(c.body.tracking.deliveryCode, d.deliveryCode);
+  assert.match(c.body.tracking.deliveryCode, /^\d{6}$/);
+  assert.strictEqual(d.deliveryCode, null);
   const v = await request(s.app, 'GET', `/api/orders/${s.order.id}/tracking`, { token: signAccessFor(s.a) });
   assert.strictEqual(v.body.tracking.deliveryCode, null);
 
@@ -179,7 +180,7 @@ test('delivery code + rating — customer sees the code, vendor never; customer 
 
   const t = signAccessFor(s.driver);
   await request(s.app, 'POST', `/api/driver/deliveries/${d.id}/pickup`, { token: t });
-  await request(s.app, 'POST', `/api/driver/deliveries/${d.id}/deliver`, { token: t, body: { code: d.deliveryCode } });
+  await request(s.app, 'POST', `/api/driver/deliveries/${d.id}/deliver`, { token: t, body: { code: require('../src/lib/deliveryCode').codeFor(d.id, d.deliveryCodeVersion) } });
   const after = await request(s.app, 'GET', `/api/orders/${s.order.id}/tracking`, { token: signAccessFor(s.customer) });
   assert.strictEqual(after.body.tracking.canRate, true);
   assert.strictEqual(after.body.tracking.deliveryCode, null);

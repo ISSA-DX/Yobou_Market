@@ -123,6 +123,13 @@ async function processProductImage(buffer, uploadDir) {
   const filename = `${stem}.webp`;
   const thumbFilename = `${stem}-thumb.webp`;
 
+  // Hosted storage (R2) when configured; local disk otherwise.
+  const storage = require('./storage');
+  if (storage.getStorageInfo().provider !== 'local') {
+    const t = await storage.saveBufferAs(thumb, thumbFilename);
+    const m = await storage.saveBufferAs(main, filename);
+    return { filename, thumbFilename, type, url: m.url, thumbUrl: t.url };
+  }
   await fs.mkdir(uploadDir, { recursive: true });
   // Write thumb first: if the process dies mid-write, an orphan thumb
   // is harmless; a main image without its thumb is also fine because

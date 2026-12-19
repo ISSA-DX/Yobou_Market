@@ -4,7 +4,7 @@ import { useStore } from './store';
 import ErrorBoundary from './components/ErrorBoundary';
 import Login from './pages/auth/Login';
 import Logout from './pages/auth/Logout';
-import { ForgotPassword, ResetPassword } from './pages/auth/PasswordReset';
+import { ForgotPassword, ResetPassword, VerifyEmail } from './pages/auth/PasswordReset';
 import {
   AdminShell, Dashboard, Products, ProductNew, Vendors, VendorNew, Orders,
   OrderDetail, Changes, Deliveries, Finance, Promotions, CategoriesAdmin,
@@ -66,6 +66,7 @@ export default function App() {
         <Route path="/logout" element={<Logout />} />
         <Route path="/forgot-password" element={<div className="min-h-screen flex items-center justify-center bg-surface p-6"><ForgotPassword /></div>} />
         <Route path="/reset-password" element={<div className="min-h-screen flex items-center justify-center bg-surface p-6"><ResetPassword /></div>} />
+               <Route path="/verify-email" element={<VerifyEmail/>}/>                                 
         <Route element={<RequireAuth><Suspense fallback={<PageSkeleton />}><AdminShell /></Suspense></RequireAuth>}>
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<Suspense fallback={<PageSkeleton />}><Dashboard /></Suspense>} />

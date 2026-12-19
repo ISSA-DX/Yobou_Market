@@ -78,7 +78,7 @@ test('vendor analytics returns kpis + revenueByDay + topProducts scoped to vendo
   });
   const addr = await prisma.address.create({
     data: {
-      userId: cUser.id, line1: '1 Test St', city: 'Testville',
+      userId: cUser.id, phone: '70000000', quartier: 'Test', line1: '1 Test St', city: 'Testville',
       state: 'CA', postal: '90001', isDefault: true,
     },
   });

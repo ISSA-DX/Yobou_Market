@@ -183,7 +183,7 @@ test('clothes — cart + order use variant price, snapshot label; inactive canno
   const customer = await makeUser('CUSTOMER');
   const cToken = signAccessFor(customer);
   const address = await prisma.address.create({
-    data: { userId: customer.id, line1: 'Rue 1', city: 'Bamako', state: 'ML', postal: '00000' },
+    data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: 'Rue 1', city: 'Bamako', state: 'ML', postal: '00000' },
   });
 
   // Inactive variant cannot be carted.

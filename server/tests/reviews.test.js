@@ -131,7 +131,7 @@ test('reviews — verifiedPurchase flips to true when an Order with status PAID 
   const customer = await makeUser('CUSTOMER', { name: 'Buyer' });
   const admin = await makeUser('ADMIN');
   const address = await prisma.address.create({
-    data: { userId: customer.id, line1: '1 Main', city: 'X', state: 'Y', postal: '00000' },
+    data: { userId: customer.id, phone: '70000000', quartier: 'Test', line1: '1 Main', city: 'X', state: 'Y', postal: '00000' },
   });
   // Seed a PAID order with an OrderItem for the product. This is the
   // minimum the route needs to flip the verifiedPurchase flag.
