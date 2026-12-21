@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/generate_launcher_icons.mjs",
+    "prebuild": "node scripts/generate_launcher_icons.mjs && node scripts/generate_voice_sample.mjs",
     "build": "vite build",
-    "prebuild:prod": "node scripts/generate_launcher_icons.mjs",
+    "prebuild:prod": "node scripts/generate_launcher_icons.mjs && node scripts/generate_voice_sample.mjs",
     "build:prod": "vite build --mode production",
     "preview": "vite preview",
     "cap:sync": "cap sync",
