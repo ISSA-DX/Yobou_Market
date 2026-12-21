@@ -1,18 +1,42 @@
 # Yobou Bambara-first voice assistant
-Updated 2026-12-22 (Issa feedback: first sentence Bambara, rest French — fix: ALL spoken prompts Bambara; French only on screen).
+Updated 2026-12-22 v2 (Issa: refine conversational — first minutes AI reads
+what is present on the platform, then customer talks; simulate scenarios).
 
-## What is spoken now (Bambara only)
-Greeting, advertising (riz/bazin/téléphones, paiement à la livraison), what-seek, searching, found + each choice with price in dɔrɔmɛ (Bambara numbers), choose/oui-non, quantity, phone + digit-by-digit read-back in Bambara numbers, quartier/repère, summary total in dɔrɔmɛ, delivery à confirmer, COD cash, confirm ɔwɔ/ayi, received, cancelled, human, not-understood/repeat, thanks. Sequential loud playback, hands-free listening every step, one start tap if autoplay blocked. Recognition keywords: ɔwɔ/awo (+ASR garbles awou/avoue/owo), ayi, ban (annuler), mɔgɔ (personne), Bambara number words (kelen…tan, mugan) + French fallback. Mic ASR still fr-FR — Bambara input not yet understood reliably.
+## Conversational flow / scenario trees
+1. Entry tour (once): greeting → "what is present today" → categories present
+   → up to 5 real products + prices in dɔrɔmɛ (demo labelled if catalogue
+   empty) → advertise/COD → spoken examples ("n bɛ malo ɲini…") → what-seek.
+   Greeting/advertise no longer repeat on every search (v1 bug).
+2. Seek intents: product (Bambara/French synonyms malo=riz, sukaro=sucre,
+   tulu=huile, fini=tissu, sabara=chaussures, telefɔni…), help/examples,
+   delivery/COD question, human (mɔgɔ), cancel (ban).
+3. Results: choose by number/name/ɔwɔ; price question (sɔngɔ/joli) re-reads
+   prices; too-expensive (gelen/cher) → honest no-discount line + cheapest
+   first; autre/fɛn wɛrɛ → seek again; not-found → alternatives present.
+4. Quantity (Bambara compounds tan ni kelen, mugan ni fila, bi saba; French),
+   phone (Mali 8 digits, +223 stripped, digit-word parsing, read-back),
+   quartier, summary with spoken change (hakɛ/nimɔrɔ/karche/fɛn wɛrɛ),
+   explicit ɔwɔ confirm, COD, received/cancelled/human/thanks.
+5. Error recovery: misses capped — 2nd miss help examples, 3rd miss stops to
+   tap/text (v1 looped forever). norm() now folds ɛ/ɔ/ɲ (v1 bug: ɔwɔ/mɔgɔ
+   never matched). TTS slower (0.88) loud; progress bar; example chips.
 
-## Translation table + confidence
-Sources: Issa live phrases 2026-12-22 (meaning kept, spelling normalised ɛ/ɔ/ɲ); Bamadaba/An ka taa/Peace Corps patterns (toobi.africa, omniglot) via DRAFT-TRANSLATIONS.md research. High: ɔwɔ, ayi, hakɛto, i ni ce, i bisimila, numbers 1–10/tan/mugan, sugu, wari. Medium: greeting, what-seek (i bɛ mun ɲini), found (n ye nin sɔrɔ), price/total (a sɔngɔ ye dɔrɔmɛ … ye, Issa), how-many (i bɛ joli fɛ), phone (Issa), quartier (Issa), COD (Issa), not-understood (hakɛto, n m'a faamu…), received (komandi sɔrɔla, Issa), thanks (k'an bɛn). Low — Issa must correct: advertise sentence, choose sentence, searching, phone-check sentence, delivery-fee sentence, confirm sentence (i sɔnna wa?…), cancelled, human. Full strings: APP_shopper_and_buyer/src/pages/voice/phrases.js.
+## Translation confidence
+High: ɔwɔ/ayi/hakɛto/i ni ce/i bisimila/numbers/sugu/wari/malo/sukaro/tulu.
+Medium: Issa phrases + greeting/seek/found/price/how-many/phone/quartier/COD.
+Low — Issa must correct/record: presentIntro, presentDemo, examples,
+notFound, tooExpensive, cheaper, qtyAgain, phoneShort, changeWhat, help,
+advertise, choose, searching, phoneCheck, delivery, confirm, cancelled, human.
+Full strings: APP_shopper_and_buyer/src/pages/voice/phrases.js (31 prompts).
 
-## Audio
-Free AI sample MP3s generated at build for every prompt (French TTS voice reading Bambara text — pronunciation approximate, labelled in app). Meta MMS-TTS bam checked 2026-12-22: CC-BY-NC-4.0 non-commercial, NOT shipped commercially; usable only for non-commercial sample evaluation. Issa clean recordings in public/voice-prompts/<same filenames> take priority automatically.
+## Audio / ASR limits
+Free AI sample MP3s at build (French TTS reading Bambara, labelled).
+MMS-TTS bam CC-BY-NC-4.0 not shipped commercially. Issa recordings in
+public/voice-prompts/ take priority. Mic ASR still fr-FR: Bambara keywords
+matched via folding/garbles, free Bambara speech not yet understood.
 
-## Training next steps
-1. Issa records/corrects all 21 prompts clean (one file each, names in phrases.js), especially low-confidence lines + phrase 18 confirm.
-2. Bake-off Bambara ASR (MALIBA-AI vs RobotsMali soloni vs MMS bam) on 50–100 Yobou shopping utterances; slot accuracy gate ≥90%.
-3. Collect consented Yobou-domain Bambara utterances (products/quantities/phone/quartiers, multi-speaker), fine-tune LoRA Whisper/MMS free Colab/Kaggle; catalogue-constrained decoding.
-4. TTS: recorded prompts first; Piper voice from Issa 1–3h clean audio (written consent, GPL check) or licensed Bambara TTS; never ship CC-BY-NC MMS in commercial build.
-5. Then Pulaar, Songhai per MALI-LANGUAGES-TRAINING-PLAN.md. Honest resume claim only after measured results.
+## Training next
+1. Issa records/corrects 31 prompts clean, especially low-confidence.
+2. ASR bake-off MALIBA-AI vs RobotsMali vs MMS, 50–100 Yobou utterances.
+3. Consented dataset → LoRA fine-tune free Colab/Kaggle; Piper TTS from Issa.
+4. Then Pulaar/Songhai. Honest resume claim only after measured results.
