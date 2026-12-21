@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { formatFCFA } from '../../lib/currency';
-import { PHRASES, ASR_NOTE } from './phrases';
+import { PHRASES, ASR_NOTE, bmNumber, bmPrice, bmTotal, bmDigits } from './phrases';
 
 // Yobou Bambara voice assistant — hands-free conversation (Issa, 2026-12-22).
 // On load it tries to speak by itself; browsers may block autoplay/mic, so
@@ -17,6 +17,7 @@ import { PHRASES, ASR_NOTE } from './phrases';
 const DEMO = [{ id: 'demo-riz', demo: true, name: 'Riz 25 kg (démo)', priceCents: 18000 },
   { id: 'demo-bazin', demo: true, name: 'Bazin riche (démo)', priceCents: 6500 }];
 const BASE = import.meta.env.BASE_URL || '/';
+const BM_NUM = { kelen:1, fila:2, fla:2, saba:3, naani:4, nani:4, duuru:5, duru:5, woro:6, wolonfila:7, segin:8, kononton:9, tan:10, mugan:20, fu:0 };
 const NUM_WORDS = { zéro:0, un:1, une:1, deux:2, trois:3, quatre:4, cinq:5, six:6, sept:7, huit:8, neuf:9, dix:10, onze:11, douze:12, vingt:20, trente:30, quarante:40, cinquante:50, soixante:60 };
 const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
@@ -29,7 +30,8 @@ function playFile(src) {
     a.play().catch(() => done(false));
   });
 }
-function ttsFr(text) {
+function ttsBm(text) { // Bambara text, fr voice approx (sample)
+  text = text.replace(/ɛ/g,'e').replace(/ɔ/g,'o').replace(/ɲ/g,'ny');
   return new Promise((resolve) => {
     if (!('speechSynthesis' in window) || !text) return resolve(false);
     const u = new SpeechSynthesisUtterance(text);
@@ -42,14 +44,13 @@ function ttsFr(text) {
 }
 // Sequential: Bambara audio (Issa recording, else free AI sample) THEN loud
 // French. Awaited by caller — prompts can never overlap.
-async function speakPhrase(p, extraFr = '') {
+async function speakPhrase(p) { // Bambara only, sequential
   let played = false;
   if (p.audio) played = await playFile(`${BASE}voice-prompts/${p.audio}`)
     || await playFile(`${BASE}voice-prompts-sample/${p.audio}`);
-  if (!played) await ttsFr(p.fr);
-  else if (extraFr) await ttsFr(extraFr);
-  else await ttsFr(p.fr);
+  if (!played) await ttsBm(p.bm);
 }
+const speakBm = (text) => ttsBm(text);
 
 export default function VoiceAssistant() {
   const [step, setStep] = useState('seek');
@@ -108,26 +109,33 @@ export default function VoiceAssistant() {
     if (st === 'seek') {
       await say(g, async () => {
         if (!skipGreeting) await speakPhrase(PHRASES.greeting);
-        await ttsFr("Vous êtes sur Yobou, le marché en ligne. Nous avons du riz, du bazin, des téléphones et beaucoup d'autres produits, paiement à la livraison. Dites-moi simplement ce que vous cherchez, par exemple : je cherche du riz.");
+        await speakPhrase(PHRASES.advertise);
+        await speakPhrase(PHRASES.whatSeek);
       });
     } else if (st === 'results') {
-      const list = s.results.map((p, i) => `Choix ${i + 1} : ${p.name}, ${formatFCFA(p.priceCents)}.`).join(' ');
-      await say(g, async () => { await speakPhrase(PHRASES.found); await ttsFr(`${list} Dites oui pour acheter le premier, dites le numéro du choix, ou dites autre chose pour chercher autre chose.`); });
+      await say(g, async () => {
+        await speakPhrase(PHRASES.found);
+        for (let i = 0; i < s.results.length; i++) {
+          const pr = s.results[i];
+          await speakBm(`Sugandi ${bmNumber(i + 1)}: ${pr.name}. ${bmPrice(pr.priceCents)}`);
+        }
+        await speakPhrase(PHRASES.choose);
+      });
     } else if (st === 'qty') {
-      await say(g, async () => { await speakPhrase(PHRASES.howMany); await ttsFr(`Combien de ${s.product?.name || ''} voulez-vous ? Dites un nombre, par exemple deux.`); });
+      await say(g, async () => { await speakBm(s.product?.name || ''); await speakPhrase(PHRASES.howMany); });
     } else if (st === 'phone') {
-      await say(g, async () => { await speakPhrase(PHRASES.phone); await ttsFr('Dites votre numéro de téléphone lentement, chiffre par chiffre.'); });
+      await say(g, () => speakPhrase(PHRASES.phone));
     } else if (st === 'phoneCheck') {
-      await say(g, () => ttsFr(`Je répète votre numéro : ${s.phone.split('').join(' ')}. Dites oui si c'est correct, ou non pour corriger.`));
+      await say(g, async () => { await speakBm(`N bɛ i ka nimɔrɔ segin k'a fɔ: ${bmDigits(s.phone)}.`); await speakPhrase(PHRASES.phoneCheck); });
     } else if (st === 'quartier') {
-      await say(g, async () => { await speakPhrase(PHRASES.quartier); await ttsFr('Dites votre quartier et un repère proche de chez vous.'); });
+      await say(g, () => speakPhrase(PHRASES.quartier));
     } else if (st === 'summary') {
       const tot = s.product ? s.product.priceCents * s.qty : 0;
       await say(g, async () => {
-        await ttsFr(`Résumé : ${s.qty} fois ${s.product?.name}, total ${formatFCFA(tot)}. Livraison à confirmer.`);
+        await speakBm(`${bmNumber(s.qty)} ${s.product?.name || ''}. ${bmTotal(tot)}`);
+        await speakPhrase(PHRASES.delivery);
         await speakPhrase(PHRASES.cod);
         await speakPhrase(PHRASES.confirm);
-        await ttsFr('Dites oui, je confirme, pour terminer. Dites non ou annuler pour arrêter.');
       });
     }
   }
@@ -145,27 +153,27 @@ export default function VoiceAssistant() {
 
   function parseNumber(t) {
     const d = t.match(/\d+/); if (d) return parseInt(d[0], 10);
-    for (const w of norm(t).split(/\W+/)) if (w in NUM_WORDS) return NUM_WORDS[w];
+    for (const w of norm(t).split(/\W+/)) { if (w in BM_NUM) return BM_NUM[w]; if (w in NUM_WORDS) return NUM_WORDS[w]; }
     return null;
   }
   function parsePhone(t) {
     let digits = t.replace(/\D/g, '');
-    if (digits.length < 8) digits = norm(t).split(/\W+/).map((w) => (w in NUM_WORDS && NUM_WORDS[w] < 10 ? String(NUM_WORDS[w]) : '')).join('');
+    if (digits.length < 8) digits = norm(t).split(/\W+/).map((w) => (w in BM_NUM ? String(BM_NUM[w]) : (w in NUM_WORDS && NUM_WORDS[w] < 10 ? String(NUM_WORDS[w]) : ''))).join('');
     return digits;
   }
 
   // Returns next step or null to re-listen same step.
   async function handle(st, raw) {
     const t = norm(raw);
-    if (/\b(annuler|annule|stop|arreter)\b/.test(t)) return 'cancelled';
-    if (/\b(personne|humain|aide|agent)\b/.test(t)) return 'human';
+    if (/\b(annuler|annule|stop|arreter|ban|dabila)\b/.test(t)) return 'cancelled';
+    if (/\b(personne|humain|aide|agent|mogo|deme)\b/.test(t)) return 'human';
     if (st === 'seek') {
       const q = raw.replace(/je cherche|je veux|je voudrais|donnez-moi|montrez-moi/gi, '').trim() || raw.trim();
       if (q.length < 2) return null;
       setQuery(q); await search(q); return 'results';
     }
     if (st === 'results') {
-      if (/\b(autre|non)\b/.test(t)) return 'seek';
+      if (/\b(autre|non|ayi|aie|were)\b/.test(t)) return 'seek';
       const n = parseNumber(t);
       const pick = (n && S.current.results[n - 1]) || (/\b(oui|acheter|achete|premier|celui)\b/.test(t) ? S.current.results[0] : null)
         || S.current.results.find((p) => norm(p.name).split(/\W+/).some((w) => w.length > 3 && t.includes(w)));
@@ -183,8 +191,8 @@ export default function VoiceAssistant() {
       setPhone(v); S.current.phone = v; setMsg(''); return 'phoneCheck';
     }
     if (st === 'phoneCheck') {
-      if (/\b(oui|correct|exact|bon)\b/.test(t)) return 'quartier';
-      if (/\b(non|corriger|faux|erreur)\b/.test(t)) return 'phone';
+      if (/\b(oui|awo|awou|avoue|owo|correct|exact|bon)\b/.test(t)) return 'quartier';
+      if (/\b(non|ayi|aie|corriger|faux|erreur)\b/.test(t)) return 'phone';
       return null;
     }
     if (st === 'quartier') {
@@ -193,8 +201,8 @@ export default function VoiceAssistant() {
     }
     if (st === 'summary') {
       if (/\b(corriger|changer)\b/.test(t)) return 'phone';
-      if (/\b(non)\b/.test(t)) return 'cancelled';
-      if (/\b(oui|confirme|confirmer|d accord)\b/.test(t)) return 'done';
+      if (/\b(non|ayi|aie)\b/.test(t)) return 'cancelled';
+      if (/\b(oui|awo|awou|avoue|owo|sonna|confirme|confirmer|d accord)\b/.test(t)) return 'done';
       return null;
     }
     return null;
@@ -220,9 +228,9 @@ export default function VoiceAssistant() {
     }
     if (!alive(g)) return;
     setStep(st);
-    if (st === 'done') await say(g, async () => { await speakPhrase(PHRASES.received); await ttsFr(S.current.product?.demo ? 'Commande démo confirmée, aucune vraie commande, aucun paiement.' : 'Confirmé. Paiement à la livraison seulement.'); });
-    if (st === 'cancelled') await say(g, () => ttsFr('Commande annulée. Aucun paiement. Merci.'));
-    if (st === 'human') await say(g, () => ttsFr("Un instant, une personne de l'équipe Yobou va vous aider sur WhatsApp."));
+    if (st === 'done') await say(g, async () => { await speakPhrase(PHRASES.received); await speakPhrase(PHRASES.cod); await speakPhrase(PHRASES.thanks); });
+    if (st === 'cancelled') await say(g, () => speakPhrase(PHRASES.cancelled));
+    if (st === 'human') await say(g, () => speakPhrase(PHRASES.human));
   }
 
   async function start(fromStep = 'seek') {
@@ -247,7 +255,7 @@ export default function VoiceAssistant() {
     <div className="bg-white rounded-2xl p-4 my-3 shadow">
       <p className="text-xl font-bold" lang="bm">{p.bm}</p>
       <p className="text-on-surface-variant">{p.fr}{extra ? ` ${extra}` : ''}</p>
-      <button className="mt-2 underline" onClick={() => speakPhrase(p, extra)}>🔊 Écouter (voix IA échantillon, gratuite — voix d'Issa à venir)</button>
+      <button className="mt-2 underline" onClick={() => speakPhrase(p)}>🔊 Écouter (voix IA échantillon, gratuite — voix d'Issa à venir)</button>
     </div>
   );
   const Big = ({ children, onClick, ghost }) => (
@@ -270,7 +278,7 @@ export default function VoiceAssistant() {
         <div className={`rounded-2xl p-4 my-3 text-center text-xl font-bold ${listening ? 'bg-green-100' : speaking ? 'bg-blue-100' : 'bg-white'}`} aria-live="polite">
           {listening ? '🎤 Je vous écoute… parlez maintenant' : speaking ? '🔊 Écoutez…' : '⏳ Un instant…'}
           {heard && <p className="text-base font-normal mt-1">Vous avez dit : « {heard} »</p>}
-          <p className="text-sm font-normal mt-1">Dites « annuler » ou « une personne » à tout moment.</p>
+          <p className="text-sm font-normal mt-1">A fɔ « ban » walima « mɔgɔ » tuma bɛɛ. (Dites annuler / une personne)</p>
         </div>
       )}
 
