@@ -23,9 +23,10 @@ const DEMO = [{ id: 'demo-riz', demo: true, name: 'Riz 25 kg (démo)', priceCent
 function speak(phrase, extraFr = '') {
   const frText = `${phrase.fr} ${extraFr}`.trim();
   const tryPlay = (src, next) => { const a = new Audio(src); a.play().catch(next); };
+  const base = import.meta.env.BASE_URL || '/';
   if (phrase.audio) {
-    tryPlay(`/voice-prompts/${phrase.audio}`,
-      () => tryPlay(`/voice-prompts-sample/${phrase.audio}`,
+    tryPlay(`${base}voice-prompts/${phrase.audio}`,
+      () => tryPlay(`${base}voice-prompts-sample/${phrase.audio}`,
         () => tts(phrase.bm, 'bm', () => tts(frText, 'fr-FR'))));
   } else tts(phrase.bm, 'bm', () => tts(frText, 'fr-FR'));
 }
