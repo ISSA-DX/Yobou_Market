@@ -36,6 +36,16 @@ const basename = (() => {
   return rawBasePath.replace(/\/$/, '');
 })();
 
+// Restore SPA deep link bounced via a static redirect page (GitHub Pages
+// has no rewrite; e.g. public/assistant-vocal/index.html).
+try {
+  const redirect = sessionStorage.getItem('yobou-redirect');
+  if (redirect) {
+    sessionStorage.removeItem('yobou-redirect');
+    window.history.replaceState(null, '', `${basename === '/' ? '' : basename}${redirect}`);
+  }
+} catch { /* private mode */ }
+
 // Defensive: surface JS errors to the screen so a runtime failure (network,
 // module load, hydration) never produces a silent blank white wall. The
 // pre-JS splash in index.html stays visible as a fallback if even this
