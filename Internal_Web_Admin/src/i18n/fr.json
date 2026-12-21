@@ -1640,7 +1640,7 @@
     "This link is invalid or has expired. Sign in and request a new one.": "Ce lien est invalide ou expiré. Connectez-vous et demandez-en un nouveau.",
     "Confirm my email": "Confirmer mon e-mail",
     "Invitation access key": "Clé d'accès d'invitation",
-    "Admin access is by invitation only: enter the access key given by the main admin.": "L'accès admin se fait uniquement sur invitation : saisissez la clé d'accès donnée par l'admin principal."
+    "Admin access is by invitation only: enter the access key given by the main admin.": "L'accès admin se fait uniquement sur invitation : saisissez la clé d'accès donnée par l'admin principal.",
     "Keep me signed in on this device (90 days)": "Rester connecté sur cet appareil (90 jours)"
   }
 }
