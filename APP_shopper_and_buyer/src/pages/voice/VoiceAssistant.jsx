@@ -16,20 +16,27 @@ import { PHRASES, ASR_NOTE } from './phrases';
 const DEMO = [{ id: 'demo-riz', demo: true, name: 'Riz 25 kg (démo)', priceCents: 18000 },
   { id: 'demo-bazin', demo: true, name: 'Bazin riche (démo)', priceCents: 6500 }];
 
+// Prompt audio priority: 1) Issa clean recordings /voice-prompts/<file>
+// 2) FREE AI sample voice /voice-prompts-sample/<file> (gTTS fr voice reading
+// Bambara ASR text, approved by Issa 2026-12-22, no paid service/card)
+// 3) browser TTS Bambara text, then French.
 function speak(phrase, extraFr = '') {
-  const text = `${phrase.fr} ${extraFr}`.trim();
+  const frText = `${phrase.fr} ${extraFr}`.trim();
+  const tryPlay = (src, next) => { const a = new Audio(src); a.play().catch(next); };
   if (phrase.audio) {
-    const a = new Audio(`/voice-prompts/${phrase.audio}`);
-    a.play().catch(() => tts(text));
-  } else tts(text);
+    tryPlay(`/voice-prompts/${phrase.audio}`,
+      () => tryPlay(`/voice-prompts-sample/${phrase.audio}`,
+        () => tts(phrase.bm, 'bm', () => tts(frText, 'fr-FR'))));
+  } else tts(phrase.bm, 'bm', () => tts(frText, 'fr-FR'));
 }
-function tts(text) {
+function tts(text, lang = 'fr-FR', onFail) {
   if ('speechSynthesis' in window) {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'fr-FR';
+    u.lang = lang;
+    if (onFail) u.onerror = onFail;
     speechSynthesis.speak(u);
-  }
+  } else if (onFail) onFail();
 }
 
 export default function VoiceAssistant() {
@@ -71,7 +78,7 @@ export default function VoiceAssistant() {
     <div className="bg-white rounded-2xl p-4 my-3 shadow">
       <p className="text-xl font-bold" lang="bm">{p.bm}</p>
       <p className="text-on-surface-variant">{p.fr}{extra ? ` ${extra}` : ''}</p>
-      <button className="mt-2 underline" onClick={() => speak(p, extra)}>🔊 Écouter</button>
+      <button className="mt-2 underline" onClick={() => speak(p, extra)}>🔊 Écouter (voix IA échantillon, gratuite — voix d'Issa à venir)</button>
     </div>
   );
   const Big = ({ children, onClick, ghost }) => (
