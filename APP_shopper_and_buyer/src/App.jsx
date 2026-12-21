@@ -36,6 +36,7 @@ const Search = lazy(() => import('./pages/home/Search.jsx'));
 const PhotoSearch = lazy(() => import('./pages/home/PhotoSearch.jsx'));
 
 const Help = lazy(() => import('./pages/home/Help.jsx'));
+const VoiceAssistant = lazy(() => import('./pages/voice/VoiceAssistant.jsx'));
 
 const Categories = lazy(() => import('./pages/categories/Categories.jsx'));
 
@@ -185,6 +186,7 @@ export default function App() {
             <Route path="/search" element={<Search />} />
             <Route path="/search/photo" element={<PhotoSearch />} />
             <Route path="/help" element={<Help />} />
+            <Route path="/assistant-vocal" element={<VoiceAssistant />} />
           </Route>
 
           {/* Browsing + cart — PUBLIC. Guests (anonymous shoppers) hit

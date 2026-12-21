@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Outlet, NavLink } from 'react-router-dom';
+import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
 import { replayAnimation } from '../lib/motion';
 import { useStore } from '../store';
 import Icon from './Icon';
@@ -23,6 +23,7 @@ const NAV = [
 // `tabs={false}` hides the tab bar on phones (full-screen pages such as
 // Search) while keeping the desktop header.
 export default function MobileShell({ tabs = true }) {
+  const location = useLocation();
   const isDesktop = useIsDesktop();
   const user = useStore((s) => s.user);
   const cartCount = useStore((s) => s.cartCount);
@@ -58,6 +59,10 @@ export default function MobileShell({ tabs = true }) {
       <main className="flex-1 w-full max-w-screen-md mx-auto lg:max-w-screen-xl lg:px-2 xl:px-4">
         <Outlet />
       </main>
+      {location.pathname !== '/assistant-vocal' && (
+        <Link to="/assistant-vocal" aria-label="Assistant vocal Bambara"
+          className="fixed right-4 bottom-24 lg:bottom-6 z-40 bg-primary text-white rounded-full px-5 py-4 text-lg font-bold shadow-lg">🎤 Bambara</Link>
+      )}
       {isDesktop && <SiteFooter />}
       {tabs && (
       <nav
