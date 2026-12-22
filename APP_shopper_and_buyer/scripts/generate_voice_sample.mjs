@@ -37,6 +37,20 @@ const PHRASES = {
   "23_cancelled.mp3": "Komandi banna. Wari tɛ sara. I ni ce.",
   "27_human.mp3": "Dɔɔnin, Yobou mɔgɔ dɔ bɛna i dɛmɛ.",
   "29_thanks.mp3": "I ni ce. K'an bɛn Yobou la.",
+  "30_ack.mp3": "Ɔwɔ, n y'a faamu.",
+  "31_repeat_slow.mp3": "Hakɛto, n bɛna a fɔ tuguni dɔɔnin dɔɔnin.",
+  "32_wait.mp3": "Ɔwɔ, n bɛ makɔnɔ. I ka miiri dɔɔnin.",
+  "33_smalltalk.mp3": "I ni ce. N ka kɛnɛ. An bɛ se ka sugu baara daminɛ wa?",
+  "34_who_am_i.mp3": "Ne ye Yobou ka dɛmɛnan ye, mɔgɔ tɛ. N bɛ i dɛmɛ sugu la.",
+  "35_boundary.mp3": "Hakɛto, ne bɛ sugu baara dɔrɔn dɛmɛ yan. I bɛ mun ɲini bi?",
+  "36_out_of_stock.mp3": "Hakɛto, nin banna yan bi. N bɛ fɛn wɛrɛ jira i la.",
+  "37_delivery_when.mp3": "Minɛn dili waati bɛna fɔ i ye kɔfɛ. A tɛ fɔ yan sisan.",
+  "38_pay_only.mp3": "Yobou la, wari bɛ sara cash la ni minɛn sera i ma. Dɔ wɛrɛ tɛ yan sisan.",
+  "39_corrected.mp3": "A yɛlɛmana. N bɛna komandi segin k'a fɔ.",
+  "40_readback.mp3": "N bɛ i ka komandi segin k'a fɔ, i ka lamɛn.",
+  "41_confirm_owo.mp3": "Ka komandi dafa, a fɔ ɔwɔ dɔrɔn. Ni i ma sɔn, a fɔ ayi.",
+  "42_demo_done.mp3": "Misali dɔrɔn don. Komandi yɛrɛ ma dafa, wari tɛ sara. I ni ce.",
+  "43_cart_next.mp3": "A sɔnna. I ka komandi dafa Yobou panier la. Wari bɛ sara ni minɛn sera i ma.",
 };
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'voice-prompts-sample');
 const sayable = (t) => t.replace(/ɛ/g, 'e').replace(/ɔ/g, 'o').replace(/ɲ/g, 'ny');
