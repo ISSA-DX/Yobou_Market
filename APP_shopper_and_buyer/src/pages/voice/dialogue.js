@@ -1,7 +1,18 @@
-// Yobou Bambara conversation engine v3 — pure, testable dialogue state
+// Yobou Bambara conversation engine v4 — pure, testable dialogue state
 // machine (no React, no network, no audio). VoiceAssistant.jsx renders it
 // and performs the `search` effect against the catalogue API.
 //
+// Corrected concept (Issa, 2026-12-22): a real AI<->human conversation,
+// embedded from launch. AI greets first (« Asalameliekum. I bissimillah
+// Yobou Sugu Kan. »), human answers the greeting (waleikum Salam / Ça va /
+// Salut / ini Yan tuma / ani Sogoma / Ani kile / Ani wula / Ani shu), AI
+// asks wellbeing (« ABAA, I bee mungninina? » / « imago be Djuman Dela »,
+// Issa wording, spelling to confirm). The AI is grounded in Yobou: it
+// knows the live catalogue/products and Yobou rules, listens and answers
+// inquiries once the human is connected to the customer platform; if not
+// connected it guides them to connect or open an account (password typed
+// on screen, never spoken). Remaining scenarios keep this interactive
+// conversational design.
 // Design rules (Issa, 2026-12-22):
 // - Spoken output is Bambara only; French lives on screen (`fr` fields).
 // - Every spoken line carries a confidence label. Low = composed by Muse,
@@ -38,7 +49,7 @@ const ack = () => phrase('ack');
 
 export function createSession(over = {}) {
   return {
-    step: 'seek', results: [], notFound: false, product: null, qty: 1,
+    step: 'greeting', connected: null, userName: '', results: [], notFound: false, product: null, qty: 1,
     phone: '', quartier: '', query: '',
     // Session memory: what the customer already told us, so « tuguni »
     // (the same again), « faran kelen » (add one) and pronouns can work.
@@ -104,6 +115,9 @@ const eitherOr = (a, b) => say(
 
 function promptEffects(s) {
   switch (s.step) {
+    case 'greeting': return [phrase('greetingIssa')];
+    case 'wellbeing': return [phrase('wellbeingAsk')];
+    case 'account': return [phrase('notConnected'), phrase('accountChoice')];
     case 'seek': return [phrase('whatSeek')];
     case 'results': {
       const out = [phrase(s.notFound ? 'notFound' : 'found')];
@@ -172,6 +186,18 @@ export function applySearchResults(session, list, notFound, query = '') {
   const s = { ...session, results: list || [], notFound: !!notFound, query, step: 'results', misses: 0, pendingClarify: null };
   if (query) s.lastQuery = query;
   return s;
+}
+
+
+export const GREETING_REPLY = /\b(waleikum|walaikum|wa alaikum|alaikum salam|ca va|salut|bonjour|bonsoir|ini yan tuma|i ni yan tuma|ani sogoma|a ni sogoma|ani kile|a ni kile|ani wula|a ni wula|ani shu|ani su|a ni su|i ni sogoma|i ni tile|i ni wula|i ni su)\b/;
+export const WELLBEING_OK = /\b(kene|ca va|bien|tres bien|alhamdoulillah|alhamdulillah|i ni ce|merci|tout va bien|a ka nye|ka nye)\b/;
+// After the greeting exchange: connected humans go straight to inquiries
+// (catalogue presentation first); not-connected humans are guided to
+// connect / open an account before shopping inquiries are answered.
+function afterGreeting(s, lead = []) {
+  if (s.connected) return finish({ ...s, step: 'seek', greeted: true, misses: 0 },
+    [...lead, phrase('connectedWelcome'), phrase('knowYobou'), { type: 'present' }], { reprompt: false });
+  return finish({ ...s, step: 'account', greeted: true, misses: 0 }, lead);
 }
 
 function finish(s, effects, { reprompt = true } = {}) {
@@ -247,6 +273,45 @@ export function handleUtterance(session, rawInput) {
   const s = { ...session, history: [...(session.history || []), raw].slice(-20) };
   const t = norm(raw);
   if (!raw) return miss(s, raw);
+
+  // --- Conversation opening: greeting -> wellbeing -> connected/account ---
+  if (s.step === 'greeting') {
+    if (/\b(mogo|personne|humain)\b/.test(t)) return finish({ ...s, step: 'human', misses: 0 }, []);
+    if (/\b(ban|annuler|stop)\b/.test(t)) return finish({ ...s, step: 'cancelled', misses: 0 }, []);
+    if (GREETING_REPLY.test(t)) {
+      return finish({ ...s, step: 'wellbeing', greeted: true, misses: 0 }, []);
+    }
+    // Human skipped greetings and asked directly: answer the inquiry if
+    // connected, otherwise guide to account first (never force a script).
+    if (s.connected) return handleUtterance({ ...s, step: 'seek', greeted: true }, raw);
+    return finish({ ...s, step: 'account', misses: 0 }, []);
+  }
+  if (s.step === 'wellbeing') {
+    if (/\b(mogo|personne|humain)\b/.test(t)) return finish({ ...s, step: 'human', misses: 0 }, []);
+    if (/\b(ban|annuler|stop)\b/.test(t)) return finish({ ...s, step: 'cancelled', misses: 0 }, []);
+    if (WELLBEING_OK.test(t) || GREETING_REPLY.test(t)) {
+      return afterGreeting(s, [phrase('wellbeingGood')]);
+    }
+    // Direct inquiry instead of wellbeing answer: same connected/account gate.
+    if (s.connected) return handleUtterance({ ...s, step: 'seek', greeted: true }, raw);
+    return finish({ ...s, step: 'account', misses: 0 }, []);
+  }
+  if (s.step === 'account') {
+    if (/\b(mogo|personne|humain|whatsapp)\b/.test(t)) return finish({ ...s, step: 'human', misses: 0 }, []);
+    if (/\b(ban|annuler|stop)\b/.test(t)) return finish({ ...s, step: 'cancelled', misses: 0 }, []);
+    if (/\b(compte kura|ouvrir|creer|inscription|register|nouveau compte|da compte)\b/.test(t)) {
+      return finish({ ...s, step: 'account', misses: 0 },
+        [phrase('openAccountGuide'), { type: 'navigate', to: '/register' }], { reprompt: false });
+    }
+    if (/\b(don|connecter|connexion|login|compte be|j ai un compte|se connecter)\b/.test(t)) {
+      return finish({ ...s, step: 'account', misses: 0 },
+        [phrase('connectGuide'), { type: 'navigate', to: '/login' }], { reprompt: false });
+    }
+    if (GREETING_REPLY.test(t)) return finish({ ...s, misses: 0 }, [phrase('wellbeingAsk'), phrase('accountChoice')], { reprompt: false });
+    // Shopping inquiry while not connected: guide to account, do not answer
+    // product inquiries yet (Issa corrected concept).
+    return finish({ ...s, misses: s.misses + 1 }, [phrase('notConnected'), phrase('accountChoice')], { reprompt: false });
+  }
 
   // --- Turn-taking: repeat slower, wait, barge-in style short commands ---
   if (/\b(segin|repete|repeter|redire|doucement|lentement|dooni dooni|pas compris|ma faamu|je n ai pas compris)\b/.test(t)
@@ -351,7 +416,7 @@ export function handleUtterance(session, rawInput) {
 
   // --- Greetings / smalltalk, with a polite boundary back to the market ---
   if (/\b(assalamu|assalam|bonjour|bonsoir|salut|i ni ce|aw ni ce)\b/.test(t) && t.split(/\W+/).length < 7 && !s.greeted) {
-    return finish({ ...s, greeted: true, misses: 0 }, [phrase('greeting')], { reprompt: true });
+    return finish({ ...s, greeted: true, misses: 0 }, [phrase('greetingIssa'), phrase('wellbeingAsk')], { reprompt: false });
   }
   if (/\b(ca va|comment vas|comment allez|i ka kene|kene wa|la sante)\b/.test(t)) {
     return finish({ ...s, greeted: true, misses: 0 }, [phrase('smalltalk')], { reprompt: true });
@@ -370,7 +435,11 @@ export function handleUtterance(session, rawInput) {
   if (/\b(football|politique|meteo|blague|histoire|chanson|film|president)\b/.test(t)) {
     return finish({ ...s, misses: 0 }, [phrase('boundary')], { reprompt: true });
   }
-  if (/\b(aide|exemple|misali|mun be|que vendez|qu est ce|presente|aide moi)\b/.test(t) && s.step === 'seek') {
+  if (/\b(mun be|que vendez|qu est ce|presente|munnu be yan|produits|categories|sugandiliw)\b/.test(t) && s.step === 'seek') {
+    // Grounded in the live catalogue: UI presents what is actually present.
+    return finish({ ...s, misses: 0 }, [phrase('knowYobou'), { type: 'present' }], { reprompt: false });
+  }
+  if (/\b(aide|exemple|misali|aide moi)\b/.test(t) && s.step === 'seek') {
     return finish({ ...s, misses: 0 }, [phrase('help'), phrase('examples')], { reprompt: false });
   }
 

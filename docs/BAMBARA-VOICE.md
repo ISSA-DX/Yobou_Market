@@ -93,3 +93,30 @@ tap corrections return to read-back; tap-confirm guarded by
 product+phone+quartier. Literate users: « Couper la voix » toggle, typing,
 tap choices and photo search (/search/photo) — voice is for non-readers/
 non-writers/gadget-struggling users first.
+
+## v4 corrected concept (Issa, 2026-12-22 evening)
+Issa corrected the concept: not a tour script, a real conversation between
+AI and human, embedded from launch (floating 🎤 Bambara on every customer
+page + /assistant-vocal, greeting attempted on open, one tap if autoplay
+blocked). AI is grounded/trained on Yobou: live catalogue/products via API
++ Yobou rules (COD only, delivery à confirmer, returns -> human); it
+listens and answers inquiries once the human is connected to the customer
+platform. If not connected (no account or guest), it guides them to
+connect (« don » -> /login) or open an account (« compte kura » ->
+/register); password typed on screen, never spoken. Shopping inquiries
+are gated until connected.
+Opening exactly as Issa gave it (spelling preserved, TO CONFIRM):
+AI: « Asalameliekum. I bissimillah Yobou Sugu Kan. »
+Human may answer: waleikum Salam / Ça va / Salut / ini Yan tuma /
+ani Sogoma / Ani kile / Ani wula / Ani shu (time greetings).
+AI: « ABAA, I bee mungninina? » (variant « imago be Djuman Dela »).
+Then wellbeing answer -> connected: catalogue presentation + inquiries;
+not connected: account guidance. Direct inquiry without greeting is
+answered if connected, guided to account if not — no forced script.
+Remaining scenarios (seek/results/price/haggle/qty/phone/quartier/
+read-back/ɔwɔ/cancel/human) keep the interactive conversational design.
+54 prompts now; v4 account/connected lines LOW confidence, Issa
+greeting/wellbeing medium (his wording, spelling to confirm/record).
+Honest limits unchanged: fr-FR ASR keyword/garble matching, French TTS
+reading Bambara sample, catalogue empty/demo, no invented price/stock/
+delivery, explicit ɔwɔ only. Not yet a trained Bambara LLM/ASR.

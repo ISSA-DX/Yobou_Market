@@ -26,7 +26,7 @@ function fakeSearch(query) {
 }
 // Drive a scripted customer through the engine, resolving search effects
 // against the fake catalogue exactly as VoiceAssistant.jsx does via the API.
-function converse(utterances, session = createSession()) {
+function converse(utterances, session = createSession({ connected: true, step: 'seek', greeted: true })) {
   let s = session; const spoken = [];
   for (const u of utterances) {
     promptFor(s);
@@ -130,7 +130,7 @@ test('delivery/COD questions answered honestly at any step', () => {
 });
 
 test('repeat slower replays last prompt at slow rate; wait does not count as miss', () => {
-  const s0 = createSession(); promptFor(s0);
+  const s0 = createSession({ connected: true, step: 'seek', greeted: true }); promptFor(s0);
   const r = handleUtterance(s0, 'segin dɔɔnin dɔɔnin');
   assert.ok(keys(r.effects).includes('repeatSlow'));
   assert.ok(r.effects.some((e) => e.rate === 0.68));
@@ -139,8 +139,8 @@ test('repeat slower replays last prompt at slow rate; wait does not count as mis
 });
 
 test('greetings/smalltalk bounded, assistant never claims to be human', () => {
-  const g = converse(['assalamu alaikum']);
-  assert.ok(keys(g.spoken).includes('greeting')); assert.equal(g.s.step, 'seek');
+  const g = converse(['assalamu alaikum'], createSession({ connected: true, step: 'seek', greeted: false }));
+  assert.ok(keys(g.spoken).includes('greetingIssa')); assert.equal(g.s.step, 'seek');
   const who = converse(['i tɔgɔ ye jumɛn ye, tu es humain?']);
   assert.ok(keys(who.spoken).includes('whoAmI'));
   const off = converse(['football']);
@@ -214,4 +214,51 @@ test('qty/phone/quartier misses cap at stuck instead of looping forever', () => 
   s = atPhone;
   for (let i = 0; i < 3; i++) s = converse(['12'], s).s;
   assert.equal(s.step, 'stuck');
+});
+
+test('v4 opening: AI greets first, human greeting variants, AI asks wellbeing', () => {
+  const s0 = createSession({ connected: true });
+  assert.equal(s0.step, 'greeting');
+  assert.ok(keys(promptFor(s0)).includes('greetingIssa'));
+  assert.match(PHRASES.greetingIssa.bm, /Asalameliekum\. I bissimillah Yobou Sugu Kan\./);
+  for (const reply of ['waleikum Salam', 'Ça va', 'Salut', 'ini Yan tuma', 'ani Sogoma', 'Ani kile', 'Ani wula', 'Ani shu']) {
+    const r = converse([reply], createSession({ connected: true }));
+    assert.equal(r.s.step, 'wellbeing', reply);
+    assert.ok(keys(promptFor(r.s)).includes('wellbeingAsk'), reply);
+  }
+  assert.match(PHRASES.wellbeingAsk.bm, /ABAA, I bee mungninina/);
+  assert.match(PHRASES.wellbeingAskAlt.bm, /imago be Djuman Dela/);
+});
+
+test('v4 connected human: wellbeing -> inquiries answered, catalogue presented', () => {
+  const r = converse(['waleikum Salam', 'alhamdoulillah, ca va bien'], createSession({ connected: true }));
+  assert.equal(r.s.step, 'seek');
+  assert.ok(keys(r.spoken).includes('connectedWelcome'));
+  assert.ok(r.spoken.some((e) => e.type === 'present'));
+  const ask = converse(['mun be yan, produits?'], r.s);
+  assert.ok(ask.spoken.some((e) => e.type === 'present'));
+  const buy = converse(['n bɛ malo ɲini'], r.s);
+  assert.equal(buy.s.step, 'results');
+});
+
+test('v4 not connected: guided to connect or open account, inquiries gated', () => {
+  const r = converse(['ani Sogoma', 'ca va'], createSession({ connected: false }));
+  assert.equal(r.s.step, 'account');
+  assert.ok(keys(promptFor(r.s)).includes('notConnected'));
+  const gated = converse(['n bɛ malo ɲini'], r.s);
+  assert.equal(gated.s.step, 'account');
+  assert.ok(!gated.spoken.some((e) => e.type === 'search'));
+  const login = converse(['don'], r.s);
+  assert.ok(login.spoken.some((e) => e.type === 'navigate' && e.to === '/login'));
+  assert.ok(keys(login.spoken).includes('connectGuide'));
+  const reg = converse(['compte kura'], r.s);
+  assert.ok(reg.spoken.some((e) => e.type === 'navigate' && e.to === '/register'));
+  assert.ok(keys(reg.spoken).includes('openAccountGuide'));
+});
+
+test('v4 direct inquiry without greeting: connected answered, guest guided', () => {
+  const c = converse(['n bɛ bazin ɲini'], createSession({ connected: true }));
+  assert.equal(c.s.step, 'results');
+  const g = converse(['n bɛ bazin ɲini'], createSession({ connected: false }));
+  assert.equal(g.s.step, 'account');
 });

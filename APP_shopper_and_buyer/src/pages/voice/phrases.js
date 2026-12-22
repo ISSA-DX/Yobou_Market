@@ -1,4 +1,4 @@
-// Yobou Bambara-first phrase bank v3 (Issa 2026-12-22: conversational,
+// Yobou Bambara-first phrase bank v4 (Issa 2026-12-22: conversational,
 // catalogue tour first, then customer talks; scenario dialogue trees).
 // Sources: Issa's live phrases (spelling normalised ɛ/ɔ/ɲ), dictionary
 // research. Confidence in docs/BAMBARA-VOICE.md — low lines MUST be
@@ -53,6 +53,18 @@ export const PHRASES = {
   readBackIntro: { bm: "N bɛ i ka komandi segin k'a fɔ, i ka lamɛn.", fr: "Je répète votre commande, écoutez.", audio: "40_readback.mp3", confidence: "low" },
   demoDone: { bm: "Misali dɔrɔn don. Komandi yɛrɛ ma dafa, wari tɛ sara. I ni ce.", fr: "Ceci est un exemple seulement. Aucune vraie commande, aucun paiement. Merci.", audio: "42_demo_done.mp3", confidence: "low" },
   cartNext: { bm: "A sɔnna. I ka komandi dafa Yobou panier la. Wari bɛ sara ni minɛn sera i ma.", fr: "Confirmé. Terminez dans le panier Yobou. Paiement à la livraison.", audio: "43_cart_next.mp3", confidence: "low" },
+  // v4 Issa corrected concept (2026-12-22): conversation first, embedded
+  // from launch. Issa wording preserved verbatim; spelling to confirm.
+  greetingIssa: { bm: "Asalameliekum. I bissimillah Yobou Sugu Kan.", fr: "Assalamu alaikum, bienvenue au marché Yobou. (orthographe d'Issa, à confirmer)", audio: "44_greeting_issa.mp3", confidence: "medium" },
+  wellbeingAsk: { bm: "ABAA, I bee mungninina?", fr: "Et vous, comment allez-vous ? (formulation d'Issa, à confirmer ; variante : imago be Djuman Dela)", audio: "45_wellbeing_ask.mp3", confidence: "medium" },
+  wellbeingAskAlt: { bm: "ABAA, imago be Djuman Dela?", fr: "Variante d'Issa : comment allez-vous ? (à confirmer)", audio: "45b_wellbeing_alt.mp3", confidence: "medium" },
+  wellbeingGood: { bm: "I ni ce. An bɛ se ka daminɛ sisan.", fr: "Merci. Nous pouvons commencer maintenant.", audio: "46_wellbeing_good.mp3", confidence: "low" },
+  connectedWelcome: { bm: "I donna Yobou la. N bɛ i lamɛn, i ka ɲininkaliw bɛɛ jaabi.", fr: "Vous êtes connecté à Yobou. Je vous écoute et je réponds à vos questions.", audio: "47_connected.mp3", confidence: "low" },
+  notConnected: { bm: "I ma don Yobou compte la fɔlɔ. Ka daminɛ, i ka don i ka compte la, walima i ka compte kura da.", fr: "Vous n'êtes pas encore connecté. Connectez-vous ou ouvrez un compte Yobou pour commencer.", audio: "48_not_connected.mp3", confidence: "low" },
+  accountChoice: { bm: "A fɔ: don, ni compte bɛ i bolo. Walima a fɔ: compte kura, ni compte tɛ i bolo.", fr: "Dites « don » si vous avez un compte, ou « compte kura » pour en ouvrir un.", audio: "49_account_choice.mp3", confidence: "low" },
+  connectGuide: { bm: "Ɔwɔ. N bɛna i bila don yɔrɔ la. I ka i ka nimɔrɔ ani mot de passe don ekran kan. A kana fɔ kan na.", fr: "Je vous guide vers la connexion. Entrez vos identifiants à l'écran, ne dites jamais votre mot de passe à voix haute.", audio: "50_connect_guide.mp3", confidence: "low" },
+  openAccountGuide: { bm: "Ɔwɔ. N bɛna i bila compte kura da yɔrɔ la. I ka i tɔgɔ, nimɔrɔ ani mot de passe don ekran kan. A kana fɔ kan na.", fr: "Je vous guide pour ouvrir un compte. Entrez nom, numéro et mot de passe à l'écran, jamais à voix haute.", audio: "51_open_account.mp3", confidence: "low" },
+  knowYobou: { bm: "N bɛ Yobou sugu ani minɛn minnu bɛ yan bi dɔn. I ka ɲininkali fɔ, n bɛna jaabi di ni min bɛ yan ye.", fr: "Je connais le marché Yobou et les produits présents aujourd'hui. Posez votre question, je réponds avec ce qui est réellement présent.", audio: "52_know_yobou.mp3", confidence: "low" },
   confirmStrict: { bm: "Ka komandi dafa, a fɔ ɔwɔ dɔrɔn. Ni i ma sɔn, a fɔ ayi.", fr: "Pour confirmer, dites seulement ɔwɔ. Sinon, dites ayi.", audio: "41_confirm_owo.mp3", confidence: "low" },
 };
 export const ASR_NOTE = "Bamanankan fɔlɔ : kan bɛɛ bamanankan na (voix IA échantillon gratuite, à corriger par les enregistrements d'Issa). Français à l'écran seulement.";

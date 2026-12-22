@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useStore } from '../../store';
 import { api } from '../../api';
 import { formatFCFA } from '../../lib/currency';
 import { PHRASES, ASR_NOTE, bmPrice, bmTotal } from './phrases';
 import { createSession, handleUtterance, applySearchResults, promptFor, expandQuery, parsePhone, norm } from './dialogue';
 
-// Yobou Bambara voice assistant v3 — conversational dialogue engine
+// Yobou Bambara voice assistant v4 — Issa corrected concept: real
+// AI<->human conversation embedded from launch (floating Bambara button
+// on every customer page). AI greets first, human answers, AI asks
+// wellbeing; connected humans get catalogue-grounded inquiry answers,
+// not-connected humans are guided to connect / open an account.
+// v3 — conversational dialogue engine
 // (dialogue.js, scenario-tested): natural turn-taking, either/or
 // clarification, session memory, corrections at any step, honest haggling,
 // stock alternatives, delivery/COD answers, repeat-slower, human handoff,
@@ -61,7 +67,11 @@ async function speakPhrase(p, rate) {
 const speakBm = (text, rate) => ttsBm(text, rate);
 
 export default function VoiceAssistant() {
-  const [step, setStep] = useState('seek');
+  const navigate = useNavigate();
+  const user = useStore((st) => st.user);
+  const bootDone = useStore((st) => st.bootDone);
+  const connected = !!user && !user.isGuest && !/@guest\.local$/i.test(user.email || '');
+  const [step, setStep] = useState('greeting');
   const [started, setStarted] = useState(false);
   const [needTap, setNeedTap] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
@@ -128,10 +138,9 @@ export default function VoiceAssistant() {
   }
 
   // First-minutes tour: read what is PRESENT (categories, examples, prices).
-  async function tour(g, skipGreeting=false) {
+  async function tour(g) {
     const items = await loadCatalogue();
     const demo = items.every((p) => p.demo);
-    if (!skipGreeting) await speakPhrase(PHRASES.greeting);
     await speakPhrase(PHRASES.presentIntro);
     if (demo) await speakPhrase(PHRASES.presentDemo);
     const cats = [...new Set(items.map((p) => p.category?.name || p.categoryName || p.category).filter(Boolean))].slice(0, 5);
@@ -164,11 +173,19 @@ export default function VoiceAssistant() {
   }
   async function prompt(g) {
     if (sess.current.step === 'seek' && !toured.current) {
-      await say(g, () => tour(g, S.current.greeted));
+      await say(g, () => tour(g));
       sess.current.lastPrompt = [{ type: 'speak', key: 'whatSeek' }];
       return;
     }
     await speakEffects(g, promptFor(sess.current));
+  }
+  async function handleEffects(g, effects) {
+    await speakEffects(g, (effects || []).filter((e) => !['search', 'present', 'navigate'].includes(e.type)));
+    if (!alive(g)) return false;
+    if ((effects || []).some((e) => e.type === 'present')) { await say(g, () => tour(g)); }
+    const nav = (effects || []).find((e) => e.type === 'navigate');
+    if (nav) { navigate(nav.to, { state: { from: '/assistant-vocal' } }); return false; }
+    return true;
   }
 
   async function search(raw) {
@@ -200,10 +217,10 @@ export default function VoiceAssistant() {
   }
 
   const TERMINAL = ['done', 'cancelled', 'human', 'bye', 'stuck'];
-  async function runLoop(fromStep) {
+  async function runLoop(fromStep, skipFirstPrompt = false) {
     const g = ++gen.current;
     if (fromStep) sync({ ...sess.current, step: fromStep });
-    let needPrompt = true;
+    let needPrompt = !skipFirstPrompt;
     while (alive(g) && !TERMINAL.includes(sess.current.step)) {
       if (needPrompt) await prompt(g);
       needPrompt = false;
@@ -224,7 +241,7 @@ export default function VoiceAssistant() {
       const r = handleUtterance(sess.current, heardText);
       sync(r.session);
       const searchEffect = r.effects.find((e) => e.type === 'search');
-      await speakEffects(g, r.effects.filter((e) => e.type !== 'search'));
+      if (!(await handleEffects(g, r.effects))) return;
       if (!alive(g)) return;
       if (searchEffect) { await search(searchEffect.query); needPrompt = true; continue; }
       if (r.reprompt && !TERMINAL.includes(sess.current.step)) {
@@ -237,19 +254,24 @@ export default function VoiceAssistant() {
     await speakEffects(g, promptFor(sess.current));
   }
 
-  function start(fromStep = 'seek') { setNeedTap(false); setStarted(true); setMsg(''); runLoop(fromStep); }
+  function start(fromStep = 'greeting') { setNeedTap(false); setStarted(true); setMsg(''); runLoop(fromStep); }
 
+  const booted = useRef(false);
   useEffect(() => {
+    if (!bootDone || booted.current) return;
+    booted.current = true;
+    sess.current = createSession({ connected, userName: user?.name || '' });
+    sync(sess.current);
     let cancelled = false;
     (async () => {
-      const ok = await playFile(`${BASE}voice-prompts-sample/${PHRASES.greeting.audio}`);
+      const ok = await playFile(`${BASE}voice-prompts-sample/${PHRASES.greetingIssa.audio}`);
       if (cancelled) return;
-      if (ok) { setStarted(true); S.current.greeted = true; runLoop('seek'); }
+      if (ok) { setStarted(true); runLoop('greeting', true); } // greeting already played
       else setNeedTap(true);
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [bootDone]);
 
   const Phrase = ({ p, extra }) => (
     <div className="bg-white rounded-2xl p-4 my-3 shadow">
@@ -262,8 +284,16 @@ export default function VoiceAssistant() {
     <button onClick={onClick} className={`min-h-[56px] px-6 py-3 m-1 rounded-full text-lg font-bold ${ghost ? 'bg-white text-primary border' : 'bg-primary text-white'}`}>{children}</button>
   );
   const go = (st) => { stopAll(); sync({ ...sess.current, step: st }); if (started && voiceOn) runLoop(st); };
-  const steps = ['seek', 'results', 'qty', 'phone', 'quartier', 'summary'];
-  const stepIdx = Math.max(0, steps.indexOf(step === 'phoneCheck' ? 'phone' : step));
+  const tapSay = async (text) => {
+    stopAll();
+    const r = handleUtterance(sess.current, text); sync(r.session);
+    const g = ++gen.current;
+    if (!(await handleEffects(g, r.effects))) return;
+    if (started && voiceOn && !TERMINAL.includes(sess.current.step)) runLoop(sess.current.step);
+    else if (voiceOn) { setStarted(true); runLoop(sess.current.step); }
+  };
+  const steps = ['greeting', 'seek', 'results', 'qty', 'phone', 'quartier', 'summary'];
+  const stepIdx = Math.max(0, steps.indexOf(step === 'phoneCheck' ? 'phone' : step === 'wellbeing' || step === 'account' ? 'greeting' : step));
 
   return (
     <div className="p-4 max-w-xl mx-auto pb-32">
@@ -277,12 +307,12 @@ export default function VoiceAssistant() {
       <div className="flex flex-wrap gap-2 my-2">
         {voiceOn
           ? <Big ghost onClick={() => { stopAll(); setVoiceOn(false); setStarted(false); setNeedTap(false); }}>🔇 Couper la voix — je sais lire/écrire</Big>
-          : <Big onClick={() => { setVoiceOn(true); start(sess.current.step || 'seek'); }}>🔊 Activer la voix Bambara</Big>}
+          : <Big onClick={() => { setVoiceOn(true); start(sess.current.step || 'greeting'); }}>🔊 Activer la voix Bambara</Big>}
         <Link to="/search/photo" className="min-h-[56px] px-6 py-3 m-1 rounded-full text-lg font-bold bg-white text-primary border inline-flex items-center">📷 Chercher par photo</Link>
       </div>
       {!voiceOn && <p className="bg-white rounded-2xl p-4 my-3 shadow">Voix coupée. Écrivez ci-dessous, touchez les choix, ou cherchez par photo. Paiement à la livraison, livraison à confirmer.</p>}
       {needTap && !started && voiceOn && (
-        <button onClick={() => start('seek')} className="w-full min-h-[96px] my-4 rounded-3xl bg-primary text-white text-2xl font-extrabold shadow-lg">
+        <button onClick={() => start('greeting')} className="w-full min-h-[96px] my-4 rounded-3xl bg-primary text-white text-2xl font-extrabold shadow-lg">
           ▶️ Touchez pour commencer — ensuite, parlez seulement
         </button>
       )}
@@ -295,8 +325,25 @@ export default function VoiceAssistant() {
         </div>
       )}
 
+      <p className="text-sm my-1">{connected ? '✅ Connecté à Yobou — posez vos questions, je réponds.' : '👋 Pas encore connecté — je vous guide pour vous connecter ou ouvrir un compte.'}</p>
+      {(step === 'greeting' || step === 'wellbeing') && <>
+        <Phrase p={PHRASES.greetingIssa} />
+        {step === 'wellbeing' && <Phrase p={PHRASES.wellbeingAsk} />}
+        <div>
+          {['waleikum Salam', 'Ça va', 'Salut', 'ani Sogoma', 'Ani kile', 'Ani wula', 'Ani shu'].map((w) => (
+            <Big key={w} ghost onClick={() => tapSay(w)}>{w}</Big>
+          ))}
+        </div>
+        {step === 'wellbeing' && <Big onClick={() => tapSay('alhamdoulillah, ca va bien')}>✅ Alhamdoulillah, ça va bien</Big>}
+      </>}
+      {step === 'account' && <>
+        <Phrase p={PHRASES.notConnected} /><Phrase p={PHRASES.accountChoice} />
+        <Big onClick={() => tapSay('don')}>🔑 J'ai un compte — me connecter</Big>
+        <Big onClick={() => tapSay('compte kura')}>🆕 Ouvrir un compte Yobou</Big>
+        <p className="text-sm">Mot de passe : à l'écran seulement, jamais à voix haute.</p>
+      </>}
       {step === 'seek' && <>
-        <Phrase p={PHRASES.greeting} /><Phrase p={PHRASES.examples} /><Phrase p={PHRASES.whatSeek} />
+        <Phrase p={PHRASES.examples} /><Phrase p={PHRASES.whatSeek} />
         {catalogue.length > 0 && (
           <div className="bg-white rounded-2xl p-4 my-3 shadow">
             <p className="font-bold">Présent sur Yobou :</p>

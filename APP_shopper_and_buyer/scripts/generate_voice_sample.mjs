@@ -50,6 +50,16 @@ const PHRASES = {
   "40_readback.mp3": "N bɛ i ka komandi segin k'a fɔ, i ka lamɛn.",
   "41_confirm_owo.mp3": "Ka komandi dafa, a fɔ ɔwɔ dɔrɔn. Ni i ma sɔn, a fɔ ayi.",
   "42_demo_done.mp3": "Misali dɔrɔn don. Komandi yɛrɛ ma dafa, wari tɛ sara. I ni ce.",
+  "44_greeting_issa.mp3": "Asalameliekum. I bissimillah Yobou Sugu Kan.",
+  "45_wellbeing_ask.mp3": "ABAA, I bee mungninina?",
+  "45b_wellbeing_alt.mp3": "ABAA, imago be Djuman Dela?",
+  "46_wellbeing_good.mp3": "I ni ce. An bɛ se ka daminɛ sisan.",
+  "47_connected.mp3": "I donna Yobou la. N bɛ i lamɛn, i ka ɲininkaliw bɛɛ jaabi.",
+  "48_not_connected.mp3": "I ma don Yobou compte la fɔlɔ. Ka daminɛ, i ka don i ka compte la, walima i ka compte kura da.",
+  "49_account_choice.mp3": "A fɔ: don, ni compte bɛ i bolo. Walima a fɔ: compte kura, ni compte tɛ i bolo.",
+  "50_connect_guide.mp3": "Ɔwɔ. N bɛna i bila don yɔrɔ la. I ka i ka nimɔrɔ ani mot de passe don ekran kan. A kana fɔ kan na.",
+  "51_open_account.mp3": "Ɔwɔ. N bɛna i bila compte kura da yɔrɔ la. I ka i tɔgɔ, nimɔrɔ ani mot de passe don ekran kan. A kana fɔ kan na.",
+  "52_know_yobou.mp3": "N bɛ Yobou sugu ani minɛn minnu bɛ yan bi dɔn. I ka ɲininkali fɔ, n bɛna jaabi di ni min bɛ yan ye.",
   "43_cart_next.mp3": "A sɔnna. I ka komandi dafa Yobou panier la. Wari bɛ sara ni minɛn sera i ma.",
 };
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'voice-prompts-sample');
