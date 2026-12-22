@@ -40,3 +40,56 @@ matched via folding/garbles, free Bambara speech not yet understood.
 2. ASR bake-off MALIBA-AI vs RobotsMali vs MMS, 50–100 Yobou utterances.
 3. Consented dataset → LoRA fine-tune free Colab/Kaggle; Piper TTS from Issa.
 4. Then Pulaar/Songhai. Honest resume claim only after measured results.
+
+## v3 conversational dialogue (2026-12-22, PR after #43)
+Pure testable engine: APP_shopper_and_buyer/src/pages/voice/dialogue.js +
+dialogue.test.js (15 simulated-customer scenarios, `npm run test:unit`).
+Spoken Bambara by default; French/English only small insertions (cash,
+quartier/product names) and on screen. Every phrase carries
+confidence: high|medium|low in phrases.js (45 prompts; 14 new v3 lines all
+LOW — Issa correct/record: ack, repeatSlow, wait, smalltalk, whoAmI,
+boundary, outOfStock, deliveryWhen, payOnly, corrected, readBackIntro,
+confirmStrict, demoDone, cartNext).
+- Turn-taking: short ack, wait (« makɔnɔ »), repeat slower (« segin dɔɔnin
+  dɔɔnin », replays last prompt at 0.68 rate), skip-tour barge-in button,
+  silence != wrong answer.
+- Either/or clarification: vague « nin » with 2+ results asks
+  « X walima Y? » (v2 silently picked the first); first miss = targeted
+  either/or, 2nd = examples, 3rd = tap/human (stuck), never loops.
+- Session memory: last product/qty/query; « tuguni » same again,
+  « faran kelen » add one, qty in same breath (« malo fila ») skips qty step.
+- Corrections any step, value inline: hakɛ/nimɔrɔ/karche/product; corrected
+  slot returns to full read-back before confirmation.
+- Greetings/smalltalk bounded; assistant says it is not a person (whoAmI);
+  off-topic politely redirected to the market.
+- Haggling honest: no discount invented, price restated, cheaper
+  alternative either/or. Stock: out-of-stock never sold, alternatives
+  offered; unknown stock never claimed as in-stock.
+- Delivery/COD/returns any step: fee/time « à confirmer » (never invented),
+  COD cash only (mobile money/card paused), returns -> human.
+- Confirmation: full read-back (qty, product, unit price, total, phone,
+  quartier, delivery à confirmer, COD) then ONLY explicit spoken « ɔwɔ »
+  confirms — French « oui/je confirme » by voice does NOT order (tap button
+  remains explicit). « ayi » at summary asks change-or-cancel.
+- Human « mɔgɔ » / cancel « ban » any step; « aide » is help, not human.
+
+## Self-criticism — how human-like is this really?
+Not very, yet. The dialogue *logic* is conversational, but fr-FR ASR does
+not understand free Bambara speech: it only matches folded keywords/garbles
+(ɔwɔ->awo/avoue, mɔgɔ->mogo), so natural sentences, tone, and words outside
+the synonym list will miss. Spoken output is French TTS reading Bambara
+(approximate pronunciation) until Issa's recordings; dynamic product names
+are read as written (French names sound French). No barge-in while speaking
+(browser TTS/ASR cannot overlap reliably here) — only a skip button.
+Real human-like needs: Issa correcting/recording the 45 prompts, a Bambara
+ASR bake-off + fine-tune, and snippet/Piper TTS (TRAINING-PREPARATION.md).
+Until then this is a safe constrained conversation, labelled as such.
+
+Audit fixes in v3: spoken « done » no longer falsely claims order received
+(demo labelled demo, real product finishes in cart); ASR transcript rebuilt
+per event (v2 duplicated finals); TTS/audio timeouts cancel/pause so speech
+never overlaps the mic turn; qty/phone/quartier misses cap to stuck/human;
+tap corrections return to read-back; tap-confirm guarded by
+product+phone+quartier. Literate users: « Couper la voix » toggle, typing,
+tap choices and photo search (/search/photo) — voice is for non-readers/
+non-writers/gadget-struggling users first.
