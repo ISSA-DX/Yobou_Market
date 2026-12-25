@@ -21,7 +21,7 @@ function timeAgo(iso) {
 }
 
 export default function Notifications() {
-  const { data, error, loading, refetch } = useApi('/api/notifications/mine?limit=50');
+  const { data, error, loading, refetch } = useApi('/api/notifications?limit=50');
   const list = Array.isArray(data?.notifications) ? data.notifications : [];
   const unread = list.filter((n) => !n.readAt).length;
 

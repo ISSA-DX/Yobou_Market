@@ -43,6 +43,13 @@ function parseImages(p) {
   try { return { ...p, imageUrls: JSON.parse(p.imageUrls) }; } catch { return { ...p, imageUrls: [] }; }
 }
 
+// A partner may only move a whole order when every item is theirs.
+// Mixed-vendor / Yobou Direct orders are progressed by admin/courier,
+// never by one partner cancelling or delivering another store's sale.
+function isMixedOrder(order, vendorId) {
+  return order.items.some((i) => i.product.vendorId !== vendorId);
+}
+
 function vendorView(order, vendorId) {
   const scoped = scopeOrderToVendor(order, vendorId);
   return { ...scoped, items: scoped.items.map((i) => ({ ...i, product: parseImages(i.product) })) };
@@ -123,7 +130,7 @@ router.post('/:id/ship', async (req, res, next) => {
     });
     if (!order) return res.status(404).json({ error: 'NOT_FOUND' });
     const ownsAny = order.items.some((i) => i.product.vendorId === vendorId);
-    if (!ownsAny) return res.status(403).json({ error: 'FORBIDDEN' });
+    if (!ownsAny) return res.status(404).json({ error: 'NOT_FOUND' });
     if (['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(order.status)) {
       return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
     }
@@ -133,6 +140,7 @@ router.post('/:id/ship', async (req, res, next) => {
     if (await courierManaged(order.id)) {
       return res.status(409).json({ error: 'COURIER_MANAGED' });
     }
+    if (isMixedOrder(order, vendorId)) return res.status(409).json({ error: 'MIXED_VENDOR_ORDER' });
 
     const estimatedDelivery = data.estimatedDelivery ? new Date(data.estimatedDelivery) : null;
     if (estimatedDelivery && Number.isNaN(estimatedDelivery.getTime())) {
@@ -186,7 +194,7 @@ router.post('/:id/deliver', async (req, res, next) => {
     });
     if (!order) return res.status(404).json({ error: 'NOT_FOUND' });
     const ownsAny = order.items.some((i) => i.product.vendorId === vendorId);
-    if (!ownsAny) return res.status(403).json({ error: 'FORBIDDEN' });
+    if (!ownsAny) return res.status(404).json({ error: 'NOT_FOUND' });
     if (['DELIVERED', 'CANCELLED', 'REFUNDED'].includes(order.status)) {
       return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
     }
@@ -196,6 +204,7 @@ router.post('/:id/deliver', async (req, res, next) => {
     if (await courierManaged(order.id)) {
       return res.status(409).json({ error: 'COURIER_MANAGED' });
     }
+    if (isMixedOrder(order, vendorId)) return res.status(409).json({ error: 'MIXED_VENDOR_ORDER' });
 
     const updated = await prisma.$transaction(async (tx) => {
       const result = await tx.order.update({
@@ -214,7 +223,7 @@ router.post('/:id/deliver', async (req, res, next) => {
         },
         include: { items: { include: { product: true } }, timeline: { orderBy: { at: 'asc' } } },
       });
-      await recordEarnings(tx, order.id);
+      await recordEarnings(tx, order.id, order.paymentMethod === 'COD' ? { codCollectedByVendorId: vendorId } : {});
       return result;
     });
 
@@ -246,7 +255,7 @@ router.post('/:id/cancel', async (req, res, next) => {
     });
     if (!order) return res.status(404).json({ error: 'NOT_FOUND' });
     const ownsAny = order.items.some((i) => i.product.vendorId === vendorId);
-    if (!ownsAny) return res.status(403).json({ error: 'FORBIDDEN' });
+    if (!ownsAny) return res.status(404).json({ error: 'NOT_FOUND' });
     if (TERMINAL_STATUSES.includes(order.status)) {
       return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
     }
@@ -261,10 +270,11 @@ router.post('/:id/cancel', async (req, res, next) => {
     if (await courierManaged(order.id)) {
       return res.status(409).json({ error: 'COURIER_MANAGED' });
     }
+    if (isMixedOrder(order, vendorId)) return res.status(409).json({ error: 'MIXED_VENDOR_ORDER' });
 
     const updated = await prisma.$transaction(async (tx) => {
       const claimed = await tx.order.updateMany({
-        where: { id: order.id, status: { notIn: TERMINAL_STATUSES } },
+        where: { id: order.id, status: order.status },
         data: { status: 'CANCELLED' },
       });
       if (claimed.count === 0) {

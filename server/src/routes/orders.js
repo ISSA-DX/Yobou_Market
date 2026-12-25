@@ -75,6 +75,20 @@ async function courierManaged(orderId) {
   return Boolean(d && d.status !== 'FAILED');
 }
 
+// Partner guard for legacy order endpoints: approved vendor, owns an
+// item, and the order is not mixed-vendor (one partner must never move
+// another store's sale). Returns an error payload or null.
+function vendorOrderGuard(req, order) {
+  if (req.user.role !== 'VENDOR') return null;
+  if (!req.user.vendor || req.user.vendor.status !== 'APPROVED') return [403, 'VENDOR_PENDING'];
+  if (!order.items.some((i) => i.product.vendorId === req.user.vendor.id)) return [404, 'NOT_FOUND'];
+  if (order.items.some((i) => i.product.vendorId !== req.user.vendor.id)) return [409, 'MIXED_VENDOR_ORDER'];
+  return null;
+}
+const vendorResponse = (req, order) => (req.user.role === 'VENDOR'
+  ? parseOrder(scopeOrderToVendor(order, req.user.vendor.id), { deliveryFeeToConfirm: false })
+  : parseOrder(order));
+
 router.use(requireAuth);
 
 router.get('/', async (req, res, next) => {
@@ -146,7 +160,7 @@ router.get('/:id', async (req, res, next) => {
     const isOwner = order.userId === req.user.id;
     const isAdmin = req.user.role === 'ADMIN';
     const isVendor =
-      req.user.role === 'VENDOR' &&
+      req.user.role === 'VENDOR' && req.user.vendor?.status === 'APPROVED' &&
       order.items.some((i) => i.product.vendorId === req.user.vendor?.id);
     if (!isOwner && !isAdmin && !isVendor) return res.status(403).json({ error: 'FORBIDDEN' });
     // Vendors only see their own line items, never other stores' products.
@@ -170,7 +184,7 @@ router.get('/:id/tracking', async (req, res, next) => {
     let audience = null;
     if (req.user.role === 'ADMIN') audience = 'admin';
     else if (order.userId === req.user.id) audience = 'customer';
-    else if (req.user.role === 'VENDOR' && order.items.some((i) => i.product.vendorId === req.user.vendor?.id)) audience = 'vendor';
+    else if (req.user.role === 'VENDOR' && req.user.vendor?.status === 'APPROVED' && order.items.some((i) => i.product.vendorId === req.user.vendor?.id)) audience = 'vendor';
     if (!audience) return res.status(403).json({ error: 'FORBIDDEN' });
     res.json({ tracking: await trackingFor(req.params.id, audience) });
   } catch (err) { next(err); }
@@ -256,7 +270,7 @@ router.post('/', async (req, res, next) => {
     // this is the Amazon-style "save these for later" behavior.
     const items = await prisma.cartItem.findMany({
       where: { userId: req.user.id, selectedForCheckout: true },
-      include: { product: { include: { variants: { select: { id: true }, take: 1 } } }, variant: true },
+      include: { product: { include: { variants: { select: { id: true }, take: 1 }, vendor: { select: { status: true } } } }, variant: true },
     });
     if (items.length === 0) {
       // Distinguish "no items at all" from "items in cart but all
@@ -278,8 +292,13 @@ router.post('/', async (req, res, next) => {
     // payment + stock-decrement transaction would either wrongly
     // succeed or wrongly charge.
     for (const item of items) {
-      if (item.product.status !== 'LIVE') {
+      if (item.product.status !== 'LIVE'
+        || (item.product.vendorId && item.product.vendor?.status !== 'APPROVED')) {
         return res.status(400).json({ error: 'PRODUCT_NOT_AVAILABLE', productId: item.product.id });
+      }
+      // Partners cannot buy their own products (self-dealing / fake COD earnings).
+      if (req.user.vendor && item.product.vendorId === req.user.vendor.id) {
+        return res.status(403).json({ error: 'SELF_PURCHASE_FORBIDDEN', productId: item.product.id });
       }
       // P0 zero-price guard: legacy 0-FCFA LIVE rows are not orderable.
       if ((item.variant?.priceCents ?? item.product.priceCents) <= 0) {
@@ -523,6 +542,13 @@ router.patch('/:id/status', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
       include: { items: { include: { product: true } } },
     });
     if (!order) return res.status(404).json({ error: 'NOT_FOUND' });
+    const guard = vendorOrderGuard(req, order);
+    if (guard) return res.status(guard[0]).json({ error: guard[1] });
+    if (req.user.role === 'VENDOR' && ['PAID', 'SHIPPED', 'DELIVERED'].includes(data.status)) {
+      // Partners never mark payment received; ship/deliver go through
+      // the dedicated vendor endpoints (tracking + COD ledger rules).
+      return res.status(403).json({ error: 'FORBIDDEN' });
+    }
 
     if (TERMINAL_STATUSES.includes(order.status)) {
       return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
@@ -536,7 +562,7 @@ router.patch('/:id/status', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
     }
 
     if (order.status === data.status) {
-      return res.json({ order: parseOrder(order), unchanged: true });
+      return res.json({ order: vendorResponse(req, order), unchanged: true });
     }
     const currentIdx = statusIndex(order.status);
     const nextIdx = statusIndex(data.status);
@@ -549,26 +575,6 @@ router.patch('/:id/status', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
     if (['SHIPPED', 'DELIVERED'].includes(data.status) && (await courierManaged(order.id))) {
       return res.status(409).json({ error: 'COURIER_MANAGED' });
     }
-    if (req.user.role === 'VENDOR') {
-      if (!req.user.vendor || req.user.vendor.status !== 'APPROVED') {
-        return res.status(403).json({ error: 'VENDOR_PENDING' });
-      }
-      const ownsAny = order.items.some((i) => i.product.vendorId === req.user.vendor.id);
-      if (!ownsAny) return res.status(403).json({ error: 'FORBIDDEN' });
-      const allowedBaseStatuses =
-        order.paymentMethod === 'COD'
-          ? ['PLACED', 'PAID', 'PROCESSING', 'SHIPPED']
-          : ['PAID', 'PROCESSING', 'SHIPPED'];
-      if (!allowedBaseStatuses.includes(order.status)) {
-        return res.status(403).json({ error: 'FORBIDDEN' });
-      }
-      // Vendors shouldn't be hitting this endpoint with DELIVERED anyway
-      // (use /api/orders/vendor/:id/deliver for that), but defend in depth.
-      if (['DELIVERED'].includes(data.status)) {
-        return res.status(403).json({ error: 'USE_DELIVER_ENDPOINT' });
-      }
-    }
-
     const note = req.body?.note ? String(req.body.note).slice(0, 500) : null;
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -596,7 +602,7 @@ router.patch('/:id/status', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
           data: { shippedAt: new Date() },
         });
       }
-      if (data.status === 'DELIVERED') await recordEarnings(tx, result.id);
+      if (data.status === 'DELIVERED') await recordEarnings(tx, result.id, req.user.role === 'VENDOR' && result.paymentMethod === 'COD' ? { codCollectedByVendorId: req.user.vendor.id } : {});
       await notifyOrderAudience(result, {
         kind: 'order_status',
         title: statusTitle(data.status),
@@ -616,7 +622,7 @@ router.patch('/:id/status', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
       });
     }
 
-    res.json({ order: parseOrder(updated) });
+    res.json({ order: vendorResponse(req, updated) });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     next(err);
@@ -736,7 +742,7 @@ router.post('/:id/cancel', requireAuth, async (req, res, next) => {
       });
     }
 
-    res.json({ order: parseOrder(updated) });
+    res.json({ order: vendorResponse(req, updated) });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     if (err.code === 'ORDER_ALREADY_FINAL') return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
@@ -762,14 +768,10 @@ router.post('/:id/ship', requireRole('ADMIN', 'VENDOR'), async (req, res, next) 
       return res.status(400).json({ error: 'NOT_READY_TO_SHIP', currentStatus: order.status });
     }
 
-    if (req.user.role === 'VENDOR') {
-      if (!req.user.vendor || req.user.vendor.status !== 'APPROVED') {
-        return res.status(403).json({ error: 'VENDOR_PENDING' });
-      }
-      const ownsAny = order.items.some((i) => i.product.vendorId === req.user.vendor.id);
-      if (!ownsAny) return res.status(403).json({ error: 'FORBIDDEN' });
-      // Orders handed to a Yobou courier are progressed by the courier app.
-      if (await courierManaged(order.id)) return res.status(409).json({ error: 'COURIER_MANAGED' });
+    const guard = vendorOrderGuard(req, order);
+    if (guard) return res.status(guard[0]).json({ error: guard[1] });
+    if (req.user.role === 'VENDOR' && await courierManaged(order.id)) {
+      return res.status(409).json({ error: 'COURIER_MANAGED' });
     }
 
     const estimatedDelivery = data.estimatedDelivery ? new Date(data.estimatedDelivery) : null;
@@ -813,7 +815,7 @@ router.post('/:id/ship', requireRole('ADMIN', 'VENDOR'), async (req, res, next) 
       });
     }
 
-    res.json({ order: parseOrder(updated) });
+    res.json({ order: vendorResponse(req, updated) });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     next(err);
@@ -839,14 +841,10 @@ router.post('/:id/deliver', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
     if (order.status !== 'SHIPPED') {
       return res.status(400).json({ error: 'NOT_SHIPPED', currentStatus: order.status });
     }
-    if (req.user.role === 'VENDOR') {
-      if (!req.user.vendor || req.user.vendor.status !== 'APPROVED') {
-        return res.status(403).json({ error: 'VENDOR_PENDING' });
-      }
-      const ownsAny = order.items.some((i) => i.product.vendorId === req.user.vendor.id);
-      if (!ownsAny) return res.status(403).json({ error: 'FORBIDDEN' });
-      // Orders handed to a Yobou courier are progressed by the courier app.
-      if (await courierManaged(order.id)) return res.status(409).json({ error: 'COURIER_MANAGED' });
+    const guard = vendorOrderGuard(req, order);
+    if (guard) return res.status(guard[0]).json({ error: guard[1] });
+    if (req.user.role === 'VENDOR' && await courierManaged(order.id)) {
+      return res.status(409).json({ error: 'COURIER_MANAGED' });
     }
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -864,7 +862,7 @@ router.post('/:id/deliver', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
         },
         include: { items: { include: { product: { include: { vendor: true } } } }, timeline: { orderBy: { at: 'asc' } } },
       });
-      await recordEarnings(tx, result.id);
+      await recordEarnings(tx, result.id, req.user.role === 'VENDOR' && result.paymentMethod === 'COD' ? { codCollectedByVendorId: req.user.vendor.id } : {});
       await notifyOrderAudience(result, {
         kind: 'order_status',
         title: 'Order delivered',
@@ -884,7 +882,7 @@ router.post('/:id/deliver', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
       });
     }
 
-    res.json({ order: parseOrder(updated) });
+    res.json({ order: vendorResponse(req, updated) });
   } catch (err) { next(err); }
 });
 

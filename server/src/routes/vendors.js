@@ -100,6 +100,12 @@ router.patch('/me', requireAuth, requireApprovedVendor, async (req, res, next) =
     if (Object.keys(data).length === 0) return res.status(400).json({ error: 'NO_OP' });
     const before = await prisma.vendor.findUnique({ where: { id: req.user.vendor.id } });
     if (!before) return res.status(404).json({ error: 'NOT_FOUND' });
+    // Identity fields were verified at approval; partners cannot swap
+    // them live (impersonation). Admin changes them after review.
+    if ((data.businessName !== undefined && data.businessName !== before.businessName)
+      || (data.licenseUrl !== undefined && (data.licenseUrl || null) !== (before.licenseUrl || null))) {
+      return res.status(403).json({ error: 'REQUIRES_ADMIN_APPROVAL', fields: ['businessName', 'licenseUrl'] });
+    }
 
     const updated = await prisma.vendor.update({
       where: { id: req.user.vendor.id },

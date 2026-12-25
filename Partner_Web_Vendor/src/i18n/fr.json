@@ -822,6 +822,7 @@
     "Product name is required.": "Le nom du produit est requis.",
     "Pick a category.": "Choisissez une catégorie.",
     "Price must be zero or more.": "Le prix doit être supérieur ou égal à zéro.",
+    "Price must be more than zero.": "Le prix doit être supérieur à zéro.",
     "Compare-at price must be zero or more.": "Le prix barré doit être supérieur ou égal à zéro.",
     "Compare-at price must be higher than the price to be a real deal.": "Le prix barré doit être supérieur au prix pour constituer une vraie offre.",
     "Each variant needs a color, size, and non-negative stock.": "Chaque variante doit avoir une couleur, une taille et un stock positif ou nul.",

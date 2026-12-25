@@ -822,6 +822,7 @@
     "Product name is required.": "Product name is required.",
     "Pick a category.": "Pick a category.",
     "Price must be zero or more.": "Price must be zero or more.",
+    "Price must be more than zero.": "Price must be more than zero.",
     "Compare-at price must be zero or more.": "Compare-at price must be zero or more.",
     "Compare-at price must be higher than the price to be a real deal.": "Compare-at price must be higher than the price to be a real deal.",
     "Each variant needs a color, size, and non-negative stock.": "Each variant needs a color, size, and non-negative stock.",

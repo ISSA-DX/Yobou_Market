@@ -142,7 +142,7 @@ test('orders — vendor cannot ship an order they do not own', async () => {
     token,
     body: { carrier: 'DHL', trackingNumber: 'X' },
   });
-  assert.strictEqual(res.status, 403);
+  assert.strictEqual(res.status, 404);
 });
 
 test('orders — vendor /mine lists orders containing their products', async () => {
@@ -242,7 +242,8 @@ test('orders — vendor cannot cancel an order they do not own', async () => {
     token,
     body: { reason: 'mind changed' },
   });
-  assert.strictEqual(res.status, 403);
+  // 404, not 403: non-owned orders must not be distinguishable from missing.
+  assert.strictEqual(res.status, 404);
 });
 
 test('orders — vendor cancel of DELIVERED order returns ORDER_ALREADY_FINAL', async () => {

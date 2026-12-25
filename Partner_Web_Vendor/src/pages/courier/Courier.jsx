@@ -332,7 +332,7 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
       footer={(
         <>
           <button onClick={onClose} className="btn-secondary">{translate("Back")}</button>
-          <button onClick={submit} disabled={busy || code.trim().length !== 4} className="btn-primary disabled:opacity-60">{translate("Confirm delivery")}</button>
+          <button onClick={submit} disabled={busy || code.trim().length !== 6} className="btn-primary disabled:opacity-60">{translate("Confirm delivery")}</button>
         </>
       )}
     >
