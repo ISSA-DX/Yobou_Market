@@ -7,6 +7,7 @@ import { formatPrice } from '../../lib/format';
 import { t as translate, getLocale } from '../../i18n/core';
 import { statusLabel } from '../../components/StatusBadge';
 import partnerMark from '../../assets/yobou-partner-mark.svg';
+import GeometricBackground from '../../components/GeometricBackground';
 
 export default function Dashboard() {
   const user = useStore((s) => s.user);
@@ -34,7 +35,8 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <div className="partner-hero card p-5 md:p-7">
-        <div className="partner-awning absolute top-0 left-4 right-4" aria-hidden="true" />
+        <GeometricBackground variant="dark" density={1.25} />
+        <div className="partner-awning absolute top-0 left-4 right-4 z-10" aria-hidden="true" />
         <div className="relative z-10 flex items-center justify-between flex-wrap gap-4 pt-2">
           <div className="min-w-[240px] flex-1">
             <div className="eyebrow !text-orange">{translate('Yobou Partner')}</div>

@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { api } from '../api';
 import { useNotifications } from '../lib/useNotifications';
 import Icon from './Icon';
+import GeometricBackground from './GeometricBackground';
 import partnerMark from '../assets/yobou-partner-mark.svg';
 import partnerLogo from '../assets/yobou-partner-logo.svg';
 import { t as translate, getLocale } from '../i18n/core';
@@ -189,10 +190,12 @@ export default function PartnerShell() {
   const safeToggleDark = () => { Promise.resolve(toggleDark()).catch(() => {}); };
 
   return (
-    <div className="min-h-screen bg-surface flex">
+    <div className="relative min-h-screen bg-surface flex">
+      <GeometricBackground variant="light" className="geo-bg-fixed" />
       {/* Sidebar (desktop) */}
-      <aside className="partner-sidebar hidden md:flex flex-col w-64 p-4 sticky top-0 h-screen">
-        <div className="mb-6">
+      <aside className="partner-sidebar relative z-10 hidden md:flex flex-col w-64 p-4 sticky top-0 h-screen overflow-hidden">
+        <GeometricBackground variant="dark" density={0.8} />
+        <div className="relative z-10 mb-6">
           <div className="partner-logo-card">
             <img src={partnerLogo} alt="Yobou Partner" className="w-full h-auto" />
           </div>
@@ -202,7 +205,7 @@ export default function PartnerShell() {
             <div className="text-label-sm partner-rise font-bold">{translate('Your shop, rising.')}</div>
           </div>
         </div>
-        <nav className="flex-1 overflow-y-auto pr-1" aria-label={translate('Menu')}>
+        <nav className="relative z-10 flex-1 overflow-y-auto pr-1" aria-label={translate('Menu')}>
           {NAV_GROUPS.map((group) => (
             <div key={group.label} className="mb-4">
               <div className="px-3 pb-1 text-[11px] uppercase tracking-[0.12em] text-[#d8c9a3]/70 font-bold">{translate(group.label)}</div>
@@ -214,7 +217,7 @@ export default function PartnerShell() {
             </div>
           ))}
         </nav>
-        <div className="border-t border-gold/30 pt-3 space-y-1">
+        <div className="relative z-10 border-t border-gold/30 pt-3 space-y-1">
           <button
             onClick={safeToggleDark}
             className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-on-surface-variant hover:bg-white/10"
@@ -230,7 +233,7 @@ export default function PartnerShell() {
       </aside>
 
       {/* Main column */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0">
         {/* Top bar */}
         <header className="sticky top-0 z-10 bg-ivory/90 backdrop-blur border-b border-gold/30">
           <div className="flex items-center justify-between px-4 md:px-8 h-16">
