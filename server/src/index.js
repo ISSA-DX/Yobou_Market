@@ -221,6 +221,7 @@ app.use('/api/cart', cartRoutes);
 app.use('/api/orders', orderRateLimit, ordersRoutes);
 app.use('/api/orders/vendor', vendorOrdersRoutes);
 app.use('/api/vendor', vendorAnalyticsRoutes);
+app.use('/api/vendor', require('./routes/vendorOperations'));
 app.use('/api/vendors', vendorsRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin', deliveriesRoutes);

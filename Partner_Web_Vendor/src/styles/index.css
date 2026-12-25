@@ -510,11 +510,20 @@ html.dark,
   .border-outline-variant\/40 { border-color: rgba(0, 0, 0, 0.55) !important; }
 }
 
-/* Partner premium layer: navy sidebar, gold hairlines, big touch targets */
-.partner-sidebar{background:linear-gradient(180deg,#0a1f44,#050f24);color:#fdfbf7;border-right:1px solid rgba(201,162,75,.35)}
+/* Partner premium layer — "your shop, rising": built around the navy/orange
+   Yobou Partner logo. Motifs: shop-awning stripes, the rising growth arrow,
+   navy #123a6d -> orange #f58220 gradient. */
+.partner-sidebar{background:radial-gradient(420px 260px at 0% -5%,rgba(245,130,32,.28),transparent 60%),linear-gradient(180deg,#0a1f44,#050f24);color:#fdfbf7;border-right:1px solid rgba(245,130,32,.35)}
 .partner-sidebar .text-on-surface{color:#fdfbf7}.partner-sidebar .text-on-surface-variant{color:#d8c9a3}
-.partner-nav-active{background:linear-gradient(90deg,rgba(249,115,22,.22),rgba(201,162,75,.12));color:#f3d9a4!important;box-shadow:inset 3px 0 #f97316}
-.partner-hero{background:radial-gradient(600px 300px at 85% -20%,rgba(249,115,22,.45),transparent 60%),linear-gradient(120deg,#050f24,#0a1f44 55%,#7c2d12);color:#fdfbf7;border:1px solid rgba(201,162,75,.45)}
+.partner-nav-active{background:linear-gradient(90deg,rgba(245,130,32,.32),rgba(245,130,32,.06));color:#fff!important;box-shadow:inset 3px 0 #f58220}
+.partner-logo-card{background:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 10px 28px rgba(0,0,0,.35),inset 0 0 0 1px rgba(245,130,32,.35)}
+.partner-awning{height:10px;background:repeating-linear-gradient(90deg,#123a6d 0 26px,#f58220 26px 52px);border-radius:0 0 12px 12px;box-shadow:0 3px 8px rgba(10,31,68,.18)}
+.partner-hero{position:relative;overflow:hidden;background:radial-gradient(640px 320px at 88% -30%,rgba(245,130,32,.55),transparent 62%),linear-gradient(118deg,#050f24,#0a1f44 52%,#123a6d 78%,#7c2d12);color:#fdfbf7;border:1px solid rgba(245,130,32,.5)}
+.partner-hero::after{content:"";position:absolute;inset:auto -10% -55% 30%;height:70%;background:linear-gradient(100deg,transparent,rgba(245,130,32,.28),rgba(255,183,77,.5));transform:rotate(-9deg);border-radius:999px;pointer-events:none}
 .partner-hero h1{color:#fdfbf7}.partner-action{min-height:76px}
+.partner-rise{background:linear-gradient(92deg,#ffb74d,#f58220 55%,#ff6a00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.partner-kpi-accent{position:relative}
+.partner-kpi-accent::before{content:"";position:absolute;inset:0 auto auto 0;height:4px;width:100%;background:linear-gradient(90deg,#123a6d,#f58220)}
+@media(prefers-reduced-motion:no-preference){.partner-hero-mark{animation:partner-rise 5s ease-in-out infinite}@keyframes partner-rise{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}}
 .order-card{transition:transform .15s,box-shadow .15s}.order-card:hover{transform:translateY(-2px)}
 @media(max-width:767px){.partner-bottom{padding-bottom:env(safe-area-inset-bottom)}}

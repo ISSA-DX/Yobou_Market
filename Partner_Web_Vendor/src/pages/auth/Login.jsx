@@ -4,6 +4,7 @@ import { useStore } from '../../store';
 import Icon from '../../components/Icon';
 import { t as translate } from '../../i18n/core';
 import { LanguageSettings } from '../../i18n/react.jsx';
+import partnerLogo from '../../assets/yobou-partner-logo.svg';
 
 // Partner sign-in — same brand treatment as the shopper login
 // (APP_shopper_and_buyer, PR #17): full Yobou Express logo on the
@@ -65,11 +66,12 @@ export default function Login() {
         <div className="rounded-3xl overflow-hidden shadow-pop" style={{ background: 'linear-gradient(135deg,#091F52 0%,#0a2a8f 62%,#123a9e 100%)' }}>
           <div className="px-5 sm:px-6 pt-7 pb-5 text-center">
             <img
-              src={`${import.meta.env.BASE_URL}yobou-logo-express-horizontal.svg`}
-              alt="Yobou Express"
-              className="mx-auto w-full max-w-[280px] h-auto rounded-2xl bg-white p-2"
+              src={partnerLogo}
+              alt="Yobou Partner"
+              className="mx-auto w-full max-w-[240px] h-auto rounded-3xl bg-white p-2"
             />
-            <p className="mt-4 text-white font-extrabold text-lg leading-snug">{translate("Welcome to Yobou Express")}</p>
+            <div className="partner-awning mx-auto mt-3 max-w-[240px]" aria-hidden="true" />
+            <p className="mt-4 text-white font-extrabold text-lg leading-snug">{translate('Your shop, rising — one order at a time.')}</p>
             <p className="mt-1 text-white/80 text-sm">{translate("Vendor portal")}</p>
             <div className="mx-auto mt-4 h-1 w-16 rounded-full" style={{ background: '#F58220' }} aria-hidden="true" />
           </div>
