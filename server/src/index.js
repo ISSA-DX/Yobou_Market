@@ -3,7 +3,6 @@ const path = require('path');
 const fs = require('fs');
 const express = require('express');
 const cookieParser = require('cookie-parser');
-const helmet = require('helmet');
 const compression = require('compression');
 // Read the version directly from package.json so /api/health can't
 // drift from the truth after the next `npm version bump`.
@@ -113,7 +112,10 @@ function isOriginAllowed(origin) {
     const u = new URL(origin);
     if (u.protocol === 'https:' && u.hostname.endsWith('.yobou-admin.pages.dev')) return true;
   } catch { /* fall through */ }
-  if (isLocalishOrigin(origin)) return true;
+  // LAN/loopback convenience origins are dev/test only: in production
+  // (or when NODE_ENV is unset) they must not receive credentialed CORS,
+  // otherwise any site on a user's LAN could call the API with cookies.
+  if ((process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') && isLocalishOrigin(origin)) return true;
   return false;
 }
 
@@ -313,7 +315,7 @@ app.use((err, _req, res, _next) => {
     return res.status(413).json({ error: 'PAYLOAD_TOO_LARGE' });
   }
   console.error('[server error]', err);
-  const isDev = process.env.NODE_ENV !== 'production';
+  const isDev = process.env.NODE_ENV === 'development'; // debug/stack only when explicitly in dev
   res.status(500).json({
     error: 'INTERNAL',
     message: isDev ? err.message : 'An internal server error occurred',
