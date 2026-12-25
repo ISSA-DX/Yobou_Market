@@ -5,6 +5,7 @@ import Icon from '../../components/Icon';
 import { t as translate } from '../../i18n/core';
 import { LanguageSettings } from '../../i18n/react.jsx';
 import partnerLogo from '../../assets/yobou-partner-logo.svg';
+import GeometricBackground from '../../components/GeometricBackground';
 
 // Partner sign-in — same brand treatment as the shopper login
 // (APP_shopper_and_buyer, PR #17): full Yobou Express logo on the
@@ -59,12 +60,14 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-surface px-4 py-6 sm:p-6">
-      <div className="w-full max-w-[440px] mx-auto">
+    <div className="relative min-h-screen bg-surface px-4 py-6 sm:p-6">
+      <GeometricBackground variant="light" className="geo-bg-fixed" />
+      <div className="relative z-10 w-full max-w-[440px] mx-auto">
         {/* Full Yobou Express logo on the approved navy brand panel,
             with the FR/EN chooser kept right here. */}
-        <div className="rounded-3xl overflow-hidden shadow-pop" style={{ background: 'linear-gradient(135deg,#091F52 0%,#0a2a8f 62%,#123a9e 100%)' }}>
-          <div className="px-5 sm:px-6 pt-7 pb-5 text-center">
+        <div className="relative rounded-3xl overflow-hidden shadow-pop" style={{ background: 'linear-gradient(135deg,#091F52 0%,#0a2a8f 62%,#123a9e 100%)' }}>
+          <GeometricBackground variant="dark" density={1.1} />
+          <div className="relative z-10 px-5 sm:px-6 pt-7 pb-5 text-center">
             <img
               src={partnerLogo}
               alt="Yobou Partner"
@@ -75,7 +78,7 @@ export default function Login() {
             <p className="mt-1 text-white/80 text-sm">{translate("Vendor portal")}</p>
             <div className="mx-auto mt-4 h-1 w-16 rounded-full" style={{ background: '#F58220' }} aria-hidden="true" />
           </div>
-          <div className="px-5 pb-5">
+          <div className="relative z-10 px-5 pb-5">
             <LanguageSettings className="[&_button]:bg-white/10 [&_button]:text-white [&_button]:border-white/30 [&_button]:min-h-[48px]" />
           </div>
         </div>
