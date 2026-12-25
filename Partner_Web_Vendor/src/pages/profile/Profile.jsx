@@ -64,8 +64,11 @@ export default function Profile() {
   });
   const [prefsBusy, setPrefsBusy] = useState(false);
 
+  const initedRef = useRef(false);
   useEffect(() => {
+    if (initedRef.current) return; // never clobber unsaved edits on refresh
     if (profileApi.data?.vendor) {
+      initedRef.current = true;
       const v = profileApi.data.vendor;
       setForm({
         businessName: v.businessName || '',
@@ -101,6 +104,7 @@ export default function Profile() {
   }
 
   async function saveProfile() {
+    if (busy || !profileApi.data) return;
     setBusy(true);
     setErr('');
     try {
@@ -182,6 +186,9 @@ export default function Profile() {
 
   if (profileApi.error && !profileApi.data) {
     return <RetryError message={translate("Couldn't load your profile.")} onRetry={profileApi.refetch} />;
+  }
+  if (!profileApi.data) {
+    return <div className="p-8 text-center text-on-surface-variant">{translate("Loading…")}</div>;
   }
 
   return (

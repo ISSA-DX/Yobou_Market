@@ -42,6 +42,7 @@ export default function Promotions() {
 
   async function submit(e) {
     e.preventDefault();
+    if (busy) return;
     if (!valid) { setErr(translate('Choose a category and add a headline to send your request.')); return; }
     if (form.startsAt && form.endsAt && form.endsAt < form.startsAt) {
       setErr(translate('End date must be on or after the start date.'));

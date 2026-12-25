@@ -147,18 +147,20 @@ export default function Payouts() {
 function RequestModal({ open, finance, fmt, onClose, onDone }) {
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState(METHODS[0]);
+  const [destination, setDestination] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   if (!open) return null;
 
   const cents = Math.round(Number(String(amount).replace(/[\s\u00a0]/g, '').replace(',', '.'))); // whole FCFA
-  const valid = Number.isFinite(cents) && amount.trim() !== '' && cents >= finance.minPayoutCents && cents <= finance.balanceCents;
+  const valid = Number.isFinite(cents) && amount.trim() !== '' && destination.trim().length >= 5 && cents >= finance.minPayoutCents && cents <= finance.balanceCents;
 
   async function submit() {
+    if (busy) return;
     if (!valid) { setErr(translate('Enter a valid amount between the minimum and your available balance.')); return; }
     setBusy(true); setErr('');
     try {
-      await api('/api/vendor/payouts', { method: 'POST', body: { amountCents: cents, method } });
+      await api('/api/vendor/payouts', { method: 'POST', body: { amountCents: cents, method: `${method}: ${destination.trim()}`.slice(0, 80) } });
       toast.success(translate("Payout requested — the Yobou team will process it."));
       setAmount('');
       onDone();
@@ -196,6 +198,10 @@ function RequestModal({ open, finance, fmt, onClose, onDone }) {
           <select className="input mt-1" value={method} onChange={(e) => setMethod(e.target.value)}>
             {METHODS.map((m) => <option key={m} value={m}>{translate(m)}</option>)}
           </select>
+        </label>
+        <label className="block">
+          <span className="text-label-md text-on-surface-variant">{translate("Account / phone number to pay")}</span>
+          <input className="input mt-1 min-h-[44px]" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder="+223 …" />
         </label>
         <p className="text-label-md text-on-surface-variant"> {translate("Minimum")} {fmt(finance.minPayoutCents)}{translate(". The amount is reserved until Yobou sends it; if a payout is rejected it returns to your balance.")} </p>
         {err && <div role="alert" className="text-error">{err}</div>}

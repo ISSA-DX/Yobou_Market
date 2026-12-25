@@ -765,7 +765,7 @@ export default function VariantsEditor({ form, update, errors = {} }) {
             const active = v.active !== false;
             return (
               <li
-                key={v.id || `${v.color}-${v.size}-${v.material || ''}-${v.quality || ''}-${i}`}
+                key={v.id || `row-${i}`}
                 className={`flex flex-col gap-2 p-3 rounded-md border ${err ? 'border-error bg-error/5' : 'border-outline-variant/40 bg-surface-low'}`}
               >
                 <div className={`flex items-start gap-3 ${active ? '' : 'opacity-70'}`}>

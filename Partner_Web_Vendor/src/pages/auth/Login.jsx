@@ -23,6 +23,7 @@ export default function Login() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (busy) return;
     setErr(''); setBusy(true);
     try {
       const user = await login(email, password);

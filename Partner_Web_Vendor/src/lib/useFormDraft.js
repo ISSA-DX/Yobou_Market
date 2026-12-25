@@ -23,8 +23,14 @@ export function useFormDraft(key, form, { delay = 1500, maxAgeMs = 1000 * 60 * 6
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  const initialForm = useRef(null);
+  if (initialForm.current === null && form) initialForm.current = JSON.stringify(form);
   useEffect(() => {
     if (!form) return;
+    // Never overwrite a stored draft with the pristine form before the
+    // user has chosen Restore/Dismiss, and never autosave an untouched form.
+    if (pendingDraft) return;
+    if (JSON.stringify(form) === initialForm.current) return;
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       try {
@@ -32,7 +38,7 @@ export function useFormDraft(key, form, { delay = 1500, maxAgeMs = 1000 * 60 * 6
       } catch {}
     }, delay);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-  }, [form, key, delay]);
+  }, [form, key, delay, pendingDraft]);
 
   const restoreDraft = useCallback(() => {
     if (!pendingDraft) return null;

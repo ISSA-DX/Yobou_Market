@@ -17,7 +17,7 @@ export default function OnboardingPending() {
 
   useEffect(() => {
     let alive = true;
-    const t = setInterval(async () => {
+    const poll = async () => {
       if (!alive) return;
       try {
         const { user: fresh } = await api('/api/auth/me');
@@ -32,7 +32,9 @@ export default function OnboardingPending() {
       } catch {
         // ignore transient errors during poll
       }
-    }, 60_000);
+    };
+    poll();
+    const t = setInterval(poll, 60_000);
     return () => { alive = false; clearInterval(t); };
   }, [navigate, logout]);
 
@@ -72,7 +74,7 @@ export default function OnboardingPending() {
         <div className="mt-8 space-y-3">
           <button onClick={checkNow} disabled={checking} className="btn-primary w-full py-3 disabled:opacity-60">
             <Icon name="refresh" className="text-[18px]" /> {translate("Check status now")} </button>
-          <button onClick={() => { logout(); navigate('/login'); }} className="btn-secondary w-full py-3"> {translate("Sign out")} </button>
+          <button onClick={async () => { await logout(); navigate('/login', { replace: true }); }} className="btn-secondary w-full py-3"> {translate("Sign out")} </button>
         </div>
 
         {error && (
