@@ -176,6 +176,12 @@ export default function Login() {
             /auth/apple (fake sign-in screens) were removed. */}
         <SocialLoginButtons />
 
+        {/* Face ID prototype entry — honest simulation + device passkey
+            shape, no server verification yet (docs/FACE-ID.md). */}
+        <Link to="/face-id" className="mt-3 w-full btn-secondary py-3 text-primary border-primary/30">
+          Face ID · Prototype <Icon name="arrow_forward" className="text-[18px]" />
+        </Link>
+
         {/* Promoted from a tiny inline text-link to a framed card
             so a new visitor can't miss it. The Onboarding splash
             also routes here — making the alternative clear on this

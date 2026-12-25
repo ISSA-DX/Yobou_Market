@@ -37,6 +37,7 @@ const PhotoSearch = lazy(() => import('./pages/home/PhotoSearch.jsx'));
 
 const Help = lazy(() => import('./pages/home/Help.jsx'));
 const VoiceAssistant = lazy(() => import('./pages/voice/VoiceAssistant.jsx'));
+const FaceIdVerify = lazy(() => import('./pages/auth/FaceIdVerify.jsx'));
 
 const Categories = lazy(() => import('./pages/categories/Categories.jsx'));
 
@@ -178,6 +179,7 @@ export default function App() {
 
           <Route path="/reset-password" element={<TransactionLayout><ResetPassword /></TransactionLayout>} />
           <Route path="/verify-email" element={<TransactionLayout><VerifyEmail /></TransactionLayout>} />
+          <Route path="/face-id" element={<FaceIdVerify />} />
 
           {/* Public / customer pages — full-screen on phones (no tab bar),
               with the site header on laptops. */}
