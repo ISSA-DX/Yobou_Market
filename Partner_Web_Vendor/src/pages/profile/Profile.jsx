@@ -104,12 +104,12 @@ export default function Profile() {
     setBusy(true);
     setErr('');
     try {
-      await api('/api/vendors/me', { method: 'PATCH', body: form });
+      await api('/api/vendors/me', { method: 'PATCH', body: { ...form, licenseUrl: form.licenseUrl?.trim() || null, logoUrl: form.logoUrl?.trim() || null, bannerUrl: form.bannerUrl?.trim() || null } });
       toast.success(translate("Business profile updated"));
       setSaved(true);
       profileApi.refetch();
     } catch (e) {
-      setErr(e.data?.message ? translate(e.data.message) : translate('Could not save profile.'));
+      setErr(e.data?.message ? translate(e.data.message) : e.data?.error ? translate(e.data.error) : translate('Could not save profile.'));
     } finally {
       setBusy(false);
     }

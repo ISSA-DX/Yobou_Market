@@ -55,8 +55,9 @@ export default function OrderDetail() {
   // Orders dispatched to a Yobou courier are shipped/delivered by the
   // courier app; the vendor just prepares the items for pickup.
   const courier = Boolean(order.delivery && order.delivery.status !== 'FAILED');
-  const canShip = !courier && (order.status === 'PAID' || order.status === 'PROCESSING');
-  const canCancel = order.status === 'PAID' || order.status === 'PROCESSING';
+  const codPlaced = order.status === 'PLACED' && order.paymentMethod === 'COD';
+  const canShip = !courier && (codPlaced || order.status === 'PAID' || order.status === 'PROCESSING');
+  const canCancel = !courier && (codPlaced || order.status === 'PAID' || order.status === 'PROCESSING');
   const canDeliver = !courier && order.status === 'SHIPPED';
 
   async function submitShip() {
@@ -69,13 +70,13 @@ export default function OrderDetail() {
     try {
       await api(`/api/orders/vendor/${id}/ship`, {
         method: 'POST',
-        body: { carrier, trackingNumber, eta: eta || null, note: note || null },
+        body: { carrier, trackingNumber, ...(eta ? { estimatedDelivery: eta } : {}), ...(note.trim() ? { note: note.trim() } : {}) },
       });
       toast.success(translate("Order marked as shipped"));
       setShipModal(false);
       refetch();
     } catch (e) {
-      setErr(e.data?.message ? translate(e.data.message) : translate('Could not ship order.'));
+      setErr(e.data?.message ? translate(e.data.message) : e.data?.error ? translate(e.data.error) : translate('Could not ship order.'));
     } finally {
       setShipBusy(false);
     }
@@ -89,14 +90,14 @@ export default function OrderDetail() {
       toast.success(translate("Order marked as delivered"));
       refetch();
     } catch (e) {
-      setErr(e.data?.message ? translate(e.data.message) : translate('Could not mark delivered.'));
+      setErr(e.data?.message ? translate(e.data.message) : e.data?.error ? translate(e.data.error) : translate('Could not mark delivered.'));
     } finally {
       setDeliverBusy(false);
     }
   }
 
   async function submitCancel() {
-    if (!cancelReason.trim()) {
+    if (cancelReason.trim().length < 3) {
       setErr(translate("A reason is required to cancel."));
       return;
     }
@@ -111,7 +112,7 @@ export default function OrderDetail() {
       setCancelModal(false);
       refetch();
     } catch (e) {
-      setErr(e.data?.message ? translate(e.data.message) : translate('Could not cancel order.'));
+      setErr(e.data?.message ? translate(e.data.message) : e.data?.error ? translate(e.data.error) : translate('Could not cancel order.'));
     } finally {
       setCancelBusy(false);
     }
@@ -189,7 +190,7 @@ export default function OrderDetail() {
                     </div>
                     {e.note && <div className="text-sm text-on-surface-variant">{e.note}</div>}
                     <div className="text-label-sm text-on-surface-variant">
-                      {new Date(e.createdAt).toLocaleString(getLocale())}
+                      {new Date(e.at || e.createdAt).toLocaleString(getLocale())}
                       {e.actorName ? ` · ${e.actorName}` : ''}
                     </div>
                   </div>
@@ -230,11 +231,15 @@ export default function OrderDetail() {
           {/* Shipping */}
           <div className="card p-5 space-y-2">
             <h2 className="font-bold">{translate("Shipping")}</h2>
-            {order.shippingAddress ? (
+            {(order.address || order.snapshotAddress || order.shippingAddress) ? (
               <div className="text-sm whitespace-pre-line">
-                {[order.shippingAddress.line1, order.shippingAddress.line2,
-                  [order.shippingAddress.city, order.shippingAddress.postal].filter(Boolean).join(', '),
-                  order.shippingAddress.country].filter(Boolean).join('\n') || '—'}
+                {(() => { const a = order.address || order.shippingAddress || {}; return [
+                  order.snapshotName, order.snapshotPhone,
+                  a.line1 || order.snapshotLine1, a.line2,
+                  order.snapshotQuartier, order.snapshotLandmark,
+                  [a.city || order.snapshotCity, a.postal || order.snapshotPostal].filter(Boolean).join(', '),
+                  a.country,
+                ].filter(Boolean).join('\n') || '—'; })()}
               </div>
             ) : (
               <div className="text-label-md text-on-surface-variant">—</div>
@@ -246,7 +251,7 @@ export default function OrderDetail() {
             <div className="card p-5 space-y-2">
               <h2 className="font-bold">{translate("Tracking")}</h2>
               <div className="text-sm">{order.carrier} · {order.trackingNumber}</div>
-              {order.eta && <div className="text-label-md text-on-surface-variant">{translate("ETA:")} {new Date(order.eta).toLocaleDateString(getLocale())}</div>}
+              {(order.estimatedDelivery || order.eta) && <div className="text-label-md text-on-surface-variant">{translate("ETA:")} {new Date(order.estimatedDelivery || order.eta).toLocaleDateString(getLocale())}</div>}
               {trackingUrl(order.carrier, order.trackingNumber) && (
                 <a
                   href={trackingUrl(order.carrier, order.trackingNumber)}

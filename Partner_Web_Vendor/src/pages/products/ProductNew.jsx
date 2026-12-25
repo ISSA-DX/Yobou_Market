@@ -103,7 +103,7 @@ function validate(form) {
   const errors = {};
   if (!String(form.name || '').trim()) errors.name = translate('Product name is required.');
   if (!form.category || !String(form.category).trim()) errors.category = translate('Pick a category.');
-  if (form.priceCents < 0) errors.priceCents = translate('Price must be zero or more.');
+  if (!(Number(form.priceCents) > 0)) errors.priceCents = translate('Price must be more than zero.');
   if (form.compareAtPriceCents != null && form.compareAtPriceCents < 0) {
     errors.compareAtPriceCents = translate('Compare-at price must be zero or more.');
   } else if (form.compareAtPriceCents != null && form.compareAtPriceCents <= form.priceCents) {
@@ -130,7 +130,7 @@ function validate(form) {
       if (!color || !size) rowErrors[index] = true;
       if (!Number.isInteger(stock) || stock < 0) rowErrors[index] = true;
       if (variant?.priceCents != null
-          && (!Number.isInteger(Number(variant.priceCents)) || Number(variant.priceCents) < 0)) {
+          && (!Number.isInteger(Number(variant.priceCents)) || Number(variant.priceCents) <= 0)) {
         rowErrors[index] = true;
       }
       if (color.length > 40 || size.length > 40
@@ -259,6 +259,10 @@ export default function ProductNew() {
       showOnDeals: Boolean(form.showOnDeals),
       showOnFlashDeals: Boolean(form.showOnFlashDeals),
       showOnSearch: Boolean(form.showOnSearch),
+      showOnRecentDeals: Boolean(form.showOnRecentDeals),
+      showOnNewArrivals: Boolean(form.showOnNewArrivals),
+      showOnCategorySpotlight: Boolean(form.showOnCategorySpotlight),
+      showOnBestSellers: form.showOnBestSellers !== false,
     };
     const fieldErrors = validate(normalized);
     if (Object.keys(fieldErrors).length) {
@@ -293,7 +297,7 @@ export default function ProductNew() {
       toast.success(translate("Submitted for review"));
       setSubmitted(true);
     } catch (e) {
-      setErr(e.data?.message ? translate(e.data.message) : translate('Could not submit product.'));
+      setErr(e.data?.message ? translate(e.data.message) : e.data?.issues?.[0]?.message ? translate(e.data.issues[0].message) : e.data?.error ? translate(e.data.error) : translate('Could not submit product.'));
     } finally {
       setBusy(false);
     }

@@ -33,6 +33,10 @@ function parseChange(change) {
     // Normalized to [{ name, subcategory }] whatever shape was stored.
     out.proposedExtraCategories = parseProposedPins(change.proposedExtraCategories);
   }
+  if (out.product && typeof out.product.imageUrls === 'string') {
+    try { out.product = { ...out.product, imageUrls: JSON.parse(out.product.imageUrls) }; }
+    catch { out.product = { ...out.product, imageUrls: [] }; }
+  }
   return out;
 }
 
@@ -89,10 +93,12 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
       }
     }
 
+    const pendingCount = await prisma.productChange.count({ where: { vendorId, status: 'PENDING' } });
+    if (pendingCount >= 50) return res.status(429).json({ error: 'TOO_MANY_PENDING_REQUESTS' });
     const change = await prisma.productChange.create({
       data: {
         vendorId,
-        productId: data.productId || null,
+        productId: data.action === 'CREATE' ? null : (data.productId || null),
         action: data.action,
         proposedName: data.name ?? null,
         proposedDescription: data.description ?? null,
@@ -217,6 +223,16 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
     });
     if (!change) return res.status(404).json({ error: 'NOT_FOUND' });
     if (change.status !== 'PENDING') return res.status(409).json({ error: 'ALREADY_REVIEWED' });
+    if (!change.vendor || change.vendor.status !== 'APPROVED') {
+      return res.status(409).json({ error: 'VENDOR_NOT_APPROVED' });
+    }
+    if (change.action !== 'CREATE' && change.productId) {
+      const owned = await prisma.product.findUnique({ where: { id: change.productId }, select: { vendorId: true } });
+      if (!owned || owned.vendorId !== change.vendorId) return res.status(409).json({ error: 'PRODUCT_OWNERSHIP_CHANGED' });
+    }
+    if ((change.proposedStatus || 'LIVE') === 'LIVE' && change.action === 'CREATE' && !(change.proposedPriceCents > 0)) {
+      return res.status(400).json({ error: 'PRODUCT_PRICE_NOT_SET' });
+    }
 
     const result = await prisma.$transaction(async (tx) => {
       // Claim first: concurrent approvals must not both apply (a CREATE

@@ -75,6 +75,7 @@ describe('Auth API', () => {
         password: 'Password123!',
         businessName: 'Pending Co',
         phone: '+1-555-0000',
+        acceptTerms: true,
       });
     const res = await request(app)
       .post('/api/auth/login')

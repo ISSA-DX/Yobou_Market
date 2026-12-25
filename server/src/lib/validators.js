@@ -14,14 +14,20 @@ const login = z.object({
   password,
 });
 
+const emptyToUndefined = (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v);
+const emptyToNull = (v) => (typeof v === 'string' && v.trim() === '' ? null : v);
+const optionalUrl = z.preprocess(emptyToUndefined, z.string().url().optional());
+const nullableUrl = z.preprocess(emptyToNull, z.string().url().nullable().optional());
+
 const vendorRegister = z.object({
   name: z.string().min(1).max(120),
   email,
   password,
   businessName: z.string().min(1).max(200),
   phone: z.string().min(5).max(40),
-  licenseUrl: z.string().url().optional(),
-  categories: z.array(z.string()).default([]),
+  licenseUrl: optionalUrl,
+  categories: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
+  acceptTerms: z.literal(true),
 });
 
 // One row in a product's color/size variant matrix. Free-text color +
@@ -242,7 +248,7 @@ const productChangeCreate = z.object({
   action: z.enum(['CREATE', 'UPDATE', 'DELETE']),
   name: z.string().min(1).max(200).optional(),
   description: z.string().max(2000).optional(),
-  priceCents: z.number().int().nonnegative().optional(),
+  priceCents: z.number().int().positive().max(1000000000).optional(),
   // Same deal-price rules as productUpsert, but we can't enforce the
   // "compareAt > price" cross-field rule at parse time because the
   // existing priceCents may be coming from the live product (not in
@@ -255,8 +261,8 @@ const productChangeCreate = z.object({
   productKind: productKind.optional(),
   audience: audience.optional(),
   gender: gender.optional(),
-  imageUrls: z.array(z.string()).optional(),
-  stock: z.number().int().nonnegative().optional(),
+  imageUrls: z.array(z.string().max(500)).max(12).optional(),
+  stock: z.number().int().nonnegative().max(1000000).optional(),
   status: z.enum(['LIVE', 'DRAFT', 'HIDDEN']).optional(),
   // Vendor's proposed variant snapshot. When present, admin approval
   // applies it; when absent, existing variants (if any) are left alone.
@@ -326,10 +332,10 @@ const adminVendorCreate = z.object({
 const vendorSelfUpdate = z.object({
   businessName: z.string().min(1).max(200).optional(),
   phone: z.string().min(5).max(40).optional(),
-  licenseUrl: z.string().url().nullable().optional(),
+  licenseUrl: nullableUrl,
   categories: z.array(z.string().min(1).max(80)).max(20).optional(),
-  logoUrl: z.string().url().nullable().optional(),
-  bannerUrl: z.string().url().nullable().optional(),
+  logoUrl: nullableUrl,
+  bannerUrl: nullableUrl,
   description: z.string().max(600).nullable().optional(),
 }).refine((d) => Object.keys(d).length > 0, { message: 'no fields to update' });
 

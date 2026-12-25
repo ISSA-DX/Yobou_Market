@@ -2,7 +2,6 @@
 // See Internal_Web_Admin/src/components/CategoryPicker.jsx for design notes.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useApi } from '../useApi';
-import { api, getAccessToken as accessToken } from '../api';
 import Modal from './Modal';
 import Icon from './Icon';
 import { t as translate } from '../i18n/core';
@@ -17,36 +16,16 @@ export default function CategoryPicker({ value, onChange, id, error }) {
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const [creatingErr, setCreatingErr] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const submitting = false;
 
   const triggerRef = useRef(null);
   const panelRef = useRef(null);
   const filterRef = useRef(null);
   const filterButtonRef = useRef(null);
 
-  // Self-heal: when the curated Category table is empty in this
-  // environment (a known symptom of older Render free-tier redeploys
-  // that didn't cycle the process), POST /backfill populates it
-  // idempotently. We fire-and-forget; refetch picks up the new rows.
-  // Guarded so it runs at most once per mount, only when the GET
-  // returned an empty list, and only when the user is authenticated
-  // (the endpoint is admin-gated).
-  useEffect(() => {
-    if (!data || fetchErr) return;
-    if (data.categories && data.categories.length > 0) return;
-    if (!accessToken()) return; // would 401 the backfill
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await api('/api/categories/backfill', { method: 'POST' });
-        if (!cancelled && res?.created > 0) await refetch();
-      } catch {
-        // Silent — the user can still create categories manually
-        // via the "Other" row even if the backfill endpoint 403s.
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [data, fetchErr, refetch]);
+  // Partners have no admin power: no backfill/create-category calls.
+  // A new category name is proposed on the product and only goes live
+  // when Yobou admin approves the product change request.
 
   const all = Array.isArray(data?.categories) ? data.categories : [];
   const list = useMemo(() => all.filter((c) => c.isActive !== false), [all]);
@@ -166,24 +145,11 @@ export default function CategoryPicker({ value, onChange, id, error }) {
       setCreatingErr(translate('Name is required.'));
       return;
     }
-    setSubmitting(true);
-    setCreatingErr('');
-    try {
-      const res = await api('/api/categories', {
-        method: 'POST',
-        body: { name: newName.trim() },
-      });
-      const category = res?.category;
-      if (!category?.name) throw new Error(translate('Could not create category.'));
-      await refetch();
-      onChange(category.name);
-      setNewName('');
-      setCreating(false);
-    } catch (err) {
-      setCreatingErr(err?.data?.message ? translate(err.data.message) : translate('Could not create category.'));
-    } finally {
-      setSubmitting(false);
-    }
+    // Propose the name on this product only — admin approval of the
+    // product request is what creates/promotes the category.
+    onChange(newName.trim());
+    setNewName('');
+    setCreating(false);
   }
 
   function onFilterKeyDown(e) {

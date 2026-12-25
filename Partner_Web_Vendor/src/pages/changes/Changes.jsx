@@ -77,7 +77,7 @@ export default function Changes() {
 
       <div className="grid gap-3">
         {changes.map((c) => {
-          const p = c.product || c.proposed || {};
+          const p = c.product || { name: c.proposedName, imageUrls: Array.isArray(c.proposedImageUrls) ? c.proposedImageUrls : [] };
           return (
             <div key={c.id} className="card p-4 flex items-start gap-3">
               {p.imageUrls?.[0] || p.imageUrl ? (
@@ -98,7 +98,7 @@ export default function Changes() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <Icon name={ACTION_ICON[c.action] || 'edit'} className="text-[18px] text-on-surface-variant" />
                   <span className="font-semibold">{translate({ CREATE: 'Create', UPDATE: 'Update', DELETE: 'Delete' }[c.action] || c.action || '')}</span>
-                  {p.name && <span className="text-on-surface-variant">· {p.name}</span>}
+                  {(c.proposedName || p.name) && <span className="text-on-surface-variant">· {c.proposedName || p.name}</span>}
                   <StatusBadge status={c.status} />
                 </div>
                 {c.adminNote && (

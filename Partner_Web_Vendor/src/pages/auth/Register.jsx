@@ -76,7 +76,8 @@ export default function Register() {
     }
     setErr(''); setBusy(true);
     try {
-      await api('/api/vendors/register', { method: 'POST', body: { ...form, acceptTerms: true }, auth: false });
+      const { licenseUrl, ...rest } = form;
+      await api('/api/vendors/register', { method: 'POST', body: { ...rest, ...(licenseUrl?.trim() ? { licenseUrl: licenseUrl.trim() } : {}), acceptTerms: true }, auth: false });
       setSubmitted(true);
       toast.success(translate("Application submitted! Sign in once approved."));
       setTimeout(() => navigate('/login'), 1500);

@@ -242,7 +242,7 @@ function sortToOrderBy(sort) {
 router.get('/', async (req, res, next) => {
   try {
     const parsed = productListQuery.parse(req.query);
-    const where = { status: 'LIVE' };
+    const where = { status: 'LIVE', OR: [{ vendorId: null }, { vendor: { status: 'APPROVED' } }] };
     const and = [];
     // A category (and department) page lists its own products plus any
     // pinned there from other categories — see lib/placement.js.
@@ -280,7 +280,7 @@ router.get('/', async (req, res, next) => {
     // we don't need a denormalized facet cache for Phase 0; when the
     // catalog crosses ~10k products, swap this for a single raw
     // `SELECT ... GROUP BY` batch.
-    const facetWhere = { status: 'LIVE' };
+    const facetWhere = { status: 'LIVE', OR: [{ vendorId: null }, { vendor: { status: 'APPROVED' } }] };
     const [total, products, categoriesFacet, vendorsFacet, priceRange] = await Promise.all([
       prisma.product.count({ where }),
       prisma.product.findMany({

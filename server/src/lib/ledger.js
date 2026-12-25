@@ -33,7 +33,7 @@ async function storeShares(db, orderId) {
   return shares;
 }
 
-async function recordEarnings(db, orderId) {
+async function recordEarnings(db, orderId, { codCollectedByVendorId = null } = {}) {
   const shares = await storeShares(db, orderId);
   for (const [vendorId, { gross, bps }] of shares) {
     const exists = await db.vendorLedger.findFirst({ where: { vendorId, orderId, kind: 'EARNING' }, select: { id: true } });
@@ -46,8 +46,13 @@ async function recordEarnings(db, orderId) {
         kind: 'EARNING',
         grossCents: gross,
         commissionCents: commission,
-        amountCents: gross - commission,
-        note: `Order #${orderId.slice(-6).toUpperCase()} delivered`,
+        // Partner collected the COD cash themselves: they already hold
+        // the gross, so only Yobou's commission is owed (debit).
+        // Crediting gross-commission here would pay them twice.
+        amountCents: vendorId === codCollectedByVendorId ? -commission : gross - commission,
+        note: vendorId === codCollectedByVendorId
+          ? `Order #${orderId.slice(-6).toUpperCase()} delivered, COD cash collected by partner`
+          : `Order #${orderId.slice(-6).toUpperCase()} delivered`,
       },
     }).catch((e) => { if (e.code !== 'P2002') throw e; }); // concurrent deliver: already credited
   }
