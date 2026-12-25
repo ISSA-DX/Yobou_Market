@@ -88,8 +88,8 @@ function NavItem({ to, label, icon, end }) {
       className={({ isActive }) =>
         `relative flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition ${
           isActive
-            ? 'bg-primary/[0.07] text-primary font-semibold before:absolute before:-left-3 before:top-2 before:bottom-2 before:w-1 before:rounded-r-full before:bg-primary'
-            : 'text-on-surface-variant font-medium hover:bg-surface-low hover:text-on-surface'
+            ? 'partner-nav-active font-semibold'
+            : 'text-[#d8c9a3] font-medium hover:bg-white/10 hover:text-white'
         }`
       }
     >
@@ -107,7 +107,7 @@ const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: 'space_dashboard', end: true },
   { to: '/products', label: 'Products', icon: 'inventory_2' },
   { to: '/orders', label: 'Orders', icon: 'receipt_long' },
-  { to: '/changes', label: 'Changes', icon: 'pending_actions' },
+  { to: '/changes', label: 'My requests', icon: 'pending_actions' },
   { to: '/promotions', label: 'Promotions', icon: 'campaign' },
   { to: '/analytics', label: 'Analytics', icon: 'monitoring' },
   { to: '/payouts', label: 'Payouts', icon: 'account_balance_wallet' },
@@ -119,7 +119,7 @@ const BOTTOM_NAV = [
   { to: '/dashboard', label: 'Home', icon: 'space_dashboard', end: true },
   { to: '/products', label: 'Products', icon: 'inventory_2' },
   { to: '/orders', label: 'Orders', icon: 'receipt_long' },
-  { to: '/analytics', label: 'Stats', icon: 'monitoring' },
+  { to: '/changes', label: 'My requests', icon: 'pending_actions' },
   { to: '/profile', label: 'You', icon: 'account_circle' },
 ];
 
@@ -138,11 +138,11 @@ export default function PartnerShell() {
   return (
     <div className="min-h-screen bg-surface flex">
       {/* Sidebar (desktop) */}
-      <aside className="hidden md:flex flex-col w-64 bg-white border-r border-outline-variant/30 p-4">
+      <aside className="partner-sidebar hidden md:flex flex-col w-64 p-4 sticky top-0 h-screen">
         <div className="flex items-center gap-2 mb-8">
-          <img src={partnerMark} alt="" className="w-9 h-9 rounded-md shadow-pop" />
+          <img src={partnerMark} alt="" className="w-11 h-11 rounded-xl shadow-pop ring-1 ring-gold/50" />
           <div>
-            <div className="font-bold text-on-surface">{translate("Yobou Partner")}</div>
+            <div className="font-display font-bold text-lg">{translate("Yobou Partner")}</div><div className="eyebrow">{translate("Partner space")}</div>
             <div className="text-label-sm text-on-surface-variant">
               {user?.vendor?.businessName || translate("Vendor portal")}
             </div>
@@ -153,16 +153,16 @@ export default function PartnerShell() {
             <NavItem key={it.to} {...it} />
           ))}
         </nav>
-        <div className="border-t border-outline-variant/30 pt-3 space-y-1">
+        <div className="border-t border-gold/30 pt-3 space-y-1">
           <button
             onClick={toggleDark}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-on-surface-variant hover:bg-surface-low"
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-on-surface-variant hover:bg-white/10"
           >
             <Icon name={dark ? 'light_mode' : 'dark_mode'} className="text-[20px]" />
             {dark ? translate("Light") : translate("Dark")} {translate("mode")} </button>
           <button
             onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-on-surface-variant hover:bg-surface-low"
+            className="w-full flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-md text-sm text-[#d8c9a3] hover:bg-white/10"
           >
             <Icon name="logout" className="text-[20px]" /> {translate("Logout")} </button>
         </div>
@@ -171,10 +171,10 @@ export default function PartnerShell() {
       {/* Main column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top bar */}
-        <header className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b border-outline-variant/30">
+        <header className="sticky top-0 z-10 bg-ivory/90 backdrop-blur border-b border-gold/30">
           <div className="flex items-center justify-between px-4 md:px-8 h-16">
             <div className="md:hidden flex items-center gap-2">
-              <img src={partnerMark} alt="" className="w-8 h-8 rounded-md shadow-pop" />
+              <img src={partnerMark} alt="" className="w-9 h-9 rounded-lg shadow-pop ring-1 ring-gold/50" />
               <div className="font-bold">{translate("Yobou")} <span className="text-on-surface-variant text-xs font-normal">/ {translate("Partner")}</span></div>
             </div>
             <div className="hidden md:flex items-center gap-2 text-on-surface-variant text-sm">
@@ -191,7 +191,7 @@ export default function PartnerShell() {
                   <div className="text-sm font-semibold">{user?.name}</div>
                   <div className="text-label-sm text-on-surface-variant">{user?.email}</div>
                 </div>
-                <div className="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center font-bold">
+                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-orange to-gold text-navy ring-1 ring-gold/60 flex items-center justify-center font-bold">
                   {user?.name?.[0] || 'V'}
                 </div>
               </div>
@@ -204,7 +204,7 @@ export default function PartnerShell() {
         </main>
 
         {/* Mobile bottom nav */}
-        <nav className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-outline-variant/30 z-20">
+        <nav className="partner-bottom md:hidden fixed bottom-0 inset-x-0 bg-navy border-t border-gold/40 z-20">
           <div className="grid grid-cols-5">
             {BOTTOM_NAV.map((it) => (
               <NavLink
@@ -213,7 +213,7 @@ export default function PartnerShell() {
                 end={it.end}
                 className={({ isActive }) =>
                   `flex flex-col items-center justify-center gap-0.5 py-2.5 text-[10px] font-medium ${
-                    isActive ? 'text-primary' : 'text-on-surface-variant'
+                    isActive ? 'text-gold-light' : 'text-[#d8c9a3]'
                   }`
                 }
               >

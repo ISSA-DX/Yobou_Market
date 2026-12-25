@@ -1034,6 +1034,19 @@
     "Silver": "Silver",
     "Navy": "Navy",
     "Ivory": "Ivory",
-    "Too many variants: {max} maximum per product.": "Trop de variantes : {max} maximum par produit."
+    "Too many variants: {max} maximum per product.": "Trop de variantes : {max} maximum par produit.",
+    "My requests": "Mes demandes",
+    "Process orders": "Traiter les commandes",
+    "Make a request": "Faire une demande",
+    "Prepare orders, follow your requests — Yobou admin approves changes.": "Préparez les commandes, suivez vos demandes — l'admin Yobou approuve les changements.",
+    "To prepare": "À préparer",
+    "Next step": "Prochaine étape",
+    "Open order": "Ouvrir la commande",
+    "Prepare the items for courier pickup.": "Préparez les articles pour le ramassage du livreur.",
+    "Mark shipped when the parcel leaves.": "Marquez expédié quand le colis part.",
+    "Waiting for delivery confirmation.": "En attente de confirmation de livraison.",
+    "Nothing to do.": "Rien à faire.",
+    "Partner space": "Espace partenaire",
+    "You manage your store only. Prices, products and changes go to Yobou admin for approval.": "Vous gérez uniquement votre boutique. Prix, produits et changements sont approuvés par l'admin Yobou."
   }
 }

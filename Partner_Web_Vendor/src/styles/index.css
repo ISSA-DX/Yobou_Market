@@ -17,15 +17,15 @@
   }
   body {
     font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-    background: #f6f7fb;
-    color: #0b1220;
+    background: radial-gradient(900px 520px at 50% -8%, #fff8ea 0%, #f7f2e8 48%, #f1e8d7 100%);
+    color: #14213d;
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
-  ::selection { background: rgba(0, 71, 241, 0.16); }
-  :focus-visible { outline: 2px solid rgba(0, 71, 241, 0.55); outline-offset: 2px; }
+  ::selection { background: rgba(201, 162, 75, 0.35); }
+  :focus-visible { outline: 2px solid rgba(249, 115, 22, 0.75); outline-offset: 2px; }
   .material-symbols-outlined {
     font-family: 'Material Symbols Outlined';
     font-weight: normal;
@@ -45,16 +45,17 @@
 @layer components {
   /* Buttons — one shape, four intents, three sizes. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md font-semibold text-sm
+    /* 44px minimum touch target on every button variant/size. */
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-md font-semibold text-sm
            transition duration-150 ease-out select-none whitespace-nowrap
            disabled:cursor-not-allowed disabled:shadow-none;
   }
   .btn-primary {
-    @apply btn text-white bg-gradient-to-b from-primary-container to-primary shadow-pop
+    @apply btn text-gold-light bg-gradient-to-b from-primary-container to-primary border border-gold/50 shadow-pop tracking-wide
            hover:brightness-110 hover:-translate-y-px active:translate-y-0 active:scale-[0.98];
   }
   .btn-secondary {
-    @apply btn bg-white text-on-surface border border-outline-variant shadow-card
+    @apply btn bg-ivory text-primary border border-gold/40 shadow-card
            hover:bg-surface-low hover:border-outline active:scale-[0.98];
   }
   .btn-ghost {
@@ -65,11 +66,11 @@
   }
   .btn-sm { @apply px-3 py-1.5 text-label-md rounded-sm; }
   .btn-lg { @apply px-6 py-3.5 text-body-lg rounded-lg; }
-  .btn-icon { @apply btn p-2 rounded-full; }
+  .btn-icon { @apply btn p-2 rounded-full min-w-[44px] min-h-[44px]; }
 
   /* Form controls */
   .input {
-    @apply w-full px-3.5 py-3 rounded-md bg-white border border-outline-variant text-on-surface
+    @apply w-full px-4 py-3 min-h-[44px] rounded-xl bg-ivory border border-outline-variant text-on-surface
            placeholder:text-on-surface-variant/60 shadow-[0_1px_2px_rgba(16,24,40,0.04)]
            hover:border-outline/70 focus:border-primary focus:ring-4 focus:ring-primary/10 focus:outline-none
            transition disabled:bg-surface-low disabled:text-on-surface-variant;
@@ -77,8 +78,13 @@
   .label { @apply block text-label-md font-semibold text-on-surface-variant mb-1.5; }
 
   /* Surfaces */
+  .input-pill {
+    @apply w-full pl-10 pr-4 h-11 min-h-[44px] rounded-full bg-surface-low border border-outline-variant/40
+           focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none transition
+           text-sm;
+  }
   .card {
-    @apply bg-white rounded-lg border border-outline-variant/50 shadow-card;
+    @apply bg-ivory rounded-xl border border-gold/25 shadow-card;
   }
   .card-hover {
     @apply transition duration-200 hover:shadow-float hover:-translate-y-0.5;
@@ -87,14 +93,17 @@
     @apply card p-5;
   }
   .glass {
-    @apply bg-white/95 backdrop-blur-xl backdrop-saturate-150;
+    @apply bg-ivory/95 backdrop-blur-xl backdrop-saturate-150;
   }
 
   /* Chips & badges */
   .chip {
-    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-high text-on-surface
+    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-low border border-gold/30 text-primary
            text-label-md font-semibold;
   }
+  /* Interactive chips (filter/removable) get a full touch target;
+     display-only chips/badges keep their compact size. */
+  button.chip, a.chip { @apply min-h-[44px] px-3.5; }
   .badge { @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-label-sm font-bold uppercase tracking-wide; }
   .badge-success { @apply badge bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15; }
   .badge-warning { @apply badge bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20; }
@@ -103,11 +112,11 @@
   .badge-neutral { @apply badge bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/15; }
 
   /* Typography helpers */
-  .page-title { @apply text-headline-lg font-bold tracking-tight; }
+  .page-title { @apply font-display text-headline-lg font-bold tracking-tight text-primary; }
   .page-subtitle { @apply text-sm text-on-surface-variant mt-1; }
-  .section-title { @apply text-headline-md font-bold text-on-surface; }
-  .eyebrow { @apply text-label-sm uppercase tracking-[0.08em] text-on-surface-variant; }
-  .divider { @apply h-px bg-outline-variant/60; }
+  .section-title { @apply font-display text-headline-md font-bold text-primary; }
+  .eyebrow { @apply text-label-sm uppercase tracking-[0.28em] font-bold text-[#b07d2b]; }
+  .divider { @apply h-px bg-gradient-to-r from-gold/70 via-orange/40 to-transparent; }
 }
 
 /* Data tables inside cards (admin + partner): quiet header, row hover. */
@@ -131,66 +140,46 @@
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-/* Card / bento — S-1 surface + glass top-edge hairline + dual deep shadows */
+/* Hide scrollbar on horizontal scroll containers */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-/* Input — S-2 with brand-tinted focus glow */
-
-/* btn-secondary — S-2 with brand-tinted rim, brighter on hover */
-
-/* btn-primary — brand-tinted gradient w/ glow */
-
-/* Chip — brand-tinted glass */
-
-/* Modal / popover — S-3 surface */
-
-/* Sidebar (desktop) — frosted navy. Both shells use aside.bg-white. */
-
-/* Sticky top header + nav — frosted navy */
-
-/* Surface tokens — brand-tinted */
-
-/* Text tokens */
-
-/* Borders — brand-rim instead of gray */
 
 /* Hide scrollbar on horizontal scroll containers */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+/* Reusable line-clamp utility */
+.line-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.line-clamp-1 {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+
 /*
-  Page/section headers (v0.3.20-style with v0.3.22 dark+stealth +
-  v0.3.23 card-context rescue — full port of the customer app's
-  three-layer treatment, matched across all 3 apps for one unified
-  brand identity).
-
-    Light: brand-blue #0034b9 (8.6:1 AAA on white) — page hero pop.
-    Dark : pure #000000 — stealth aesthetic per explicit policy.
-
-  Specificity note: one element selector (0,0,1) sits BELOW any
-  Tailwind class selector (0,1,0). So h-tags with explicit
-  text-white / text-on-secondary keep that override. The card
-  rescue below sits at (0,2,1) which beats the (0,1,1) dark default,
-  so h-tags inside .card / .bento come back up to #f4f7ff (14.4:1
-  AAA on the S-1 #142454 navy surface).
+  Auth-page uniform surface. Page, card, and inputs all use the
+  SAME background token so the Sign-In / Register / Apple
+  Confirm / Google picker screens read as one continuous surface.
+  In dark mode the auth surface gets the Surface-1 navy token
+  #142454 so the login flow feels cohesive with the rest of the
+  app (no jarring white card on dark canvas).
 */
-/* v2: page titles (h1) keep the brand blue; section headings use ink for hierarchy. */
-h1 { color: #0034b9; }
-h2, h3 { color: #0b1220; }
-
-/* Card-context header rescue — h-tags on elevated surfaces stay readable. */
-
-/* Modal-context extension — admin + vendor both have heavy modal flows
-   (admin: change/refund approval, audit filters, broadcast composer;
-   vendor: product form, image picker, carrier wrap). Modals render on
-   the S-3 #243d7a surface where stealth #000000 yields ~3.3:1; this
-   applies the same rescue so h-tags inside modals stay at 14.4:1 AAA. */
+/* v2: auth pages sit on the normal canvas; only the card is white. */
+.auth-page .card { background: #ffffff; }
+.auth-page .card .input { background: #ffffff; }
 
 /*
-  Skeleton shimmer — premium subtle gradient used by loading states.
-  Background-size 200% lets the gradient slide horizontally across the
-  element; the keyframe `shimmer` animates background-position. The
-  dark-mode override flips the gradient to a light-tinted one that reads
-  against our dark navy surfaces without washing out into a bright slab.
+  Skeleton shimmer — premium subtle gradient. Dark mode uses a
+  brand-tinted shimmer (not stark white) so the loading bar
+  acknowledges the dark theme rather than washing out.
 */
 @keyframes shimmer {
   0%   { background-position: -200% 0; }
@@ -199,9 +188,9 @@ h2, h3 { color: #0b1220; }
 .skeleton {
   background: linear-gradient(
     90deg,
-    rgba(11, 28, 48, 0.08) 0%,
-    rgba(11, 28, 48, 0.16) 50%,
-    rgba(11, 28, 48, 0.08) 100%
+    rgba(0, 0, 0, 0.06) 0%,
+    rgba(0, 0, 0, 0.12) 50%,
+    rgba(0, 0, 0, 0.06) 100%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s ease-in-out infinite;
@@ -209,17 +198,8 @@ h2, h3 { color: #0b1220; }
 }
 
 /*
-  Honor the user's reduced-motion preference. Premium-feel apps should
-  never subject users to vestibular triggers when the user opts out.
-
-  Three targeted freezes, no blanket `animation-duration` override:
-    - Transitions globally (`*`) — they often translate / scale.
-    - `.skeleton` shimmer — sweeping 200% gradient.
-    - `.animate-pulse` (Tailwind built-in) — 2s fade loop.
-  Deliberately LEFT ALONE:
-    - `.animate-spin` Material `progress_activity` loaders — small
-      circular rotation, not a vestibular trigger; freezing leaves
-      reduced-motion users with no visible feedback.
+  Reduced motion — leave spin loaders alone (no translation trigger)
+  but freeze transitions, .skeleton shimmer, and .animate-pulse.
 */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -230,6 +210,55 @@ h2, h3 { color: #0b1220; }
   }
   .skeleton { animation: none; }
   .animate-pulse { animation: none; opacity: 0.6; }
+}
+
+
+/*
+  Page/section headers (v0.3.22, user request). Light mode: brand
+  primary #0034b9 on the white surface (8.6:1 AAA). Dark mode:
+  see the unified dark theme at the end of this file (headings use the
+  light text token there). The notes below are historical:
+  pure #000000 — a deliberate stealth / inverted aesthetic, per
+  user feedback. Contrast on the navy canvas (#0a1024) drops to
+  ~1.1:1 by design; the header text reads at the card edge rather
+  than foreground, while body / data text stays #f4f7ff (14.4:1
+  AAA) so actual content remains legible. Users who need extreme
+  contrast can flip the prefers-contrast: more toggle, which
+  overrides h-tags back to #ffffff. Tailwind class overrides
+  (.text-white / .text-on-secondary) still win on the colored
+  gradient hero cards — see Home.jsx, Categories.jsx,
+  CategoryDetail.jsx.
+*/
+/* v2: page titles (h1) keep the brand blue; section headings use ink for hierarchy. */
+h1 { color: #0a1f44; font-family: Georgia, 'Times New Roman', serif; }
+h2, h3 { color: #14213d; }
+
+/* Network status banner fade-out animation */
+@keyframes fade-out-up {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-100%); }
+}
+.animate-fade-out {
+  animation: fade-out-up 0.5s ease-out forwards;
+  animation-delay: 1.5s;
+}
+
+/* Search by photo: a light band sweeping over the shopper's photo while
+   it is being matched (PhotoSearch.jsx). */
+@keyframes photo-scan {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+.photo-scan { overflow: hidden; }
+.photo-scan::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  animation: photo-scan 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .photo-scan::after { animation: none; background: rgba(255, 255, 255, 0.25); }
 }
 
 /* =====================================================================
@@ -245,10 +274,10 @@ h2, h3 { color: #0b1220; }
   color-scheme: dark;
 
   /* Surfaces (darkest to lightest) */
-  --yb-bg:          #0B1220;  /* page background                 */
-  --yb-surface-1:   #141C2F;  /* cards, bottom nav, header       */
-  --yb-surface-2:   #1C2640;  /* inputs, chips, secondary btns   */
-  --yb-surface-3:   #26324F;  /* hover / pressed states          */
+  --yb-bg:          #050f24;  /* page background                 */
+  --yb-surface-1:   #0a1f44;  /* cards, bottom nav, header       */
+  --yb-surface-2:   #123064;  /* inputs, chips, secondary btns   */
+  --yb-surface-3:   #1b3d75;  /* hover / pressed states          */
   --yb-border:      rgba(255, 255, 255, 0.08);
   --yb-border-strong: rgba(255, 255, 255, 0.14);
 
@@ -258,9 +287,9 @@ h2, h3 { color: #0b1220; }
   --yb-text-subtle: #8591A9;  /* captions, icons    5.2:1 on card */
 
   /* Brand and status (lightened for dark backgrounds) */
-  --yb-primary:     #7C9EFF;  /* links, active tab  6.6:1 on card */
+  --yb-primary:     #f3d9a4;  /* links, active tab  6.6:1 on card */
   --yb-primary-bg:  rgba(124, 158, 255, 0.14);
-  --yb-secondary:   #FFD54F;
+  --yb-secondary:   #f97316;
   --yb-success:     #4ADE80;
   --yb-warning:     #FCD34D;
   --yb-error:       #FF8A80;
@@ -480,3 +509,12 @@ html.dark,
   .border-outline-variant\/30,
   .border-outline-variant\/40 { border-color: rgba(0, 0, 0, 0.55) !important; }
 }
+
+/* Partner premium layer: navy sidebar, gold hairlines, big touch targets */
+.partner-sidebar{background:linear-gradient(180deg,#0a1f44,#050f24);color:#fdfbf7;border-right:1px solid rgba(201,162,75,.35)}
+.partner-sidebar .text-on-surface{color:#fdfbf7}.partner-sidebar .text-on-surface-variant{color:#d8c9a3}
+.partner-nav-active{background:linear-gradient(90deg,rgba(249,115,22,.22),rgba(201,162,75,.12));color:#f3d9a4!important;box-shadow:inset 3px 0 #f97316}
+.partner-hero{background:radial-gradient(600px 300px at 85% -20%,rgba(249,115,22,.45),transparent 60%),linear-gradient(120deg,#050f24,#0a1f44 55%,#7c2d12);color:#fdfbf7;border:1px solid rgba(201,162,75,.45)}
+.partner-hero h1{color:#fdfbf7}.partner-action{min-height:76px}
+.order-card{transition:transform .15s,box-shadow .15s}.order-card:hover{transform:translateY(-2px)}
+@media(max-width:767px){.partner-bottom{padding-bottom:env(safe-area-inset-bottom)}}
