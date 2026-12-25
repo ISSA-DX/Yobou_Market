@@ -10,18 +10,16 @@ import {
 const I18nContext = createContext({ language: getLanguage(), setLanguage, t });
 
 /**
- * Wrap the app once (main.jsx). On language change the tree remounts
- * (key={language}) so every t() call — including module-level helpers,
- * toasts and status labels — re-renders in the new language instantly,
- * with no restart and no reload. Durable state lives in zustand /
- * localStorage, so remounting loses no cart, session or preferences.
+ * Wrap the app once (main.jsx). On language change the tree re-renders
+ * (no remount) so typed form state, filters and scroll survive; t()
+ * reads the current language at render time.
  */
 export function I18nProvider({ children }) {
   const [language, setLanguageState] = useState(getLanguage());
   useEffect(() => subscribeLanguage(setLanguageState), []);
   return (
     <I18nContext.Provider value={{ language, setLanguage, t }}>
-      <React.Fragment key={language}>{children}</React.Fragment>
+      {React.cloneElement(children, { 'data-language': language })}
     </I18nContext.Provider>
   );
 }

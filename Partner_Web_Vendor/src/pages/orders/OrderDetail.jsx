@@ -61,6 +61,7 @@ export default function OrderDetail() {
   const canDeliver = !courier && order.status === 'SHIPPED';
 
   async function submitShip() {
+    if (shipBusy) return;
     if (!carrier || !trackingNumber) {
       setErr(translate("Carrier and tracking number are required."));
       return;
@@ -97,6 +98,7 @@ export default function OrderDetail() {
   }
 
   async function submitCancel() {
+    if (cancelBusy) return;
     if (cancelReason.trim().length < 3) {
       setErr(translate("A reason is required to cancel."));
       return;

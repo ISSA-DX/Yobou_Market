@@ -132,8 +132,9 @@ export default function PartnerShell() {
 
   async function handleLogout() {
     await logout();
-    navigate('/logout');
+    navigate('/login', { replace: true });
   }
+  const safeToggleDark = () => { Promise.resolve(toggleDark()).catch(() => {}); };
 
   return (
     <div className="min-h-screen bg-surface flex">
@@ -155,7 +156,7 @@ export default function PartnerShell() {
         </nav>
         <div className="border-t border-gold/30 pt-3 space-y-1">
           <button
-            onClick={toggleDark}
+            onClick={safeToggleDark}
             className="w-full flex items-center gap-3 px-3 py-2 rounded-md text-sm text-on-surface-variant hover:bg-white/10"
           >
             <Icon name={dark ? 'light_mode' : 'dark_mode'} className="text-[20px]" />
@@ -183,7 +184,7 @@ export default function PartnerShell() {
             </div>
             <div className="flex items-center gap-2">
               <NotificationBell />
-              <button onClick={toggleDark} className="md:hidden p-2 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low" aria-label={translate("Toggle dark mode")}>
+              <button onClick={safeToggleDark} className="md:hidden p-2 min-w-[44px] min-h-[44px] rounded-md hover:bg-surface-low" aria-label={translate("Toggle dark mode")}>
                 <Icon name={dark ? 'light_mode' : 'dark_mode'} className="text-[20px]" />
               </button>
               <div className="hidden md:flex items-center gap-3 pl-2">
@@ -204,6 +205,15 @@ export default function PartnerShell() {
         </main>
 
         {/* Mobile bottom nav */}
+        <nav className="md:hidden fixed bottom-16 inset-x-0 z-20 px-3 pb-2">
+          <div className="flex gap-2 overflow-x-auto">
+            {NAV_ITEMS.filter((it) => ['/payouts', '/promotions', '/analytics', '/notifications'].includes(it.to)).map((it) => (
+              <NavLink key={it.to} to={it.to} className={({ isActive }) => `flex items-center gap-1.5 px-3 py-2 min-h-[44px] rounded-full text-xs font-semibold shadow-pop whitespace-nowrap ${isActive ? 'bg-gold text-navy' : 'bg-navy text-[#d8c9a3]'}`}>
+                <Icon name={it.icon} className="text-[18px]" />{translate(it.label)}
+              </NavLink>
+            ))}
+          </div>
+        </nav>
         <nav className="partner-bottom md:hidden fixed bottom-0 inset-x-0 bg-navy border-t border-gold/40 z-20">
           <div className="grid grid-cols-5">
             {BOTTOM_NAV.map((it) => (

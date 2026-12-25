@@ -20,6 +20,15 @@ export function useApi(path, opts = {}) {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(!skip);
   const reqId = useRef(0);
+  const lastPath = useRef(path);
+  // Never show the previous record while a new path loads: acting on
+  // stale order/product data while mutations target the new id is a
+  // wrong-record bug.
+  if (lastPath.current !== path) {
+    lastPath.current = path;
+    if (data !== null) setData(null);
+    if (error !== null) setError(null);
+  }
 
   // Pre-stringify body/headers so the useCallback cache hit is keyed off
   // stable string values rather than new object references each render.

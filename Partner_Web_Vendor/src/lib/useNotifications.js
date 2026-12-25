@@ -21,25 +21,32 @@ export function useNotifications(limit = 20) {
   useEffect(() => { refresh(); }, [refresh]);
 
   useNotificationStream((note) => {
-    setNotifications((prev) => [note, ...prev.filter((n) => n.id !== note.id)].slice(0, limit));
-    if (!note.readAt) setUnreadCount((c) => c + 1);
+    setNotifications((prev) => {
+      const isNew = !prev.some((n) => n.id === note.id);
+      if (isNew && !note.readAt) setUnreadCount((c) => c + 1);
+      return [note, ...prev.filter((n) => n.id !== note.id)].slice(0, limit);
+    });
   });
 
   const markRead = useCallback(async (id) => {
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, readAt: n.readAt || new Date().toISOString() } : n)));
-    setUnreadCount((c) => Math.max(0, c - 1));
+    let wasUnread = false;
+    setNotifications((prev) => prev.map((n) => {
+      if (n.id === id && !n.readAt) wasUnread = true;
+      return n.id === id ? { ...n, readAt: n.readAt || new Date().toISOString() } : n;
+    }));
+    if (wasUnread) setUnreadCount((c) => Math.max(0, c - 1));
     try {
       await api(`/api/notifications/${id}/read`, { method: 'PATCH' });
-    } catch { /* best-effort */ }
-  }, []);
+    } catch { refresh(); }
+  }, [refresh]);
 
   const markAllRead = useCallback(async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, readAt: n.readAt || new Date().toISOString() })));
     setUnreadCount(0);
     try {
       await api('/api/notifications/read-all', { method: 'POST' });
-    } catch { /* best-effort */ }
-  }, []);
+    } catch { refresh(); }
+  }, [refresh]);
 
   return { notifications, unreadCount, markRead, markAllRead, refresh };
 }

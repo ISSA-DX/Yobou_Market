@@ -130,7 +130,7 @@ export default function Courier() {
             </div>
             <button
               onClick={toggleDuty}
-              disabled={dutyBusy}
+              disabled={dutyBusy || !data}
               role="switch"
               aria-checked={onDuty}
               className="relative w-14 h-11 min-h-[44px] disabled:opacity-60"
@@ -303,10 +303,16 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
   const cod = job.codAmountCents > 0;
 
   async function submit() {
+    if (busy) return;
+    const cashCents = Math.round(Number(String(cash).replace(/[\s\u00a0]/g, '').replace(',', '.')));
+    if (cod && (!Number.isFinite(cashCents) || cashCents < job.codAmountCents)) {
+      setErr(translate('Collect the full {amount} before completing.', { amount: formatPrice(job.codAmountCents, currency) }));
+      return;
+    }
     setBusy(true); setErr('');
     try {
       const body = { code: code.trim(), recipientName: recipientName.trim() || undefined, proofNote: proofNote.trim() || undefined };
-      if (cod) body.codCollectedCents = Math.round(Number(String(cash).replace(/[\s\u00a0]/g, '').replace(',', '.'))); // whole FCFA
+      if (cod) body.codCollectedCents = cashCents;
       // Proof of delivery: where the hand-over happened.
       if (position) { body.lat = position.lat; body.lng = position.lng; }
       await api(`/api/driver/deliveries/${job.id}/deliver`, { method: 'POST', body });
@@ -315,7 +321,7 @@ function DeliverModal({ job, currency, position, onClose, onDone }) {
     } catch (e) {
       const codeErr = e.data?.error;
       setErr(codeErr === 'INVALID_DELIVERY_CODE'
-        ? translate('Wrong delivery code. Ask the customer for the 4-digit code shown in their Yobou app.')
+        ? translate('Wrong delivery code. Ask the customer for the 6-digit code shown in their Yobou app.')
         : codeErr === 'COD_AMOUNT_SHORT'
           ? translate('Collect the full {amount} before completing.', { amount: formatPrice(job.codAmountCents, currency) })
           : translate('Could not complete the delivery.'));

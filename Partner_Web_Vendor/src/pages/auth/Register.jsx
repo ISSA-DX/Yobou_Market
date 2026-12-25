@@ -66,6 +66,7 @@ export default function Register() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (busy) return;
     if (!acceptTerms) {
       setErr(translate("Please accept the Terms of Service (seller section) to apply."));
       return;

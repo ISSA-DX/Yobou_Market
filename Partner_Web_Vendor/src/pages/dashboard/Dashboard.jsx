@@ -127,6 +127,8 @@ export default function Dashboard() {
             {translate("Could not load recent orders.")}{' '}
             <button type="button" onClick={() => ordersApi.refetch()} className="text-primary font-semibold min-h-[36px] px-2">{translate("Try again")}</button>
           </div>
+        ) : ordersApi.loading && !ordersApi.data ? (
+          <div className="text-on-surface-variant text-sm py-6 text-center">{translate("Loading…")}</div>
         ) : recentOrders.length === 0 ? (
           <div className="text-on-surface-variant text-sm py-6 text-center">{translate("No orders yet.")}</div>
         ) : (
