@@ -52,7 +52,7 @@ export default function DesktopHeader() {
 
       <div className="max-w-screen-xl mx-auto px-6 xl:px-8 h-[72px] flex items-center gap-6">
         <Link to="/home" className="flex items-center gap-2 shrink-0" aria-label={translate("Yobou home")}>
-          <img src="/yobou-logo-express-horizontal-800.png" alt="Yobou Express" className="h-11 w-auto max-w-[160px] object-contain rounded-lg bg-white px-1.5 py-1 shadow-pop" />
+          <img src="/yobou-logo-express-horizontal-800.png" alt="Yobou Express" className="h-11 w-auto max-w-[160px] object-contain rounded-lg bg-ivory px-1.5 py-1 shadow-pop" />
         </Link>
 
         <form
@@ -62,7 +62,7 @@ export default function DesktopHeader() {
         >
           <Icon name="search" className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[22px]" />
           <input
-            className="input rounded-full h-12 pl-12 pr-28 bg-surface-low border-outline-variant/50 shadow-none focus:bg-white"
+            className="input rounded-full h-12 pl-12 pr-28 bg-surface-low border-gold/25 shadow-none focus:bg-ivory"
             placeholder={translate("Search products, brands and categories")}
             value={q}
             onChange={(e) => setQ(e.target.value)}

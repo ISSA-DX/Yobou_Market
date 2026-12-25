@@ -17,15 +17,15 @@
   }
   body {
     font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-    background: #f6f7fb;
-    color: #0b1220;
+    background: radial-gradient(900px 520px at 50% -8%, #fff8ea 0%, #f7f2e8 48%, #f1e8d7 100%);
+    color: #14213d;
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
-  ::selection { background: rgba(0, 71, 241, 0.16); }
-  :focus-visible { outline: 2px solid rgba(0, 71, 241, 0.55); outline-offset: 2px; }
+  ::selection { background: rgba(201, 162, 75, 0.35); }
+  :focus-visible { outline: 2px solid rgba(249, 115, 22, 0.75); outline-offset: 2px; }
   .material-symbols-outlined {
     font-family: 'Material Symbols Outlined';
     font-weight: normal;
@@ -51,11 +51,11 @@
            disabled:cursor-not-allowed disabled:shadow-none;
   }
   .btn-primary {
-    @apply btn text-white bg-gradient-to-b from-primary-container to-primary shadow-pop
+    @apply btn text-gold-light bg-gradient-to-b from-primary-container to-primary border border-gold/50 shadow-pop tracking-wide
            hover:brightness-110 hover:-translate-y-px active:translate-y-0 active:scale-[0.98];
   }
   .btn-secondary {
-    @apply btn bg-white text-on-surface border border-outline-variant shadow-card
+    @apply btn bg-ivory text-primary border border-gold/40 shadow-card
            hover:bg-surface-low hover:border-outline active:scale-[0.98];
   }
   .btn-ghost {
@@ -70,7 +70,7 @@
 
   /* Form controls */
   .input {
-    @apply w-full px-3.5 py-3 min-h-[44px] rounded-md bg-white border border-outline-variant text-on-surface
+    @apply w-full px-4 py-3 min-h-[44px] rounded-xl bg-ivory border border-outline-variant text-on-surface
            placeholder:text-on-surface-variant/60 shadow-[0_1px_2px_rgba(16,24,40,0.04)]
            hover:border-outline/70 focus:border-primary focus:ring-4 focus:ring-primary/10 focus:outline-none
            transition disabled:bg-surface-low disabled:text-on-surface-variant;
@@ -84,7 +84,7 @@
            text-sm;
   }
   .card {
-    @apply bg-white rounded-lg border border-outline-variant/50 shadow-card;
+    @apply bg-ivory rounded-xl border border-gold/25 shadow-card;
   }
   .card-hover {
     @apply transition duration-200 hover:shadow-float hover:-translate-y-0.5;
@@ -93,12 +93,12 @@
     @apply card p-5;
   }
   .glass {
-    @apply bg-white/95 backdrop-blur-xl backdrop-saturate-150;
+    @apply bg-ivory/95 backdrop-blur-xl backdrop-saturate-150;
   }
 
   /* Chips & badges */
   .chip {
-    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-high text-on-surface
+    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-low border border-gold/30 text-primary
            text-label-md font-semibold;
   }
   /* Interactive chips (filter/removable) get a full touch target;
@@ -112,11 +112,11 @@
   .badge-neutral { @apply badge bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/15; }
 
   /* Typography helpers */
-  .page-title { @apply text-headline-lg font-bold tracking-tight; }
+  .page-title { @apply font-display text-headline-lg font-bold tracking-tight text-primary; }
   .page-subtitle { @apply text-sm text-on-surface-variant mt-1; }
-  .section-title { @apply text-headline-md font-bold text-on-surface; }
-  .eyebrow { @apply text-label-sm uppercase tracking-[0.08em] text-on-surface-variant; }
-  .divider { @apply h-px bg-outline-variant/60; }
+  .section-title { @apply font-display text-headline-md font-bold text-primary; }
+  .eyebrow { @apply text-label-sm uppercase tracking-[0.28em] font-bold text-[#b07d2b]; }
+  .divider { @apply h-px bg-gradient-to-r from-gold/70 via-orange/40 to-transparent; }
 }
 
 /* Data tables inside cards (admin + partner): quiet header, row hover. */
@@ -230,8 +230,8 @@
   CategoryDetail.jsx.
 */
 /* v2: page titles (h1) keep the brand blue; section headings use ink for hierarchy. */
-h1 { color: #0034b9; }
-h2, h3 { color: #0b1220; }
+h1 { color: #0a1f44; font-family: Georgia, 'Times New Roman', serif; }
+h2, h3 { color: #14213d; }
 
 /* Network status banner fade-out animation */
 @keyframes fade-out-up {
@@ -274,10 +274,10 @@ h2, h3 { color: #0b1220; }
   color-scheme: dark;
 
   /* Surfaces (darkest to lightest) */
-  --yb-bg:          #0B1220;  /* page background                 */
-  --yb-surface-1:   #141C2F;  /* cards, bottom nav, header       */
-  --yb-surface-2:   #1C2640;  /* inputs, chips, secondary btns   */
-  --yb-surface-3:   #26324F;  /* hover / pressed states          */
+  --yb-bg:          #050f24;  /* page background                 */
+  --yb-surface-1:   #0a1f44;  /* cards, bottom nav, header       */
+  --yb-surface-2:   #123064;  /* inputs, chips, secondary btns   */
+  --yb-surface-3:   #1b3d75;  /* hover / pressed states          */
   --yb-border:      rgba(255, 255, 255, 0.08);
   --yb-border-strong: rgba(255, 255, 255, 0.14);
 
@@ -287,9 +287,9 @@ h2, h3 { color: #0b1220; }
   --yb-text-subtle: #8591A9;  /* captions, icons    5.2:1 on card */
 
   /* Brand and status (lightened for dark backgrounds) */
-  --yb-primary:     #7C9EFF;  /* links, active tab  6.6:1 on card */
+  --yb-primary:     #f3d9a4;  /* links, active tab  6.6:1 on card */
   --yb-primary-bg:  rgba(124, 158, 255, 0.14);
-  --yb-secondary:   #FFD54F;
+  --yb-secondary:   #f97316;
   --yb-success:     #4ADE80;
   --yb-warning:     #FCD34D;
   --yb-error:       #FF8A80;

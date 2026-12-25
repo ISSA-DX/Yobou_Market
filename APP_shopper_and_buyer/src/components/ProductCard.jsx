@@ -100,7 +100,7 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
           ? 'bg-emerald-500 text-white'
           : outOfStock || (!onAdd && !needsOptions)
             ? 'bg-surface-high text-on-surface-variant cursor-not-allowed'
-            : 'bg-primary text-white shadow-pop hover:brightness-110'
+            : 'bg-primary text-gold-light ring-1 ring-gold/50 shadow-pop hover:brightness-125'
       }`}
     >
       <Icon
@@ -112,7 +112,7 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
 
   return (
     <div
-      className={`group relative bg-white rounded-lg border border-outline-variant/50 shadow-card hover:shadow-float transition duration-200 overflow-hidden flex ${
+      className={`group relative bg-ivory rounded-xl border border-gold/25 shadow-card hover:shadow-float hover:-translate-y-0.5 transition duration-200 overflow-hidden flex ${
         isHorizontal ? 'flex-row gap-3 p-2.5' : 'flex-col'
       }`}
     >
@@ -159,7 +159,7 @@ export default function ProductCard({ product, onAdd, layout = 'grid' }) {
       {/* Content */}
       <div className={`flex flex-col flex-1 min-w-0 ${isHorizontal ? 'py-0.5' : 'p-3'}`}>
         <Link to={`/product/${product.id}`} className="block">
-          <h3 className="text-sm font-medium text-on-surface line-clamp-2 leading-snug min-h-[2.5rem] group-hover:text-primary transition-colors">
+          <h3 className="text-sm font-semibold text-primary line-clamp-2 leading-snug min-h-[2.5rem] group-hover:text-primary transition-colors">
             {product.name}
           </h3>
         </Link>

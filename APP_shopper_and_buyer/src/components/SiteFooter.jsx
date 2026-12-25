@@ -37,7 +37,7 @@ export default function SiteFooter() {
         <div className="grid grid-cols-[1.4fr_1fr_1fr_1fr] gap-8 py-10 text-sm">
           <div>
             <Link to="/home" className="flex items-center gap-2" aria-label={translate("Yobou home")}>
-              <img src="/yobou-logo-express-horizontal-800.png" alt="Yobou Express" className="h-10 w-auto max-w-[140px] object-contain rounded-lg bg-white px-1.5 py-1 shadow-pop" />
+              <img src="/yobou-logo-express-horizontal-800.png" alt="Yobou Express" className="h-10 w-auto max-w-[140px] object-contain rounded-lg bg-ivory px-1.5 py-1 shadow-pop" />
             </Link>
             <p className="mt-3 text-on-surface-variant max-w-xs leading-relaxed"> {translate("Everyday essentials and the latest tech from approved local sellers — delivered to your door.")} </p>
           </div>

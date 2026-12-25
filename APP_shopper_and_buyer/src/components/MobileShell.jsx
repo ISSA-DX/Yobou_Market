@@ -61,12 +61,12 @@ export default function MobileShell({ tabs = true }) {
       </main>
       {location.pathname !== '/assistant-vocal' && (
         <Link to="/assistant-vocal" aria-label="Assistant vocal Bambara"
-          className="fixed right-4 bottom-24 lg:bottom-6 z-40 bg-primary text-white rounded-full px-5 py-4 text-lg font-bold shadow-lg">🎤 Bambara</Link>
+          className="fixed right-4 bottom-24 lg:bottom-6 z-40 bg-gradient-to-br from-primary-container via-primary to-[#7c2d12] text-gold-light ring-1 ring-gold/60 rounded-full px-5 py-4 text-lg font-bold shadow-float">🎤 Bambara</Link>
       )}
       {isDesktop && <SiteFooter />}
       {tabs && (
       <nav
-        className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-outline-variant/50 shadow-nav z-30"
+        className="lg:hidden fixed bottom-0 inset-x-0 bg-ivory/95 backdrop-blur-xl border-t border-gold/30 shadow-nav z-30"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       >
         <div className="max-w-screen-md mx-auto grid grid-cols-5 px-2">
@@ -82,10 +82,10 @@ export default function MobileShell({ tabs = true }) {
             >
               {({ isActive }) => (
                 <>
-                  <div className={`relative flex items-center justify-center w-14 h-8 rounded-full transition-colors ${isActive ? 'bg-primary/10' : ''}`}>
+                  <div className={`relative flex items-center justify-center w-14 h-8 rounded-full transition-colors ${isActive ? 'bg-primary text-gold-light ring-1 ring-gold/50 shadow-card' : ''}`}>
                     <Icon name={item.icon} fill={isActive} className="text-[22px]" />
                     {item.to === '/cart' && cartCount > 0 && (
-                      <span ref={badgeRef} className="absolute -top-1 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-sale text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
+                      <span ref={badgeRef} className="absolute -top-1 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-orange text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-white">
                         {cartCount > 99 ? '99+' : cartCount}
                       </span>
                     )}

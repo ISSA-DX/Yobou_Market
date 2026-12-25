@@ -128,7 +128,7 @@ export default function Home() {
             <img
               src="/yobou-logo-express-horizontal-800.png"
               alt="Yobou Express"
-              className="h-11 w-auto max-w-[150px] object-contain rounded-lg bg-white px-1.5 py-1"
+              className="h-11 w-auto max-w-[150px] object-contain rounded-lg bg-ivory px-1.5 py-1"
             />
             <span className="leading-tight min-w-0">
               <span className="block font-extrabold tracking-tight truncate">
@@ -151,7 +151,7 @@ export default function Home() {
         >
           <Icon name="search" className="absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" />
           <input
-            className="input rounded-full pl-11 pr-24 h-12 bg-white border-transparent shadow-none text-on-surface"
+            className="input rounded-full pl-11 pr-24 h-12 bg-ivory border-transparent shadow-none text-on-surface"
             placeholder={translate('Search products, brands and categories')}
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -223,7 +223,7 @@ function HeaderIcon({ to, icon, label, count }) {
   return (
     <Link
       to={to}
-      className="relative w-11 h-11 rounded-full flex items-center justify-center hover:bg-white/10"
+      className="relative w-11 h-11 rounded-full flex items-center justify-center hover:bg-ivory/10"
       aria-label={`${label}${count ? ` (${count})` : ''}`}
     >
       <Icon name={icon} className="text-[24px] text-white" />
