@@ -1,6 +1,6 @@
 import StatusBadge from '../../components/StatusBadge';
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../api';
 import Icon from '../../components/Icon';
 import Modal from '../../components/Modal';
@@ -13,6 +13,7 @@ import { useProductLiveSync } from '../../lib/useProductLiveSync';
 import { SURFACES, pinsFromProduct, pinLabel } from '../../lib/placement';
 import { t as translate } from '../../i18n/core';
 import { categoryLabel } from '../../lib/categoryName';
+import { downloadCsv } from '../../lib/csv';
 
 const STATUS_STYLES = {
   LIVE: 'bg-tertiary-container/20 text-tertiary border-0',
@@ -22,8 +23,15 @@ const STATUS_STYLES = {
 
 export default function Products() {
   const currency = 'XOF'; // whole FCFA; ignore stale profile currency
-  const [q, setQ] = useState('');
+  const [searchParams] = useSearchParams();
+  const [q, setQ] = useState(() => searchParams.get('q') || '');
   const [statusFilter, setStatusFilter] = useState('');
+  const [stockFilter, setStockFilter] = useState('');
+  const [selected, setSelected] = useState(() => new Set());
+  const [bulkStock, setBulkStock] = useState(null); // { value }
+  const [bulkBusy, setBulkBusy] = useState(false);
+  // Global search in the shell lands here as /products?q=…
+  useEffect(() => { setQ(searchParams.get('q') || ''); }, [searchParams]);
   const params = new URLSearchParams();
   if (q) params.set('q', q);
   if (statusFilter) params.set('status', statusFilter);
@@ -58,10 +66,13 @@ export default function Products() {
 
   const all = Array.isArray(data?.products) ? data.products : [];
   const products = useMemo(() => {
-    if (!photo) return all;
-    const byId = new Map(all.map((p) => [p.id, p]));
+    const byStock = stockFilter === 'low'
+      ? all.filter((p) => p.stock >= 1 && p.stock <= 5)
+      : stockFilter === 'out' ? all.filter((p) => p.stock === 0) : all;
+    if (!photo) return byStock;
+    const byId = new Map(byStock.map((p) => [p.id, p]));
     return (Array.isArray(photo.matches) ? photo.matches : []).map((m) => byId.get(m?.id)).filter(Boolean);
-  }, [all, photo]);
+  }, [all, photo, stockFilter]);
 
   async function saveStock() {
     const stock = Number(stockValue);
@@ -102,6 +113,46 @@ export default function Products() {
     }
   }
 
+  // Admin-style bulk action, partner-safe: each selected product gets
+  // its own stock change REQUEST — nothing goes live without approval.
+  async function runBulkStock() {
+    const stock = Number(bulkStock?.value);
+    if (!Number.isInteger(stock) || stock < 0) {
+      setActionErr(translate('New stock level must be a whole number, zero or more.'));
+      return;
+    }
+    setBulkBusy(true); setActionErr('');
+    let ok = 0; let failed = 0;
+    for (const id of selected) {
+      try {
+        await api(`/api/products/vendor/${id}/stock`, { method: 'PATCH', body: { stock } });
+        ok += 1;
+      } catch { failed += 1; }
+    }
+    setBulkBusy(false); setBulkStock(null); setSelected(new Set());
+    if (ok) toast.success(translate('{count} stock change(s) submitted for review', { count: ok }));
+    if (failed) setActionErr(translate('{count} stock change(s) could not be submitted.', { count: failed }));
+    refetch();
+  }
+
+  function exportCsv() {
+    downloadCsv('yobou-my-products.csv',
+      ['id', 'name', 'category', 'subcategory', 'price_fcfa', 'stock', 'status'],
+      products.map((p) => [p.id, p.name, p.category, p.subcategory || '', p.priceCents, p.stock, p.status]));
+  }
+
+  const allChecked = products.length > 0 && products.every((p) => selected.has(p.id));
+  function toggleAll() {
+    setSelected(allChecked ? new Set() : new Set(products.map((p) => p.id)));
+  }
+  function toggleOne(id) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
   if (error && !data) {
     return <RetryError message="Couldn't load your products." onRetry={refetch} />;
   }
@@ -113,8 +164,12 @@ export default function Products() {
           <h1 className="text-headline-lg font-bold">{translate("My products")}</h1>
           <p className="text-on-surface-variant text-sm"> {translate("Changes require admin approval before they go live.")} </p>
         </div>
-        <Link to="/products/new" className="btn-primary">
-          <Icon name="add" /> {translate("Add product")} </Link>
+        <div className="flex gap-2 flex-wrap">
+          <button onClick={exportCsv} className="btn-secondary" title={translate('Download the current view as CSV')}>
+            <Icon name="download" /> {translate('Export CSV')} </button>
+          <Link to="/products/new" className="btn-primary">
+            <Icon name="add" /> {translate("Add product")} </Link>
+        </div>
       </div>
 
       {actionErr && (
@@ -148,15 +203,31 @@ export default function Products() {
             </button>
           ))}
         </div>
+        <select aria-label={translate('Stock')} className="input w-auto min-h-[44px]" value={stockFilter} onChange={(e) => setStockFilter(e.target.value)}>
+          <option value="">{translate('Any stock')}</option>
+          <option value="low">{translate('Low (1–5)')}</option>
+          <option value="out">{translate('Out of stock')}</option>
+        </select>
         <PhotoSearchButton endpoint="/api/vendor/products/search-image" onResult={setPhotoFilter} />
       </div>
 
       {photo && <PhotoFilterBanner photo={photo} count={products.length} onClear={() => setPhotoFilter(null)} />}
 
+      {selected.size > 0 && (
+        <div className="card p-3 flex items-center gap-2 flex-wrap">
+          <span className="font-semibold text-sm">{translate('{count} selected', { count: selected.size })}</span>
+          <button onClick={() => setBulkStock({ value: '' })} className="btn-secondary btn-sm">
+            <Icon name="inventory" className="text-[16px]" /> {translate('Request stock change')} </button>
+          <button onClick={() => setSelected(new Set())} className="btn-secondary btn-sm">{translate('Clear selection')}</button>
+          <span className="text-label-md text-on-surface-variant">{translate('Each request needs Yobou admin approval.')}</span>
+        </div>
+      )}
+
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-label-md text-on-surface-variant">
             <tr>
+              <th className="px-4 py-3"><input type="checkbox" checked={allChecked} onChange={toggleAll} aria-label={translate('Select all')} className="w-5 h-5" /></th>
               <th className="px-4 py-3">{translate("Product")}</th>
               <th className="px-4 py-3">{translate("Category")}</th>
               <th className="px-4 py-3">{translate("Price")}</th>
@@ -168,7 +239,7 @@ export default function Products() {
           <tbody>
             {loading && !data && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-on-surface-variant">
+                <td colSpan={7} className="px-4 py-8 text-center text-on-surface-variant">
                   <Icon name="progress_activity" className="text-[24px] animate-spin inline-block" />
                   <span className="ml-2">{translate("Loading products…")}</span>
                 </td>
@@ -177,7 +248,7 @@ export default function Products() {
 
             {!loading && products.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-on-surface-variant">
+                <td colSpan={7} className="px-4 py-8 text-center text-on-surface-variant">
                   {photo ? translate("None of your products look like that photo.") : q ? translate('No products match “{query}”.', { query: q }) : translate("No products yet. Add your first product to get started.")}
                 </td>
               </tr>
@@ -185,6 +256,9 @@ export default function Products() {
 
             {products.map((p) => (
               <tr key={p.id} className="border-t border-outline-variant/20">
+                <td className="px-4 py-3">
+                  <input type="checkbox" checked={selected.has(p.id)} onChange={() => toggleOne(p.id)} aria-label={translate('Select {name}', { name: p.name })} className="w-5 h-5" />
+                </td>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-3">
                     <img
@@ -212,8 +286,11 @@ export default function Products() {
                     className="font-semibold hover:bg-surface-low px-2 py-1 min-h-[40px] min-w-[44px] rounded-md"
                     title={translate("Quick edit stock")}
                   >
-                    {p.stock}
+                    <span className={p.stock === 0 ? 'text-error' : p.stock <= 5 ? 'text-secondary' : ''}>{p.stock}</span>
                   </button>
+                  <div className="mt-1 h-1.5 w-16 rounded-full bg-surface-high overflow-hidden" aria-hidden="true">
+                    <div className={`h-full rounded-full ${p.stock === 0 ? 'bg-error' : p.stock <= 5 ? 'bg-secondary' : 'bg-tertiary'}`} style={{ width: `${Math.min(100, Math.max(4, (p.stock || 0) * 4))}%` }} />
+                  </div>
                 </td>
                 <td className="px-4 py-3">
                   <StatusBadge status={p.status} />
@@ -263,6 +340,29 @@ export default function Products() {
           value={stockValue}
           onChange={(e) => setStockValue(e.target.value)}
           autoFocus
+        />
+      </Modal>
+
+      <Modal
+        open={Boolean(bulkStock)}
+        onClose={() => setBulkStock(null)}
+        title={translate('Request stock change · {count} product(s)', { count: selected.size })}
+        footer={
+          <>
+            <button onClick={() => setBulkStock(null)} className="btn-secondary">{translate("Cancel")}</button>
+            <button onClick={runBulkStock} disabled={bulkBusy} className="btn-primary disabled:opacity-60">
+              {bulkBusy && <Icon name="progress_activity" className="text-[18px] animate-spin" />} {translate("Submit for review")} </button>
+          </>
+        }
+      >
+        <p className="text-sm text-on-surface-variant mb-3">
+          {translate('One change request is created per selected product. Stock changes only after Yobou admin approval.')}
+        </p>
+        <label className="text-label-md text-on-surface-variant">{translate("New stock level")}</label>
+        <input
+          type="number" min="0" className="input mt-1" autoFocus
+          value={bulkStock?.value || ''}
+          onChange={(e) => setBulkStock({ value: e.target.value })}
         />
       </Modal>
 

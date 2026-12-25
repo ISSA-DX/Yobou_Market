@@ -42,6 +42,23 @@ export default function Dashboard() {
       </div>
 
       <p className="text-sm text-on-surface-variant flex gap-2"><Icon name="verified_user" className="text-[18px] text-orange" />{translate("You manage your store only. Prices, products and changes go to Yobou admin for approval.")}</p>
+
+      <div className="card p-4 flex flex-wrap items-center gap-2">
+        <h2 className="font-bold mr-2">{translate('Work queue')}</h2>
+        {[
+          { label: translate('Orders to process'), value: kpis.openOrders || 0, to: '/orders?status=PLACED' },
+          { label: translate('Requests waiting for Yobou'), value: kpis.pendingChanges || 0, to: '/changes' },
+          { label: translate('Deliveries & refunds'), value: null, to: '/operations' },
+        ].map((item) => (
+          <Link key={item.to} to={item.to} className="btn-secondary btn-sm">
+            {item.label}{item.value != null && <span className="chip">{item.value}</span>}
+          </Link>
+        ))}
+        {(kpis.openOrders || 0) + (kpis.pendingChanges || 0) === 0 && (
+          <span className="text-sm text-on-surface-variant">{translate('Nothing waiting.')}</span>
+        )}
+        <span className="ml-auto text-label-md text-on-surface-variant">{translate('Cash on delivery only')} · {translate('Delivery fee to be confirmed')}</span>
+      </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <KPICard label={translate("Products")} value={kpis.products ?? 0} icon="inventory_2" />
         <KPICard label={translate("Live")} value={kpis.live ?? 0} icon="visibility" tone="tertiary" />
@@ -58,8 +75,21 @@ export default function Dashboard() {
         <div className="lg:col-span-2 card p-5">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-bold">{translate("Revenue")}</h2>
-            <div className="chip">
-              <Icon name="calendar_today" className="text-[14px]" /> {translate("Last 14 days")} </div>
+            <div className="flex items-center gap-2">
+              {series.length > 1 && (() => {
+                const first = Number(series[0]?.cents) || 0;
+                const last = Number(series[series.length - 1]?.cents) || 0;
+                const delta = first > 0 ? ((last - first) / first) * 100 : 0;
+                return (
+                  <div className="chip">
+                    <Icon name={delta >= 0 ? 'trending_up' : 'trending_down'} className={`text-[14px] ${delta >= 0 ? 'text-tertiary' : 'text-error'}`} />
+                    {delta >= 0 ? '+' : ''}{delta.toFixed(1)}%
+                  </div>
+                );
+              })()}
+              <div className="chip">
+                <Icon name="calendar_today" className="text-[14px]" /> {translate("Last 14 days")} </div>
+            </div>
           </div>
           <div className="h-48 flex items-end gap-1.5">
             {series.length === 0 ? (

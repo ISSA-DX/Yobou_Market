@@ -1,10 +1,11 @@
 import StatusBadge from '../../components/StatusBadge';
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { formatPrice } from '../../lib/format';
 import { t as translate, getLocale } from '../../i18n/core';
+import { downloadCsv } from '../../lib/csv';
 
 const STATUS_STYLES = {
   PLACED: 'bg-outline-variant/20 text-on-surface-variant',
@@ -39,15 +40,20 @@ const STATUS_CHIPS = [
 
 export default function Orders() {
   const currency = 'XOF'; // whole FCFA; ignore stale profile currency
-  const [statusFilter, setStatusFilter] = useState('');
+  const [searchParams] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState(() => searchParams.get('status') || '');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [q, setQ] = useState('');
+  const [page, setPage] = useState(0);
+  const PAGE_SIZE = 50;
 
   const params = new URLSearchParams();
   if (statusFilter) params.set('status', statusFilter);
   if (from) params.set('from', from);
   if (to) params.set('to', to);
+  params.set('limit', String(PAGE_SIZE));
+  params.set('offset', String(page * PAGE_SIZE));
   const qs = params.toString();
   const apiPath = useMemo(
     () => `/api/orders/vendor/mine${qs ? `?${qs}` : ''}`,
@@ -60,8 +66,7 @@ export default function Orders() {
     const needle = q.toLowerCase();
     orders = orders.filter((o) =>
       String(o.id || '').toLowerCase().includes(needle) ||
-      (o.user?.name || '').toLowerCase().includes(needle) ||
-      (o.user?.email || '').toLowerCase().includes(needle)
+      (o.user?.name || '').toLowerCase().includes(needle)
     );
   }
 
@@ -91,7 +96,7 @@ export default function Orders() {
           {STATUS_CHIPS.map((s) => (
             <button
               key={s.v}
-              onClick={() => setStatusFilter(s.v)}
+              onClick={() => { setStatusFilter(s.v); setPage(0); }}
               className={`px-3.5 py-2 min-h-[44px] rounded-full text-label-md ${
                 statusFilter === s.v ? 'bg-primary text-white' : 'bg-surface-low text-on-surface-variant hover:bg-surface-high'
               }`}
@@ -101,9 +106,9 @@ export default function Orders() {
           ))}
         </div>
         <div className="flex items-center gap-2 text-label-md">
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="input py-1.5 px-3 text-sm min-h-[40px]" aria-label={translate("From")} />
+          <input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(0); }} className="input py-1.5 px-3 text-sm min-h-[40px]" aria-label={translate("From")} />
           <span className="text-on-surface-variant">→</span>
-          <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="input py-1.5 px-3 text-sm min-h-[40px]" aria-label={translate("To")} />
+          <input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(0); }} className="input py-1.5 px-3 text-sm min-h-[40px]" aria-label={translate("To")} />
         </div>
       </div>
 
@@ -159,10 +164,28 @@ export default function Orders() {
         </table>
       </div>
 
-      {data?.total != null && (
-        <div className="text-label-md text-on-surface-variant text-center"> {translate("Showing")} {orders.length} {translate("of")} {data.total}
-        </div>
-      )}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <button
+          onClick={() => downloadCsv('yobou-my-orders.csv',
+            ['order_id', 'date', 'customer', 'items', 'my_total_fcfa', 'payment', 'status'],
+            orders.map((o) => [o.id, o.createdAt, o.user?.name || '', o.items?.length || 0, o.totalCents, o.paymentMethod || '', o.status]))}
+          className="btn-secondary btn-sm"
+          title={translate('Download the current view as CSV')}
+        >
+          <Icon name="download" className="text-[16px]" /> {translate('Export CSV')}
+        </button>
+        {data?.total != null && (
+          <div className="flex items-center gap-2 text-label-md text-on-surface-variant">
+            <span>{translate("Showing")} {orders.length} {translate("of")} {data.total}</span>
+            <button disabled={page === 0} onClick={() => setPage((v) => Math.max(0, v - 1))} className="btn-secondary btn-sm disabled:opacity-50">
+              {translate('Previous')}
+            </button>
+            <button disabled={(page + 1) * PAGE_SIZE >= data.total} onClick={() => setPage((v) => v + 1)} className="btn-secondary btn-sm disabled:opacity-50">
+              {translate('Next')}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

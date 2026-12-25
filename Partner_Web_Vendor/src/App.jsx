@@ -18,18 +18,11 @@ import { t as translate } from './i18n/core';
 // the user navigates there. On cold start the WebView only parses the
 // critical bundle + Login/Register — meaningful on mid-range Android.
 const OnboardingPending = lazy(() => import('./pages/auth/OnboardingPending'));
-const Dashboard = lazy(() => import('./pages/dashboard/Dashboard'));
-const Products = lazy(() => import('./pages/products/Products'));
-const ProductNew = lazy(() => import('./pages/products/ProductNew'));
-const Orders = lazy(() => import('./pages/orders/Orders'));
 const OrderDetail = lazy(() => import('./pages/orders/OrderDetail'));
-const Changes = lazy(() => import('./pages/changes/Changes'));
-const Analytics = lazy(() => import('./pages/analytics/Analytics'));
-const Profile = lazy(() => import('./pages/profile/Profile'));
-const Promotions = lazy(() => import('./pages/promotions/Promotions.jsx'));
-const Notifications = lazy(() => import('./pages/notifications/Notifications'));
 const Courier = lazy(() => import('./pages/courier/Courier'));
-const Payouts = lazy(() => import('./pages/payouts/Payouts'));
+// Shared loaders (routes.js) so the shell can prefetch on hover/focus,
+// exactly like the admin portal.
+import { Dashboard, Products, ProductNew, Orders, Operations, Changes, Analytics, Profile, Promotions, Notifications, Payouts } from './routes';
 const ForgotPassword = lazy(() => import('./pages/auth/PasswordReset').then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('./pages/auth/PasswordReset').then((m) => ({ default: m.ResetPassword })));
 
@@ -111,6 +104,7 @@ export default function App() {
             <Route path="/products/:id/edit" element={<ProductNew />} />
             <Route path="/orders" element={<Orders />} />
             <Route path="/orders/:id/track" element={<OrderDetail />} />
+            <Route path="/operations" element={<Operations />} />
             <Route path="/changes" element={<Changes />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/payouts" element={<Payouts />} />

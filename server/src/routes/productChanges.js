@@ -189,6 +189,22 @@ router.get('/mine', requireAuth, requireApprovedVendor, async (req, res, next) =
   } catch (err) { next(err); }
 });
 
+// Vendor withdraws their own still-pending request. Conditional delete
+// so a concurrent admin approve/reject cannot be overwritten; approved
+// or rejected history can never be erased by the partner.
+router.delete('/:id', requireAuth, requireApprovedVendor, async (req, res, next) => {
+  try {
+    const deleted = await prisma.productChange.deleteMany({
+      where: { id: req.params.id, vendorId: req.user.vendor.id, status: 'PENDING' },
+    });
+    if (deleted.count === 0) return res.status(404).json({ error: 'NOT_FOUND' });
+    await audit(req.user.id, {
+      action: 'product_change.withdraw', entityType: 'product_change', entityId: req.params.id,
+    }).catch(() => {});
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
 // Admin lists all change requests.
 router.get('/', requireAuth, requireRole('ADMIN'), async (req, res, next) => {
   try {

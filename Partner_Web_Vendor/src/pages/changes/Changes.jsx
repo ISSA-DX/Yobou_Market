@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/Icon';
 import { useApi, RetryError } from '../../useApi.jsx';
+import { api } from '../../api';
+import { toast } from '../../lib/toast';
 import { productImage } from '../../lib/productImage';
 import { t as translate, getLocale } from '../../i18n/core';
 
@@ -30,6 +32,19 @@ export default function Changes() {
   const { data, error, loading, refetch } = useApi(apiPath);
 
   const changes = Array.isArray(data?.changes) ? data.changes : [];
+  const [withdrawing, setWithdrawing] = useState(null);
+  async function withdraw(c) {
+    if (withdrawing) return;
+    setWithdrawing(c.id);
+    try {
+      await api(`/api/product-changes/${c.id}`, { method: 'DELETE' });
+      toast.success(translate('Request withdrawn'));
+      refetch();
+    } catch (e) {
+      toast.error(e.data?.message ? translate(e.data.message) : translate('Could not withdraw this request. It may already have been reviewed.'));
+      refetch();
+    } finally { setWithdrawing(null); }
+  }
 
   if (error && !data) {
     return <RetryError message="Couldn't load your change requests." onRetry={refetch} />;
@@ -106,6 +121,15 @@ export default function Changes() {
                     <div className="text-label-md text-on-surface-variant">{translate("Admin note")}</div>
                     <div>{c.adminNote}</div>
                   </div>
+                )}
+                {c.status === 'PENDING' && (
+                  <button
+                    onClick={() => withdraw(c)}
+                    disabled={withdrawing === c.id}
+                    className="btn-secondary btn-sm mt-2 disabled:opacity-60"
+                  >
+                    <Icon name="undo" className="text-[16px]" /> {translate('Withdraw request')}
+                  </button>
                 )}
                 <div className="mt-2 text-label-sm text-on-surface-variant"> {translate("Submitted")} {new Date(c.createdAt).toLocaleString(getLocale())}
                   {c.reviewedAt ? translate(' · Reviewed {date}', { date: new Date(c.reviewedAt).toLocaleString(getLocale()) }) : ''}
