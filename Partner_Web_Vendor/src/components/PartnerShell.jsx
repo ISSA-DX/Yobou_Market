@@ -4,7 +4,8 @@ import { useStore } from '../store';
 import { api } from '../api';
 import { useNotifications } from '../lib/useNotifications';
 import Icon from './Icon';
-import partnerMark from '../assets/yobou-logo-express-mark.svg';
+import partnerMark from '../assets/yobou-partner-mark.svg';
+import partnerLogo from '../assets/yobou-partner-logo.svg';
 import { t as translate, getLocale } from '../i18n/core';
 import { notificationPath } from '../lib/notificationLink';
 import { prefetchRoute } from '../routes';
@@ -191,13 +192,14 @@ export default function PartnerShell() {
     <div className="min-h-screen bg-surface flex">
       {/* Sidebar (desktop) */}
       <aside className="partner-sidebar hidden md:flex flex-col w-64 p-4 sticky top-0 h-screen">
-        <div className="flex items-center gap-2 mb-8">
-          <img src={partnerMark} alt="" className="w-11 h-11 rounded-xl shadow-pop ring-1 ring-gold/50" />
-          <div>
-            <div className="font-display font-bold text-lg">{translate("Yobou Partner")}</div><div className="eyebrow">{translate("Partner space")}</div>
-            <div className="text-label-sm text-on-surface-variant">
-              {user?.vendor?.businessName || translate("Vendor portal")}
-            </div>
+        <div className="mb-6">
+          <div className="partner-logo-card">
+            <img src={partnerLogo} alt="Yobou Partner" className="w-full h-auto" />
+          </div>
+          <div className="partner-awning mt-2" aria-hidden="true" />
+          <div className="mt-3 px-1">
+            <div className="font-display font-bold">{user?.vendor?.businessName || translate("Vendor portal")}</div>
+            <div className="text-label-sm partner-rise font-bold">{translate('Your shop, rising.')}</div>
           </div>
         </div>
         <nav className="flex-1 overflow-y-auto pr-1" aria-label={translate('Menu')}>
@@ -233,7 +235,7 @@ export default function PartnerShell() {
         <header className="sticky top-0 z-10 bg-ivory/90 backdrop-blur border-b border-gold/30">
           <div className="flex items-center justify-between px-4 md:px-8 h-16">
             <div className="md:hidden flex items-center gap-2">
-              <img src={partnerMark} alt="" className="w-9 h-9 rounded-lg shadow-pop ring-1 ring-gold/50" />
+              <img src={partnerMark} alt="Yobou Partner" className="h-9 w-auto rounded-lg bg-white px-1 shadow-pop ring-1 ring-orange/50" />
               <div className="font-bold">{translate("Yobou")} <span className="text-on-surface-variant text-xs font-normal">/ {translate("Partner")}</span></div>
             </div>
             <form

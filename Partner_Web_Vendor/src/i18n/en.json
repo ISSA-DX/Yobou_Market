@@ -1092,6 +1092,8 @@
     "Next": "Next",
     "Withdraw request": "Withdraw request",
     "Request withdrawn": "Request withdrawn",
-    "Could not withdraw this request. It may already have been reviewed.": "Could not withdraw this request. It may already have been reviewed."
+    "Could not withdraw this request. It may already have been reviewed.": "Could not withdraw this request. It may already have been reviewed.",
+    "Your shop, rising.": "Your shop, rising.",
+    "Your shop, rising — one order at a time.": "Your shop, rising — one order at a time."
   }
 }

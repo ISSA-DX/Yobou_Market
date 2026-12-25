@@ -1092,6 +1092,8 @@
     "Next": "Suivant",
     "Withdraw request": "Retirer la demande",
     "Request withdrawn": "Demande retirée",
-    "Could not withdraw this request. It may already have been reviewed.": "Impossible de retirer cette demande. Elle a peut-être déjà été examinée."
+    "Could not withdraw this request. It may already have been reviewed.": "Impossible de retirer cette demande. Elle a peut-être déjà été examinée.",
+    "Your shop, rising.": "Ta boutique grandit.",
+    "Your shop, rising — one order at a time.": "Ta boutique grandit, commande après commande."
   }
 }
