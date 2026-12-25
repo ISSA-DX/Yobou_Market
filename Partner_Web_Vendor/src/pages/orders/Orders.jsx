@@ -29,6 +29,7 @@ const PAYMENT_LABELS = {
 
 const STATUS_CHIPS = [
   { v: '', label: 'All' },
+  { v: 'PLACED', label: 'To prepare' },
   { v: 'PAID', label: 'Paid' },
   { v: 'PROCESSING', label: 'Processing' },
   { v: 'SHIPPED', label: 'Shipped' },
@@ -72,7 +73,7 @@ export default function Orders() {
     <div className="space-y-5">
       <div>
         <h1 className="text-headline-lg font-bold">{translate("Orders")}</h1>
-        <p className="text-on-surface-variant text-sm"> {translate("Orders containing your products. You can ship + cancel from the detail page.")} </p>
+        <p className="text-on-surface-variant text-sm"> {translate("Prepare orders, follow your requests — Yobou admin approves changes.")} </p>
       </div>
 
       <div className="card p-3 flex items-center gap-2 flex-wrap">
@@ -91,7 +92,7 @@ export default function Orders() {
             <button
               key={s.v}
               onClick={() => setStatusFilter(s.v)}
-              className={`px-3 py-1.5 min-h-[40px] rounded-full text-label-md ${
+              className={`px-3.5 py-2 min-h-[44px] rounded-full text-label-md ${
                 statusFilter === s.v ? 'bg-primary text-white' : 'bg-surface-low text-on-surface-variant hover:bg-surface-high'
               }`}
             >
@@ -116,7 +117,7 @@ export default function Orders() {
               <th className="px-4 py-3">{translate("Total")}</th>
               <th className="px-4 py-3">{translate("Payment")}</th>
               <th className="px-4 py-3">{translate("Status")}</th>
-              <th className="px-4 py-3">{translate("Tracking")}</th>
+              <th className="px-4 py-3">{translate("Next step")}</th>
             </tr>
           </thead>
           <tbody>
@@ -134,7 +135,7 @@ export default function Orders() {
               </tr>
             )}
             {orders.map((o) => (
-              <tr key={o.id} className="border-t border-outline-variant/20 hover:bg-surface-low">
+              <tr key={o.id} className="order-card border-t border-gold/20 hover:bg-surface-low">
                 <td className="px-4 py-3">
                   <Link to={`/orders/${o.id}/track`} className="font-semibold hover:text-primary">
                     #{String(o.id || '').slice(-8).toUpperCase()}
@@ -151,9 +152,7 @@ export default function Orders() {
                 <td className="px-4 py-3">
                   <StatusBadge status={o.status} />
                 </td>
-                <td className="px-4 py-3 text-on-surface-variant text-label-md">
-                  {o.carrier ? `${o.carrier}${o.trackingNumber ? ` · ${o.trackingNumber}` : ''}` : '—'}
-                </td>
+                <td className="px-4 py-3"><Link to={`/orders/${o.id}/track`} className="btn-primary btn-sm"><Icon name="arrow_forward" className="text-[16px]" />{translate("Open order")}</Link></td>
               </tr>
             ))}
           </tbody>

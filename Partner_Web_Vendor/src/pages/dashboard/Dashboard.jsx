@@ -32,16 +32,16 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
+      <div className="partner-hero card p-5 md:p-7 flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-headline-lg font-bold"> {translate("Welcome")}{user?.name ? `, ${user.name.split(' ')[0]}` : ''} 👋
+          <h1 className="text-headline-lg font-bold"> {translate("Welcome")}{user?.name ? `, ${user.name.split(' ')[0]}` : ''} 
           </h1>
-          <p className="text-on-surface-variant text-sm">{user?.vendor?.businessName || translate("Your store")} {translate("· last 14 days")}</p>
+          <p className="text-gold-light text-sm">{user?.vendor?.businessName || translate("Your store")} {translate("· last 14 days")}</p>
         </div>
-        <Link to="/products/new" className="btn-primary">
-          <Icon name="add" /> {translate("Add product")} </Link>
+        <div className="flex gap-2 flex-wrap"><Link to="/orders" className="btn-primary"><Icon name="receipt_long" /> {translate("Process orders")}</Link><Link to="/products/new" className="btn-secondary"><Icon name="add" /> {translate("Make a request")}</Link></div>
       </div>
 
+      <p className="text-sm text-on-surface-variant flex gap-2"><Icon name="verified_user" className="text-[18px] text-orange" />{translate("You manage your store only. Prices, products and changes go to Yobou admin for approval.")}</p>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <KPICard label={translate("Products")} value={kpis.products ?? 0} icon="inventory_2" />
         <KPICard label={translate("Live")} value={kpis.live ?? 0} icon="visibility" tone="tertiary" />
@@ -90,10 +90,10 @@ export default function Dashboard() {
             {[
               { icon: 'add_box', label: translate("New product"), to: '/products/new' },
               { icon: 'receipt_long', label: translate("Orders"), to: '/orders' },
-              { icon: 'pending_actions', label: translate("Changes"), to: '/changes' },
+              { icon: 'pending_actions', label: translate("My requests"), to: '/changes' },
               { icon: 'monitoring', label: translate("Analytics"), to: '/analytics' },
             ].map((a) => (
-              <Link key={a.to} to={a.to} className="card p-4 flex flex-col items-center gap-2 hover:shadow-float">
+              <Link key={a.to} to={a.to} className="partner-action card p-4 flex flex-col items-center justify-center gap-2 hover:shadow-float">
                 <Icon name={a.icon} className="text-primary text-[24px]" />
                 <span className="text-label-md font-semibold text-center">{a.label}</span>
               </Link>

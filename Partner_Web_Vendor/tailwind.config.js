@@ -1,5 +1,5 @@
 /** @type {import('tailwindcss').Config} */
-// Yobou Design System v2 — design tokens.
+// Yobou Premium Design — navy / orange / gold on ivory (customer app).
 // IDENTICAL in APP_shopper_and_buyer, Partner_Web_Vendor and
 // Internal_Web_Admin: change all three together so the whole system
 // stays one product. Component classes live in src/styles/index.css
@@ -12,30 +12,36 @@ export default {
       colors: {
         // Neutral, slightly cool canvas — lets product imagery and the
         // brand blue carry the colour instead of a blue-tinted page.
-        surface: '#f6f7fb',
-        'surface-dim': '#dfe3ec',
+        surface: '#f7f2e8',
+        'surface-dim': '#e8dfcd',
         'surface-bright': '#ffffff',
         'surface-lowest': '#ffffff',
-        'surface-low': '#f1f4f9',
-        'surface-container': '#eaeef6',
-        'surface-high': '#e6ebf5',
-        'surface-highest': '#d9e1f0',
+        'surface-low': '#f3ecdd',
+        'surface-container': '#efe6d4',
+        'surface-high': '#eadfc8',
+        'surface-highest': '#e0d0ae',
         // Ink text: near-black with a hint of navy (never pure #000).
-        ink: '#0b1220',
-        'on-surface': '#0b1220',
-        'on-surface-variant': '#5b6478',
-        outline: '#8a93a6',
-        'outline-variant': '#d5dae5',
+        ink: '#0a1f44',
+        'on-surface': '#14213d',
+        'on-surface-variant': '#6b6455',
+        outline: '#a89a7d',
+        'outline-variant': '#ddd2ba',
         // Brand
-        primary: '#0034b9',
-        'primary-container': '#0047f1',
+        primary: '#0a1f44',
+        'primary-container': '#123064',
         'on-primary': '#ffffff',
-        'inverse-primary': '#b8c3ff',
+        'inverse-primary': '#f3d9a4',
+        navy: '#0a1f44',
+        'navy-deep': '#050f24',
+        gold: '#c9a24b',
+        'gold-light': '#f3d9a4',
+        orange: '#f97316',
+        ivory: '#fdfbf7',
         // Accents
-        secondary: '#fdc003',
-        'on-secondary': '#261a00',
-        tertiary: '#047a3a',
-        'tertiary-container': '#0a9150',
+        secondary: '#c9a24b',
+        'on-secondary': '#0a1f44',
+        tertiary: '#c2410c',
+        'tertiary-container': '#f97316',
         'on-tertiary': '#ffffff',
         // Status
         success: '#10b981',
@@ -59,6 +65,7 @@ export default {
       },
       fontFamily: {
         sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+        display: ['Georgia', '"Times New Roman"', 'serif'],
       },
       fontSize: {
         display: ['32px', { lineHeight: '40px', fontWeight: '800', letterSpacing: '-0.025em' }],
@@ -73,9 +80,9 @@ export default {
         sm: '0.375rem',
         DEFAULT: '0.5rem',
         md: '0.75rem',
-        lg: '1rem',
-        xl: '1.25rem',
-        '2xl': '1.5rem',
+        lg: '1.25rem',
+        xl: '1.5rem',
+        '2xl': '1.875rem',
         full: '9999px',
       },
       spacing: {
@@ -84,9 +91,9 @@ export default {
       },
       boxShadow: {
         // Layered, neutral shadows: a crisp contact shadow + a soft ambient one.
-        card: '0 1px 2px rgba(16, 24, 40, 0.04), 0 2px 8px -2px rgba(16, 24, 40, 0.06)',
-        float: '0 4px 6px -2px rgba(16, 24, 40, 0.05), 0 16px 32px -8px rgba(16, 24, 40, 0.14)',
-        pop: '0 2px 4px rgba(0, 52, 185, 0.18), 0 8px 20px -6px rgba(0, 52, 185, 0.45)',
+        card: '0 1px 2px rgba(10,31,68,.05), 0 10px 28px -12px rgba(10,31,68,.18)',
+        float: '0 6px 12px -4px rgba(10,31,68,.08), 0 24px 48px -16px rgba(10,31,68,.28)',
+        pop: '0 2px 6px rgba(10,31,68,.22), 0 12px 28px -8px rgba(249,115,22,.45)',
         nav: '0 -1px 0 rgba(16, 24, 40, 0.06), 0 -8px 24px -12px rgba(16, 24, 40, 0.12)',
       },
       keyframes: {

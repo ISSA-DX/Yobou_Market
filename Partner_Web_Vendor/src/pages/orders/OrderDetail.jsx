@@ -135,6 +135,7 @@ export default function OrderDetail() {
         </div>
       </div>
 
+      <div className="partner-hero card p-4 flex items-center gap-3"><Icon name="task_alt" className="text-[26px] text-gold-light" /><div><div className="eyebrow">{translate("Next step")}</div><div className="font-semibold">{translate(courier ? "Prepare the items for courier pickup." : canShip ? "Mark shipped when the parcel leaves." : canDeliver ? "Waiting for delivery confirmation." : "Nothing to do.")}</div></div></div>
       {order.delivery && <LiveTracking orderId={order.id} title={translate("Courier pickup")} />}
 
       {err && (
