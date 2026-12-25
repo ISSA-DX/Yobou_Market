@@ -27,35 +27,35 @@ const SWIPE_THRESHOLD_PX = 40;
 const TYPE_META = {
   lifestyle: {
     tag: 'Product in use', tagIcon: 'photo_camera', icon: 'shopping_bag',
-    gradient: 'from-[#091F52] via-[#1450b4] to-[#7a3a10]',
+    gradient: 'from-[#050f24] via-[#0a1f44] to-[#7c2d12]',
   },
   deal: {
     tag: "Today's deal", tagIcon: 'bolt', icon: 'local_offer',
-    gradient: 'from-[#6d1a00] via-[#a83e00] to-[#F58220]',
+    gradient: 'from-[#050f24] via-[#0a1f44] to-[#7c2d12]',
   },
   new_arrivals: {
     tag: 'New arrivals', tagIcon: 'auto_awesome', icon: 'inventory_2',
-    gradient: 'from-[#063b2e] via-[#0b7a55] to-[#0e9f6e]',
+    gradient: 'from-[#050f24] via-[#0a1f44] to-[#7c2d12]',
   },
   local_shops: {
     tag: 'Local shops', tagIcon: 'storefront', icon: 'storefront',
-    gradient: 'from-[#2b1055] via-[#5b21b6] to-[#9d2c6e]',
+    gradient: 'from-[#050f24] via-[#0a1f44] to-[#7c2d12]',
   },
   category_spotlight: {
     tag: 'Category spotlight', tagIcon: 'grid_view', icon: 'grid_view',
-    gradient: 'from-[#082f49] via-[#0369a1] to-[#0284c7]',
+    gradient: 'from-[#050f24] via-[#0a1f44] to-[#7c2d12]',
   },
   trust_cod: {
     tag: 'Cash on delivery', tagIcon: 'payments', icon: 'local_shipping',
-    gradient: 'from-[#111827] via-[#1f2a44] to-[#7a3a10]',
+    gradient: 'from-[#050f24] via-[#0a1f44] to-[#7c2d12]',
   },
   seller_recruitment: {
     tag: 'For sellers', tagIcon: 'sell', icon: 'storefront',
-    gradient: 'from-[#4a044e] via-[#86198f] to-[#b45309]',
+    gradient: 'from-[#050f24] via-[#0a1f44] to-[#7c2d12]',
   },
   seasonal: {
     tag: 'Seasonal picks', tagIcon: 'celebration', icon: 'celebration',
-    gradient: 'from-[#3b2f04] via-[#7c5c00] to-[#b45309]',
+    gradient: 'from-[#050f24] via-[#0a1f44] to-[#7c2d12]',
   },
 };
 
@@ -187,7 +187,7 @@ export default function HeroCarousel({ slides = [] }) {
         }
       }}
     >
-      <div className="relative overflow-hidden rounded-3xl shadow-pop [touch-action:pan-y] select-none">
+      <div className="relative overflow-hidden rounded-[30px] shadow-float ring-1 ring-gold/30 [touch-action:pan-y] select-none">
         <div
           className="flex"
           style={{
@@ -198,7 +198,7 @@ export default function HeroCarousel({ slides = [] }) {
           {slides.map((slide, i) => {
             const meta = TYPE_META[slide.type] || TYPE_META.lifestyle;
             const slideKey = slide.id ?? `${slide.to}-${i}`;
-            const hasImage = Boolean(slide.imageUrl) && !failedImages.has(slideKey);
+            const hasImage = Boolean(slide.imageUrl) && !dataSaver && !failedImages.has(slideKey);
             const fullBleed = hasImage && FULL_BLEED_TYPES.has(slide.type);
             const title = text(slide.title, slide.titleRaw);
             return (
@@ -220,12 +220,14 @@ export default function HeroCarousel({ slides = [] }) {
                       loading={i === 0 ? 'eager' : 'lazy'}
                       decoding="async"
                       draggable={false}
+                      style={slide.imagePosition ? { objectPosition: slide.imagePosition } : undefined}
                       className="absolute inset-0 h-full w-full object-cover"
                       onError={() => setFailedImages((prev) => new Set(prev).add(slideKey))}
                     />
                     {/* Readability gradient over the lifestyle photo. */}
-                    <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10" aria-hidden="true" />
-                    <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#091F52]/55 via-transparent to-transparent" aria-hidden="true" />
+                    <span className="pointer-events-none absolute inset-0" style={{background:'linear-gradient(102deg,rgba(5,15,36,.96) 0%,rgba(10,31,68,.85) 40%,rgba(10,31,68,.40) 62%,rgba(249,115,22,.13) 82%,transparent 96%)'}} aria-hidden="true" />
+                    <span className="pointer-events-none absolute inset-0 opacity-[0.16]" style={{background:'repeating-linear-gradient(45deg,transparent 0 10px,rgba(201,162,75,.13) 10px 11px),repeating-linear-gradient(-45deg,transparent 0 10px,rgba(255,255,255,.08) 10px 11px)'}} aria-hidden="true" />
+                    <span className="pointer-events-none absolute inset-3 rounded-[22px] border border-gold/50" aria-hidden="true" />
                   </>
                 ) : (
                   <>
@@ -238,10 +240,10 @@ export default function HeroCarousel({ slides = [] }) {
                     )}
                   </>
                 )}
-                <div className="relative z-10 flex min-h-[232px] lg:min-h-[320px] items-end gap-4 p-5 lg:p-10">
-                  <div className={`min-w-0 ${fullBleed || !hasImage ? 'max-w-[86%] sm:max-w-[72%]' : 'flex-1'}`}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-sm text-label-sm font-bold uppercase tracking-wide">
+                <div className="relative z-10 flex min-h-[320px] sm:min-h-[348px] lg:min-h-[400px] items-end gap-4 p-7 lg:p-12">
+                  <div className={`min-w-0 ${fullBleed || !hasImage ? 'max-w-[68%] sm:max-w-[60%]' : 'flex-1'}`}>
+                    <div className="absolute left-7 top-7 lg:left-12 lg:top-10 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-navy/40 border border-gold/60 backdrop-blur-md text-gold-light text-[10px] font-bold uppercase tracking-[0.28em]">
                         <Icon name={slide.tagIcon || meta.tagIcon} className="text-[14px]" fill />
                         {text(slide.tag, slide.tagRaw) || translate(meta.tag)}
                       </span>
@@ -249,19 +251,21 @@ export default function HeroCarousel({ slides = [] }) {
                         <CountdownChip endsAt={slide.endsAt} active={i === safeIndex} />
                       )}
                     </div>
+                    {slide.kicker && <div className="mt-5 text-[10px] font-bold uppercase tracking-[0.32em] text-[#f0b26b]">{text(slide.kicker, slide.kickerRaw)}</div>}
                     {/* text-white: overrides the global h2 colour on navy. */}
-                    <h2 className={`mt-2 font-extrabold leading-tight text-white line-clamp-2 ${hasImage && !fullBleed ? 'text-[21px] sm:text-headline-md lg:text-4xl' : 'text-[26px] lg:text-4xl'}`}>
+                    <h2 className={`mt-2 font-display font-bold leading-[1.12] text-white line-clamp-3 ${hasImage && !fullBleed ? 'text-[21px] sm:text-headline-md lg:text-4xl' : 'text-[34px] sm:text-[37px] lg:text-5xl'}`}>
                       {title}
                     </h2>
+                    <span className="mt-4 block h-0.5 w-11 rounded bg-gradient-to-r from-gold to-orange" aria-hidden="true" />
                     {slide.subtitle && (
-                      <p className="mt-1.5 text-sm lg:text-base text-white/90 line-clamp-2">
+                      <p className="mt-3 text-sm lg:text-base font-medium tracking-wide text-[#fde8cf] line-clamp-2">
                         {text(slide.subtitle, slide.subtitleRaw)}
                       </p>
                     )}
-                    <span className="mt-4 inline-flex min-h-[44px] items-center gap-1 bg-[#F58220] text-white font-bold px-5 py-2.5 rounded-full text-sm shadow-card">
+                    {!slide.rowTitle && (<span className="mt-5 inline-flex min-h-[44px] items-center gap-1 bg-navy/85 border border-gold/70 text-gold-light font-bold uppercase tracking-[0.08em] px-6 py-2.5 rounded-full text-xs shadow-card backdrop-blur-sm">
                       {text(slide.cta, slide.ctaRaw) || translate('Discover')}
                       <Icon name="arrow_forward" className="text-[16px]" />
-                    </span>
+                    </span>)}
                   </div>
                   {hasImage && !fullBleed && (
                     <img
@@ -275,6 +279,16 @@ export default function HeroCarousel({ slides = [] }) {
                     />
                   )}
                 </div>
+                {slide.rowTitle && (
+                  <div className="relative z-10 flex items-center gap-3 bg-ivory px-5 py-4 text-primary">
+                    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#123064] via-navy to-[#7c2d12] font-display text-2xl font-bold text-gold-light ring-1 ring-gold/60" aria-hidden="true">Y</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-display text-lg font-bold">{text(slide.rowTitle, slide.rowTitleRaw)}</span>
+                      {slide.rowSubtitle && <span className="block truncate text-xs tracking-wide text-on-surface-variant">{text(slide.rowSubtitle, slide.rowSubtitleRaw)}</span>}
+                    </span>
+                    <span className="shrink-0 rounded-full bg-navy px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-gold-light ring-1 ring-gold/60">{text(slide.cta, slide.ctaRaw) || translate('Discover')}</span>
+                  </div>
+                )}
               </Link>
             );
           })}
@@ -285,7 +299,7 @@ export default function HeroCarousel({ slides = [] }) {
           <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20" aria-hidden="true">
             <div
               key={autoPlaying ? `${safeIndex}-${cycle}-${durationMs}` : 'paused'}
-              className="h-full bg-[#F58220]"
+              className="h-full bg-gradient-to-r from-gold to-orange"
               style={autoPlaying
                 ? { animation: `yobou-hero-progress ${durationMs}ms linear forwards` }
                 : { width: `${((safeIndex + 1) / count) * 100}%` }}
@@ -307,7 +321,7 @@ export default function HeroCarousel({ slides = [] }) {
                 onClick={() => { pause(); setIndex(i); resumeSoon(); }}
                 className="h-11 w-11 shrink-0 flex items-center justify-center"
               >
-                <span className={`h-2 rounded-full transition-all ${i === safeIndex ? 'w-6 bg-[#F58220]' : 'w-2 bg-outline-variant'}`} />
+                <span className={`h-2 rounded-full transition-all ${i === safeIndex ? 'w-9 h-[3px] bg-gradient-to-r from-gold to-orange' : 'w-2 bg-outline-variant'}`} />
               </button>
             ))}
           </div>

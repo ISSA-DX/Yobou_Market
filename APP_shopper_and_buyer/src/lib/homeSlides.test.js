@@ -124,12 +124,12 @@ test('default slides: creative types, honest copy, in-app links', () => {
   const slides = defaultHomeSlides();
   assert.deepEqual(
     slides.map((s) => s.type),
-    ['lifestyle', 'category_spotlight', 'local_shops', 'trust_cod', 'seller_recruitment'],
+    ['lifestyle', 'category_spotlight', 'lifestyle', 'trust_cod', 'seller_recruitment'],
   );
   for (const slide of slides) {
     assert.ok(slide.title && slide.subtitle && slide.cta, slide.id);
     assert.match(slide.to, /^\//, slide.id);
-    assert.equal(slide.imageUrl, undefined, slide.id);
+    if (slide.imageUrl) assert.match(slide.imageUrl, /^\/hero\//, slide.id);
     assert.equal(slide.endsAt, undefined, slide.id);
     // No invented products, prices, discounts or urgency.
     assert.doesNotMatch(
