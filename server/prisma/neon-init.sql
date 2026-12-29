@@ -816,3 +816,15 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
 -- Single active MAIN admin (partial unique index; Prisma cannot express it)
 CREATE UNIQUE INDEX IF NOT EXISTS "one_main_admin" ON "AdminGrant" ("tier") WHERE "tier" = 'MAIN' AND "status" = 'ACTIVE';
+
+
+-- 2026-12-30: also applied at every start by src/lib/schemaUpgrade.js
+ALTER TABLE "ProductChange" ADD COLUMN IF NOT EXISTS "baseStock" INTEGER;
+ALTER TABLE "ProductChange" ADD COLUMN IF NOT EXISTS "proposedClears" TEXT;
+CREATE TABLE IF NOT EXISTS "PlatformSetting" (
+  "key" TEXT NOT NULL,
+  "value" TEXT NOT NULL,
+  "updatedById" TEXT,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "PlatformSetting_pkey" PRIMARY KEY ("key")
+);

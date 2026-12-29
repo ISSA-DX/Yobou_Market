@@ -235,7 +235,10 @@ router.patch('/:productId', async (req, res, next) => {
       return res.json({ ok: true });
     }
 
-    const product = await prisma.product.findUnique({ where: { id: req.params.productId } });
+    const product = await prisma.product.findUnique({
+      where: { id: req.params.productId },
+      include: { vendor: { select: { status: true } } },
+    });
     if (!product) return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
     if (product.status !== 'LIVE' || (product.vendor && product.vendor.status !== 'APPROVED')) return res.status(400).json({ error: 'PRODUCT_NOT_AVAILABLE' });
 

@@ -15,7 +15,7 @@
  * caller passes { force: true } or RATE_LIMIT_IN_DEV=1 is set. The
  * per-account loginGuard is always on.
  */
-function rateLimit({ windowMs = 60_000, max, maxRequests, name, category, force = false } = {}) {
+function rateLimit({ windowMs = 60_000, max, maxRequests, name, category, force = false, keyOf } = {}) {
   const limit = max ?? maxRequests ?? 30;
   const label = name || category || 'default';
   const hits = new Map(); // key → { count, resetAt }
@@ -29,7 +29,8 @@ function rateLimit({ windowMs = 60_000, max, maxRequests, name, category, force 
     const env = process.env.NODE_ENV;
     const relaxed = env === 'test' || (env === 'development' && process.env.RATE_LIMIT_IN_DEV !== '1');
     if (relaxed && !force) return next();
-    const key = `${label}:${req.ip || req.socket?.remoteAddress || 'unknown'}`;
+    // keyOf: count per account instead of per IP (shared carrier addresses).
+    const key = `${label}:${keyOf?.(req) || req.ip || req.socket?.remoteAddress || 'unknown'}`;
     const now = Date.now();
     let entry = hits.get(key);
     if (!entry || entry.resetAt <= now) {

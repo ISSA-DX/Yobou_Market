@@ -267,6 +267,8 @@ app.use('/api/vendor', merchRoutes.vendorRouter);
 const homeRoutes = require('./routes/home');
 app.use('/api', homeRoutes.publicRouter);
 app.use('/api/admin', homeRoutes.adminRouter);
+// Bambara voice shopping (routes/voice.js).
+app.use('/api/voice', require('./routes/voice'));
 // Search by photo (routes/visualSearch.js).
 const visualSearchRoutes = require('./routes/visualSearch');
 app.use('/api', visualSearchRoutes.publicRouter);
