@@ -338,3 +338,71 @@ line (fails) and one that only appends (passes).
 
 ### Next steps
 None new.
+
+---
+
+## Entry 006 — 2026-12-30 — Admin control, partner limits, live updates, Bambara voice shopping
+- Commit(s): `226cd43`..the commit adding this entry · PR: not opened yet · Branch: feat/admin-control-partner-limits
+- Type: feature, fix
+- Areas: server, shopper, web, admin, partner, android, docs
+- Author: Claude (AI assistant), for Issa
+
+### What changed
+- Admin permissions are enforced on the server for every admin route
+  (before, a delegate with no permissions could approve payouts). New
+  admin pages: Platform rules, Team. Stores can be suspended and reopened.
+- Partner limits, all set by the admin: products, waiting changes,
+  discount, payout hold and minimum, cash debt, self-delivery, instant
+  stock.
+- Fixed: suspended stores kept selling; old approvals restored stock that
+  had been sold; approving a product deletion crashed; cancel and ship
+  could both succeed; admins could skip the courier's delivery code;
+  visitors without an account got no live product updates.
+- Bambara voice assistant v5: searches, fills the basket, reads it back,
+  sends and cancels real orders by voice, proposes products, answers free
+  questions. New design-system part KAN (docs/DESIGN-KAN.md). Phone users
+  who choose Bamanankan open straight on it.
+- Voice API `/api/voice/*`: one `DJELIA_API_KEY` is enough
+  (docs/BAMBARA-MODEL.md); training kit in `training/bambara`.
+- Database additions are applied at start on PostgreSQL
+  (`server/src/lib/schemaUpgrade.js`), also with SKIP_DB_PUSH=1.
+- The web version did not build on main (missing design tokens), which
+  stops the Pages deploy workflow; fixed.
+
+### Why
+The owner asked for an audit of the admin and partner platforms, limits
+that keep the business healthy, and shopping for people who do not read.
+
+### Key files
+`server/src/lib/{adminPermissions,platformRules,partnerLimits,voice,schemaUpgrade}.js`,
+`APP_shopper_and_buyer/src/pages/voice/*`, `APP_shopper_and_buyer/src/components/kan/KanVoice.jsx`.
+
+### Verification
+Server tests 334/334; shopper unit tests 61/61; i18n tests; five web
+builds. Browser: 21 checks of admin/partner/customer staying in step and
+12 of voice shopping, on a phone-size screen against a local API;
+microphone recording checked with a simulated microphone and a stand-in
+for Djelia. Database additions checked on an in-memory PostgreSQL.
+Not tested: real Bambara speech, the real Djelia service, a real Android
+phone, the live Neon database, `training/bambara/serve.py`.
+
+### Decisions and notes
+- Voice orders need no account (replaces the v4 rule "must be connected").
+- Payouts are held 7 days after delivery by default; change in Platform
+  rules.
+- Voice orders send city "Bamako" until launch cities are decided.
+- Bambara lines written by the AI are drafts until Issa corrects them.
+
+### Status of earlier next steps
+- NS-007: in progress (neighbourhood and landmark exist; no map pin).
+- NS-015: in progress (payout hold and cash limits done; partner identity
+  checks and cash reconciliation open).
+- Others: not reviewed in this entry.
+
+### Next steps
+- NS-018 [P0] Create a Djelia key, set `DJELIA_API_KEY` on the API, test with ten native speakers — accept only if no order is placed without ɔwɔ.
+- NS-019 [P0] Issa corrects the Bambara in `phrases.js` and the proposals in `dialogue.js`, then records them — a wrong sentence costs trust.
+- NS-020 [P1] Build the APK and try the voice on a low-cost Android phone with a real microphone.
+- NS-021 [P1] Logistics platform: dispatch by zone, delivery fees, failed deliveries and returns, courier cash settlement.
+- NS-022 [P1] Login lockout counts per email, so anyone can lock the admin out for 15 minutes; count per email and address together.
+- NS-023 [P2] Record market speech from 30+ people and fine-tune our own model (docs/BAMBARA-MODEL.md).
