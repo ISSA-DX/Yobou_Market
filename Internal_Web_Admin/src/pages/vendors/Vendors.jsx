@@ -27,9 +27,16 @@ export default function Vendors() {
 
   async function decide(id, status) {
     if (deciding) return;
+    // Suspending takes the store and all its products offline at once, so
+    // ask why: the partner sees the reason in their inbox.
+    let reason;
+    if (status === 'SUSPENDED') {
+      reason = window.prompt(translate('Why are you suspending this store? The partner will see this. All its products leave the customer app immediately.'));
+      if (!reason || !reason.trim()) return;
+    }
     setDeciding(id);
     try {
-      await api(`/api/vendors/${id}/status`, { method: 'PATCH', body: { status } });
+      await api(`/api/vendors/${id}/status`, { method: 'PATCH', body: { status, ...(reason ? { reason: reason.trim() } : {}) } });
       await load();
     } catch {
       setError(translate("Could not update vendor status."));
@@ -57,7 +64,7 @@ export default function Vendors() {
       )}
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar">
-        {['PENDING', 'APPROVED', 'REJECTED', 'ALL'].map((id) => (
+        {['PENDING', 'APPROVED', 'SUSPENDED', 'REJECTED', 'ALL'].map((id) => (
           <button
             key={id}
             onClick={() => setFilter(id)}
@@ -107,7 +114,14 @@ export default function Vendors() {
               </div>
             )}
             {v.status !== 'PENDING' && (
-              <div className="flex gap-2 pt-2">
+              <div className="flex gap-2 pt-2 flex-wrap">
+                {v.status === 'APPROVED' ? (
+                  <button onClick={() => decide(v.id, 'SUSPENDED')} disabled={deciding === v.id} className="btn-secondary flex-1 py-2 min-h-[44px] text-error disabled:opacity-60">
+                    <Icon name="block" /> {translate("Suspend store")} </button>
+                ) : (
+                  <button onClick={() => decide(v.id, 'APPROVED')} disabled={deciding === v.id} className="btn-primary flex-1 py-2 min-h-[44px] disabled:opacity-60">
+                    <Icon name="check" /> {v.status === 'SUSPENDED' ? translate("Reopen store") : translate("Approve")} </button>
+                )}
                 <button onClick={() => decide(v.id, 'PENDING')} disabled={deciding === v.id} className="btn-ghost flex-1 py-2 min-h-[44px] disabled:opacity-60"> {translate("Reset to pending")} </button>
               </div>
             )}

@@ -10,14 +10,15 @@ import { formatPrice } from '../../lib/format';
 export default function Dashboard() {
   const kpiApi = useApi('/api/admin/kpis');
   const revApi = useApi('/api/admin/revenue-by-day');
-  const ordersApi = useApi('/api/orders?limit=5');
+  // Every customer's orders. (/api/orders is "my own purchases".)
+  const ordersApi = useApi('/api/admin/orders?limit=5');
 
   const kpis = kpiApi.data || { totalOrders: 0, totalRevenueCents: 0, totalVendors: 0, pendingVendors: 0, pendingChanges: 0, pendingRefunds: 0 };
   const series = revApi.data?.series || [];
   const recentOrders = ordersApi.data?.orders || [];
 
   const loading = kpiApi.loading && !kpiApi.data;
-  const error = (kpiApi.error && !kpiApi.data) || (revApi.error && !revApi.data) || (ordersApi.error && !ordersApi.data);
+  const error = (kpiApi.error && !kpiApi.data) || (revApi.error && !revApi.data);
 
   if (error) {
     return <RetryError message="Couldn't load the admin dashboard." onRetry={() => { kpiApi.refetch(); revApi.refetch(); ordersApi.refetch(); }} />;
@@ -36,7 +37,7 @@ export default function Dashboard() {
           <Icon name="calendar_today" className="text-[16px]" /> {translate("Last 14 days")} </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6 gap-4">
         <KPICard label={translate("Total revenue")} value={formatPrice(kpis.totalRevenueCents, 'XOF')} icon="payments" />
         <KPICard label={translate("Orders")} value={kpis.totalOrders} icon="receipt_long" />
         <KPICard label={translate("Vendors")} value={kpis.totalVendors} icon="storefront" tone="tertiary" />
@@ -131,7 +132,7 @@ export default function Dashboard() {
                     <div className="text-label-md text-on-surface-variant">{(o.items || []).length} {translate("items ·")} {new Date(o.createdAt).toLocaleString(getLocale())}</div>
                   </div>
                   <div className="chip">{statusLabel(o.status)}</div>
-                  <div className="font-bold w-20 text-right">{formatPrice(o.totalCents || 0, 'XOF')}</div>
+                  <div className="font-bold text-right whitespace-nowrap">{formatPrice(o.totalCents || 0, 'XOF')}</div>
                 </Link>
               </li>
             ))}

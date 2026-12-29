@@ -6,6 +6,7 @@
  *                               addressed to this user. Heartbeat every
  *                               25s so intermediaries don't close the
  *                               connection.
+ * GET  /api/events/public     — catalogue changes only, no account needed.
  * GET  /api/notifications     — paginated inbox.
  * PATCH /api/notifications/:id/read
  * POST /api/notifications/read-all
@@ -67,6 +68,44 @@ router.get('/events', requireAuthSse, (req, res) => {
     if (req.user.role === 'ADMIN') unregisterAdmin(req.user.id, res);
     res.end();
   });
+});
+
+// Visitors who have not signed in yet still have Home or a product open:
+// give them the public catalogue channel (product added / changed / sold
+// out) and nothing else. Capped, because no account is needed to connect.
+const MAX_PUBLIC_STREAMS = Number(process.env.MAX_PUBLIC_STREAMS || 2000);
+const MAX_PUBLIC_PER_IP = 100; // many phones share one carrier address
+const publicPerIp = new Map();
+let publicStreams = 0;
+router.get('/events/public', (req, res) => {
+  const ip = req.ip || 'unknown';
+  const mine = publicPerIp.get(ip) || 0;
+  if (publicStreams >= MAX_PUBLIC_STREAMS || mine >= MAX_PUBLIC_PER_IP) {
+    return res.status(503).json({ error: 'TOO_MANY_STREAMS' });
+  }
+  publicStreams += 1;
+  publicPerIp.set(ip, mine + 1);
+  res.set({
+    'Content-Type': 'text/event-stream',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no',
+  });
+  res.flushHeaders?.();
+  res.write('event: hello\ndata: {}\n\n');
+  registerCatalog('public', res);
+  const heartbeat = setInterval(() => {
+    try { res.write(`event: ping\ndata: ${Date.now()}\n\n`); } catch { /* dropped */ }
+  }, 25_000);
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    unregisterCatalog('public', res);
+    publicStreams -= 1;
+    const left = (publicPerIp.get(ip) || 1) - 1;
+    if (left > 0) publicPerIp.set(ip, left); else publicPerIp.delete(ip);
+    res.end();
+  });
+  return undefined;
 });
 
 // ---------------------------------------------------------------------------

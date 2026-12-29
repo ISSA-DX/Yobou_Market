@@ -841,7 +841,10 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
         meta: { name: updated.name, category: updated.category, vendorId: updated.vendorId, variantCount: updated.variants.length },
       });
       await notifyProductChange({ action: 'update', product: updated });
-      return res.json({ product: parseExtraCategories(parseVariants(parseImageUrls(updated))) });
+      const vendor = updated.vendorId
+        ? await prisma.vendor.findUnique({ where: { id: updated.vendorId }, select: { id: true, businessName: true, userId: true } })
+        : null;
+      return res.json({ product: { ...parseExtraCategories(parseVariants(parseImageUrls(updated))), vendor } });
     }
 
     await assertCanSubmit({ vendorId: req.user.vendor.id, action: 'UPDATE', data: submitted, product });

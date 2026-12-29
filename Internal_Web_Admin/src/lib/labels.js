@@ -61,6 +61,14 @@ const AUDIT_ACTION_LABEL = {
   'product.import': 'Products imported',
   'product.notify_vendors': 'Vendors notified about a product',
   'product.reject': 'Product change rejected',
+  'product.stock': 'Stock changed by partner',
+  'platform.rules': 'Platform rules changed',
+  'admin.invite.created': 'Admin invited',
+  'admin.invite.accepted': 'Admin invitation accepted',
+  'admin.invite.revoked': 'Admin invitation cancelled',
+  'admin.grant.updated': 'Admin permissions changed',
+  'admin.grant.revoked': 'Admin access removed',
+  'vendor.create': 'Vendor onboarded',
   'vendor.approve': 'Vendor approved',
   'vendor.reject': 'Vendor rejected',
   'vendor.commission': 'Vendor commission changed',
@@ -104,6 +112,7 @@ export function auditActionLabel(action) {
 }
 
 const ENTITY_LABEL = {
+  platform: 'Platform rules',
   order: 'Order',
   product: 'Product',
   Product: 'Product',
@@ -119,7 +128,7 @@ const ENTITY_LABEL = {
   Collection: 'Collection',
 };
 
-export const ENTITY_TYPES = ['order', 'product', 'vendor', 'user', 'refund', 'broadcast', 'payout', 'coupon'];
+export const ENTITY_TYPES = ['order', 'product', 'vendor', 'user', 'refund', 'broadcast', 'payout', 'coupon', 'platform'];
 
 export function entityTypeLabel(entityType) {
   if (!entityType) return '—';

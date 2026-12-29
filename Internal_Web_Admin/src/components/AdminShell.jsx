@@ -3,6 +3,7 @@ import { Outlet, NavLink, Link, useNavigate } from 'react-router-dom';
 import { prefetchRoute } from '../routes';
 import { useStore } from '../store';
 import { api } from '../api';
+import { useApi } from '../useApi.jsx';
 import { useNotifications } from '../lib/useNotifications';
 import { useNotificationStream } from '../lib/useSse';
 import Icon from './Icon';
@@ -28,9 +29,10 @@ function PendingBadges() {
     async function load() {
       try {
         const [c, r, p, b] = await Promise.all([
-          api('/api/product-changes?status=PENDING'),
-          api('/api/refunds?status=PENDING'),
-          api('/api/admin/payouts?status=REQUESTED'),
+          // One queue a delegate may not open must not blank the others.
+          api('/api/product-changes?status=PENDING').catch(() => ({})),
+          api('/api/refunds?status=PENDING').catch(() => ({})),
+          api('/api/admin/payouts?status=REQUESTED').catch(() => ({})),
           api('/api/admin/campaigns?status=PENDING').catch(() => ({ pending: 0 })),
         ]);
         if (!alive) return;
@@ -108,10 +110,31 @@ const NAV_GROUPS = [
     { to: '/finance', label: 'Finance', icon: 'account_balance', badgeKey: 'payouts' },
     { to: '/users', label: 'Users', icon: 'group' },
     { to: '/broadcast', label: 'Broadcast', icon: 'campaign' },
-    { to: '/audit', label: 'Audit log', icon: 'fact_check' },
+    { to: '/rules', label: 'Platform rules', icon: 'rule_settings' },
+    { to: '/team', label: 'Team', icon: 'shield_person', main: true },
+    { to: '/audit', label: 'Audit log', icon: 'fact_check', main: true },
   ]},
 ];
-const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+
+// Which permission opens a page. The server enforces this on every
+// request; here it only keeps a delegate from landing on "not allowed".
+const PAGE_PERMISSIONS = {
+  '/orders': ['orders.write', 'support.read', 'delivery.dispatch', 'refunds.approve'],
+  '/deliveries': ['delivery.dispatch', 'delivery.settle_cash', 'support.read'],
+  '/refunds': ['refunds.approve', 'support.read'],
+  '/finance': ['payouts.pay', 'settings.manage'],
+  '/users': ['support.read', 'users.manage'],
+  '/broadcast': ['marketing.write'],
+};
+function visibleGroups(access) {
+  const allowed = (it) => {
+    if (!access || access.tier !== 'DELEGATE') return true;
+    if (it.main) return false;
+    const need = PAGE_PERMISSIONS[it.to];
+    return !need || need.some((p) => access.permissions.includes(p));
+  };
+  return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter(allowed) })).filter((g) => g.items.length);
+}
 
 function NotificationBell() {
   const { notifications, unreadCount, markRead, markAllRead } = useNotifications(10);
@@ -197,7 +220,7 @@ function NotificationBell() {
   );
 }
 
-function MobileNav({ counts, onLogout }) {
+function MobileNav({ counts, onLogout, groups }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="md:hidden">
@@ -212,7 +235,7 @@ function MobileNav({ counts, onLogout }) {
       </button>
       {open && (
         <nav className="absolute left-0 right-0 top-full bg-white border-b border-outline-variant/30 shadow-lg p-3 grid grid-cols-2 gap-1 z-20" aria-label={translate("Menu")}>
-          {NAV_ITEMS.map((it) => (
+          {groups.flatMap((g) => g.items).map((it) => (
             <span key={it.to} onClick={() => setOpen(false)}>
               <NavItem to={it.to} label={translate(it.label)} icon={it.icon} badge={it.badgeKey ? counts[it.badgeKey] : 0} />
             </span>
@@ -239,6 +262,8 @@ export default function AdminShell() {
   const dark = useStore((s) => s.dark);
   const navigate = useNavigate();
   const counts = PendingBadges();
+  const { data: access } = useApi('/api/admin/me');
+  const groups = visibleGroups(access);
   const [globalQ, setGlobalQ] = useState('');
   useEffect(() => {
     const onKey = (e) => {
@@ -265,7 +290,7 @@ export default function AdminShell() {
           <div className="admin-logo-label">{translate("Admin portal")}<small>{translate("Desktop platform · V3 Sahel Tissé")}</small></div>
         </div>
         <nav className="flex-1 overflow-y-auto pr-1" aria-label={translate("Menu")}>
-          {NAV_GROUPS.map((group) => (
+          {groups.map((group) => (
             <div key={group.label} className="mb-4">
               <div className="px-3 pb-1 text-[11px] uppercase tracking-[0.12em] text-white/50 font-bold">{translate(group.label)}</div>
               <div className="space-y-0.5">
@@ -302,7 +327,7 @@ export default function AdminShell() {
         <header className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b border-outline-variant/30 relative">
           <div className="flex items-center justify-between px-4 md:px-8 h-16">
             <div className="md:hidden flex items-center gap-1 min-w-0">
-              <MobileNav counts={counts} onLogout={handleLogout} />
+              <MobileNav counts={counts} onLogout={handleLogout} groups={groups} />
               <img src={`${import.meta.env.BASE_URL}yobou-admin-express-horizontal-800.png`} alt="Yobou Express" className="h-9 w-auto rounded-md bg-white p-0.5 shrink-0" />
               <div className="font-bold truncate">{translate("Yobou")} <span className="hidden min-[420px]:inline text-on-surface-variant text-xs font-normal">/ {translate("Admin portal")}</span></div>
             </div>

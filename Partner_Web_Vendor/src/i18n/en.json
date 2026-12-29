@@ -1094,6 +1094,21 @@
     "Request withdrawn": "Request withdrawn",
     "Could not withdraw this request. It may already have been reviewed.": "Could not withdraw this request. It may already have been reviewed.",
     "Your shop, rising.": "Your shop, rising.",
-    "Your shop, rising — one order at a time.": "Your shop, rising — one order at a time."
+    "Your shop, rising — one order at a time.": "Your shop, rising — one order at a time.",
+    "You already have {limit} requests waiting. Yobou must review some of them first.": "You already have {limit} requests waiting. Yobou must review some of them first.",
+    "Your store has reached its limit of {limit} products. Remove one or contact Yobou.": "Your store has reached its limit of {limit} products. Remove one or contact Yobou.",
+    "The discount cannot be more than {limit}%.": "The discount cannot be more than {limit}%.",
+    "Yobou couriers deliver all orders. Prepare the order; a courier will collect it.": "Yobou couriers deliver all orders. Prepare the order; a courier will collect it.",
+    "Your store owes Yobou {amount} in commission. Pay it to deliver by yourself again, or let a Yobou courier deliver.": "Your store owes Yobou {amount} in commission. Pay it to deliver by yourself again, or let a Yobou courier deliver.",
+    "This order was just updated by someone else. Refresh and try again.": "This order was just updated by someone else. Refresh and try again.",
+    "Stock updated — customers see it now": "Stock updated — customers see it now",
+    "Units sold while this waits are kept: we apply the difference you enter.": "Units sold while this waits are kept: we apply the difference you enter.",
+    "Nothing changed yet.": "Nothing changed yet.",
+    "You can withdraw them {days} days after delivery.": "You can withdraw them {days} days after delivery.",
+    "Your store owes Yobou {amount} in commission on orders you delivered yourself.": "Your store owes Yobou {amount} in commission on orders you delivered yourself.",
+    "On hold": "On hold",
+    "Next release {date}": "Next release {date}",
+    "Part of this money is still on hold.": "Part of this money is still on hold.",
+    "{count} stock(s) updated": "{count} stock(s) updated"
   }
 }

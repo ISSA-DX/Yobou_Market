@@ -537,6 +537,12 @@ function pushProductFrame(kind, product) {
     showOnRecentDeals: product.showOnRecentDeals != null ? product.showOnRecentDeals : false,
     showOnNewArrivals: product.showOnNewArrivals != null ? product.showOnNewArrivals : true,
   };
+  // Every visitor receives this channel. A draft or hidden product is only
+  // a reason to refresh — its name and price are not public yet.
+  if (product.status && product.status !== 'LIVE') {
+    pushCatalog('catalog', { event: kind, action: catalogPayload.action, productId: product.id, category: product.category, status: product.status });
+    return;
+  }
   pushCatalog('catalog', { event: kind, ...catalogPayload });
 
   // 1b. When the product carries a variant list, also fire a dedicated

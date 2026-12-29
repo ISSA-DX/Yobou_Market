@@ -20,6 +20,8 @@ import ProductPreviewCard from '../../components/ProductPreviewCard';
 import DirtyGuardModal from '../../components/DirtyGuardModal';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { useFormDraft } from '../../lib/useFormDraft';
+import { changedFields } from '../../lib/changedFields';
+import { limitMessage } from '../../lib/limitMessage';
 import { toast } from '../../lib/toast';
 import { t as translate } from '../../i18n/core';
 
@@ -44,6 +46,7 @@ const EMPTY_FORM = {
   showOnRecentDeals: false,
   showOnNewArrivals: true,
   showOnCategorySpotlight: false,
+  showOnBestSellers: true,
   // Additional category pin targets. Empty by default; the primary
   // `category` is the product's main page. Server-side normalize
   // (trim / dedupe / cap 10 / cap 80 chars) happens on submit.
@@ -222,6 +225,7 @@ export default function ProductNew() {
         showOnRecentDeals: p.showOnRecentDeals !== undefined ? p.showOnRecentDeals : false,
         showOnNewArrivals: p.showOnNewArrivals !== undefined ? p.showOnNewArrivals : true,
         showOnCategorySpotlight: Boolean(p.showOnCategorySpotlight),
+        showOnBestSellers: p.showOnBestSellers !== false,
         // extraCategories arrives as an array of {id, name} from the
         // /api/products/:id response; flatten to the string[] the
         // form / submit payload expects.
@@ -246,7 +250,7 @@ export default function ProductNew() {
   }
 
   async function submit() {
-    const normalized = {
+    const normalize = (form) => ({
       ...form,
       stock: Array.isArray(form.variants) && form.variants.length > 0 ? sumVariantStock(form.variants) : Number(form.stock) || 0,
       compareAtPriceCents: form.compareAtPriceCents ?? null,
@@ -263,7 +267,8 @@ export default function ProductNew() {
       showOnNewArrivals: Boolean(form.showOnNewArrivals),
       showOnCategorySpotlight: Boolean(form.showOnCategorySpotlight),
       showOnBestSellers: form.showOnBestSellers !== false,
-    };
+    });
+    const normalized = normalize(form);
     const fieldErrors = validate(normalized);
     if (Object.keys(fieldErrors).length) {
       setErrors(fieldErrors);
@@ -289,7 +294,9 @@ export default function ProductNew() {
     setErr('');
     try {
       if (isEdit) {
-        await api(`/api/products/${id}`, { method: 'PATCH', body: normalized });
+        const body = changedFields(normalize({ ...EMPTY_FORM, ...JSON.parse(initialFormRef.current || '{}') }), normalized);
+        if (Object.keys(body).length === 0) { setErr(translate('Nothing changed yet.')); return; }
+        await api(`/api/products/${id}`, { method: 'PATCH', body });
       } else {
         await api('/api/products', { method: 'POST', body: normalized });
       }
@@ -297,7 +304,7 @@ export default function ProductNew() {
       toast.success(translate("Submitted for review"));
       setSubmitted(true);
     } catch (e) {
-      setErr(e.data?.message ? translate(e.data.message) : e.data?.issues?.[0]?.message ? translate(e.data.issues[0].message) : e.data?.error ? translate(e.data.error) : translate('Could not submit product.'));
+      setErr(limitMessage(e.data) || (e.data?.message ? translate(e.data.message) : e.data?.issues?.[0]?.message ? translate(e.data.issues[0].message) : e.data?.error ? translate(e.data.error) : translate('Could not submit product.')));
     } finally {
       setBusy(false);
     }

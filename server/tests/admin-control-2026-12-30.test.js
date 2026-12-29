@@ -363,3 +363,46 @@ test('search — PostgreSQL searches ignore upper/lower case', () => {
   process.env.DATABASE_URL = 'postgres://x/y';
   try { assert.deepEqual(containsText('bazin'), { contains: 'bazin', mode: 'insensitive' }); } finally { process.env.DATABASE_URL = before; }
 });
+
+test('partner delete request — approving works for a never-sold product and refreshes open apps', async () => {
+  const admin = await mkUser('ADMIN');
+  const vendor = await mkVendor();
+  const p = await mkProduct(vendor.vendor.id);
+  const edit = await request(app, 'PATCH', `/api/products/${p.id}`, { token: vendor.token, body: { description: 'late edit' } });
+  const del = await request(app, 'DELETE', `/api/products/${p.id}`, { token: vendor.token });
+  const frames = [];
+  const { registerCatalog, unregisterCatalog } = require('../src/lib/notifications');
+  const fake = { write: (x) => frames.push(x) };
+  registerCatalog('t', fake);
+  const r = await request(app, 'POST', `/api/product-changes/${del.body.change.id}/approve`, { token: admin.token, body: {} });
+  unregisterCatalog('t', fake);
+  assert.equal(r.status, 200);
+  assert.equal(await prisma.product.count({ where: { id: p.id } }), 0);
+  assert.ok(frames.some((x) => x.includes('product_deleted') && x.includes(p.id)));
+  const late = await request(app, 'POST', `/api/product-changes/${edit.body.change.id}/approve`, { token: admin.token, body: {} });
+  assert.deepEqual([late.status, late.body.error], [404, 'PRODUCT_GONE']);
+});
+
+test('live updates — visitors without an account get catalogue changes, never draft details', async () => {
+  const http = require('http');
+  const { pushProductFrame } = require('../src/lib/notifications');
+  const server = app.listen(0);
+  try {
+    const text = await new Promise((resolve, reject) => {
+      const req = http.get({ port: server.address().port, path: '/api/events/public' }, (res) => {
+        let buf = '';
+        res.on('data', (d) => {
+          buf += d;
+          if (buf.includes('hello') && !buf.includes('product_updated')) {
+            pushProductFrame('product_updated', { id: 'p1', name: 'SecretLaunch', priceCents: 777, category: 'C', status: 'DRAFT' });
+            pushProductFrame('product_updated', { id: 'p2', name: 'Visible', priceCents: 5, category: 'C', status: 'LIVE' });
+          }
+          if (buf.includes('Visible')) { req.destroy(); resolve(buf); }
+        });
+      });
+      req.on('error', (e) => { if (e.code !== 'ECONNRESET') reject(e); });
+    });
+    assert.ok(text.includes('p1'));
+    assert.ok(!text.includes('SecretLaunch') && !text.includes('777'));
+  } finally { server.close(); server.closeAllConnections?.(); }
+});

@@ -313,7 +313,7 @@ function CourierSection({ order, onUpdated }) {
       setDriverId('');
       onUpdated();
     } catch (e) {
-      setErr(translate('Could not assign courier.'));
+      setErr(e?.data?.error === 'COURIER_CASH_LIMIT' ? translate('This courier would be carrying too much cash ({amount} now). Settle their cash first or pick another courier.', { amount: formatPrice(e.data.carryingCents, 'XOF') }) : translate('Could not assign courier.'));
     } finally {
       setBusy(false);
     }

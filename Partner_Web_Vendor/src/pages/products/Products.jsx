@@ -11,6 +11,7 @@ import { formatPrice } from '../../lib/format';
 import { toast } from '../../lib/toast';
 import { useProductLiveSync } from '../../lib/useProductLiveSync';
 import { SURFACES, pinsFromProduct, pinLabel } from '../../lib/placement';
+import { limitMessage } from '../../lib/limitMessage';
 import { t as translate } from '../../i18n/core';
 import { categoryLabel } from '../../lib/categoryName';
 import { downloadCsv } from '../../lib/csv';
@@ -83,15 +84,15 @@ export default function Products() {
     setStockBusy(true);
     setActionErr('');
     try {
-      await api(`/api/products/vendor/${stockModal.id}/stock`, {
+      const r = await api(`/api/products/vendor/${stockModal.id}/stock`, {
         method: 'PATCH',
-        body: { stock },
+        body: { stock, fromStock: stockModal.stock },
       });
-      toast.success(translate("Stock change submitted for review"));
+      toast.success(r?.applied ? translate("Stock updated — customers see it now") : translate("Stock change submitted for review"));
       setStockModal(null);
       refetch();
     } catch (e) {
-      setActionErr(e.data?.message ? translate(e.data.message) : translate('Could not save stock.'));
+      setActionErr(limitMessage(e.data) || (e.data?.message ? translate(e.data.message) : translate('Could not save stock.')));
     } finally {
       setStockBusy(false);
     }
@@ -107,7 +108,7 @@ export default function Products() {
       setDeleteTarget(null);
       refetch();
     } catch (e) {
-      setActionErr(e.data?.message ? translate(e.data.message) : translate('Could not request delete.'));
+      setActionErr(limitMessage(e.data) || (e.data?.message ? translate(e.data.message) : translate('Could not request delete.')));
     } finally {
       setDeleteBusy(false);
     }
@@ -122,16 +123,17 @@ export default function Products() {
       return;
     }
     setBulkBusy(true); setActionErr('');
-    let ok = 0; let failed = 0;
+    let ok = 0; let applied = 0; let failed = 0; let limit = '';
     for (const id of selected) {
       try {
-        await api(`/api/products/vendor/${id}/stock`, { method: 'PATCH', body: { stock } });
-        ok += 1;
-      } catch { failed += 1; }
+        const r = await api(`/api/products/vendor/${id}/stock`, { method: 'PATCH', body: { stock, fromStock: all.find((p) => p.id === id)?.stock } });
+        if (r?.applied) applied += 1; else ok += 1;
+      } catch (e) { failed += 1; limit = limitMessage(e.data) || limit; }
     }
     setBulkBusy(false); setBulkStock(null); setSelected(new Set());
+    if (applied) toast.success(translate('{count} stock(s) updated', { count: applied }));
     if (ok) toast.success(translate('{count} stock change(s) submitted for review', { count: ok }));
-    if (failed) setActionErr(translate('{count} stock change(s) could not be submitted.', { count: failed }));
+    if (failed) setActionErr(limit || translate('{count} stock change(s) could not be submitted.', { count: failed }));
     refetch();
   }
 
@@ -331,7 +333,7 @@ export default function Products() {
           </>
         }
       >
-        <p className="text-sm text-on-surface-variant mb-3"> {translate("Quick stock edits are queued as a change request. Admin approval flips the stock atomically.")} </p>
+        <p className="text-sm text-on-surface-variant mb-3"> {translate("Units sold while this waits are kept: we apply the difference you enter.")} </p>
         <label className="text-label-md text-on-surface-variant">{translate("New stock level")}</label>
         <input
           type="number"

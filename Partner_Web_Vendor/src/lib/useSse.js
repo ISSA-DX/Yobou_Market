@@ -1,13 +1,17 @@
 // useSse — subscribe to the server's notification stream.
 // Source of truth: Internal_Web_Admin/src/lib/useSse.js (kept in sync).
 import { useEffect, useRef } from 'react';
-import { getAccessToken, onAuthChange } from '../api';
+import { api, getAccessToken, onAuthChange } from '../api';
 
 const notificationSubscribers = new Set();
 const catalogSubscribers = new Set();
 const courierSubscribers = new Set();
 let eventSource = null;
 let reconnectTimer = null;
+let retryMs = 3000;
+// True once a stream has been open: a later `hello` means we were away
+// (phone locked, tunnel, server restart) and may have missed changes.
+let wasConnected = false;
 
 function close() {
   if (eventSource) {
@@ -52,7 +56,13 @@ function connect() {
   es.addEventListener('courier', (ev) => {
     try { dispatch(courierSubscribers, JSON.parse(ev.data)); } catch { /* malformed frame */ }
   });
-  es.addEventListener('hello', () => { /* connection confirmed */ });
+  es.addEventListener('hello', () => {
+    retryMs = 3000;
+    // Frames sent while we were offline are gone, so ask every open
+    // product page to reload once.
+    if (wasConnected) dispatch(catalogSubscribers, { event: 'product_updated', resync: true });
+    wasConnected = true;
+  });
   es.onerror = () => {
     if (es.readyState === EventSource.CLOSED) {
       scheduleReconnect();
@@ -63,10 +73,15 @@ function connect() {
 function scheduleReconnect() {
   close();
   if (reconnectTimer) return;
-  reconnectTimer = setTimeout(() => {
+  reconnectTimer = setTimeout(async () => {
     reconnectTimer = null;
-    connect();
-  }, 3000);
+    // The usual reason a stream is refused is an expired 15-minute token.
+    // Any API call renews it; reconnecting with the old one would fail
+    // forever and live updates would silently stop.
+    try { await api('/api/notifications?limit=1'); } catch { /* offline: retried below */ }
+    if (getAccessToken()) connect();
+  }, retryMs);
+  retryMs = Math.min(retryMs * 2, 60000);
 }
 
 let authListener = null;

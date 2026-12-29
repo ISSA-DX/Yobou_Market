@@ -19,6 +19,8 @@ export const loaders = {
   '/users': () => import('./pages/users/Users'),
   '/broadcast': () => import('./pages/broadcast/Broadcast'),
   '/audit': () => import('./pages/audit/AuditLog'),
+  '/rules': () => import('./pages/rules/PlatformRules'),
+  '/team': () => import('./pages/team/Team'),
   '/preferences/notifications': () => import('./pages/preferences/Notifications'),
   '/preferences/appearance': () => import('./pages/preferences/Appearance'),
 };
@@ -45,6 +47,8 @@ export const Refunds = lazy(loaders['/refunds']);
 export const Users = lazy(loaders['/users']);
 export const Broadcast = lazy(loaders['/broadcast']);
 export const AuditLog = lazy(loaders['/audit']);
+export const PlatformRules = lazy(loaders['/rules']);
+export const Team = lazy(loaders['/team']);
 export const NotificationPrefs = lazy(loaders['/preferences/notifications']);
 export const Appearance = lazy(loaders['/preferences/appearance']);
 export const AdminShell = lazy(() => import('./components/AdminShell'));

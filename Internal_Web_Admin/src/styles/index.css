@@ -544,3 +544,7 @@ label,.label{font-weight:700}
 .pf-num{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#091F52,#b45309);color:#fff;display:grid;place-items:center;font-weight:900;flex:none}
 .pf-check{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #e7cf9f;font-size:14px}
 @media(max-width:767px){.card::before{height:5px}}
+/* Text placed straight on the night-sky background needs the light ink;
+   inside a cream card or dialog it keeps the dark one. */
+main :is(h2,h3):not(:is(.card,.bento,[role="dialog"]) *){color:#fff8ec}
+main :is(p,div,span).text-on-surface-variant:not(.card,.bento,.chip):not(:is(.card,.bento,.chip,button,a,[role="dialog"]) *){color:#f0ddba}

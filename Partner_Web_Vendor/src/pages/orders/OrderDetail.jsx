@@ -10,6 +10,7 @@ import { formatPrice } from '../../lib/format';
 import { trackingUrl } from '../../lib/carrierTracking';
 import { productImage } from '../../lib/productImage';
 import { toast } from '../../lib/toast';
+import { limitMessage } from '../../lib/limitMessage';
 import { t as translate, getLocale } from '../../i18n/core';
 
 const STATUS_STYLES = {
@@ -77,7 +78,7 @@ export default function OrderDetail() {
       setShipModal(false);
       refetch();
     } catch (e) {
-      setErr(e.data?.message ? translate(e.data.message) : e.data?.error ? translate(e.data.error) : translate('Could not ship order.'));
+      setErr(limitMessage(e.data) || (e.data?.message ? translate(e.data.message) : e.data?.error ? translate(e.data.error) : translate('Could not ship order.')));
     } finally {
       setShipBusy(false);
     }
@@ -91,7 +92,7 @@ export default function OrderDetail() {
       toast.success(translate("Order marked as delivered"));
       refetch();
     } catch (e) {
-      setErr(e.data?.message ? translate(e.data.message) : e.data?.error ? translate(e.data.error) : translate('Could not mark delivered.'));
+      setErr(limitMessage(e.data) || (e.data?.message ? translate(e.data.message) : e.data?.error ? translate(e.data.error) : translate('Could not mark delivered.')));
     } finally {
       setDeliverBusy(false);
     }
@@ -114,7 +115,7 @@ export default function OrderDetail() {
       setCancelModal(false);
       refetch();
     } catch (e) {
-      setErr(e.data?.message ? translate(e.data.message) : e.data?.error ? translate(e.data.error) : translate('Could not cancel order.'));
+      setErr(limitMessage(e.data) || (e.data?.message ? translate(e.data.message) : e.data?.error ? translate(e.data.error) : translate('Could not cancel order.')));
     } finally {
       setCancelBusy(false);
     }

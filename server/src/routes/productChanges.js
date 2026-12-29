@@ -275,7 +275,9 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
     if (!change.vendor || change.vendor.status !== 'APPROVED') {
       return res.status(409).json({ error: 'VENDOR_NOT_APPROVED' });
     }
-    if (change.action !== 'CREATE' && change.productId) {
+    // Deleting a product empties productId on its other requests.
+    if (change.action !== 'CREATE' && !change.productId) return res.status(404).json({ error: 'PRODUCT_GONE' });
+    if (change.action !== 'CREATE') {
       const owned = await prisma.product.findUnique({ where: { id: change.productId }, select: { vendorId: true } });
       if (!owned || owned.vendorId !== change.vendorId) return res.status(409).json({ error: 'PRODUCT_OWNERSHIP_CHANGED' });
     }
@@ -283,6 +285,7 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
       return res.status(400).json({ error: 'PRODUCT_PRICE_NOT_SET' });
     }
 
+    let deletedProduct = null;
     const result = await prisma.$transaction(async (tx) => {
       // Claim first: concurrent approvals must not both apply (a CREATE
       // would duplicate the product). A later failure rolls this back.
@@ -462,7 +465,7 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
           await applyExtraCategories(tx, change.productId, parseProposedPins(change.proposedExtraCategories));
         }
       } else if (change.action === 'DELETE') {
-        const live = await tx.product.findUnique({ where: { id: change.productId }, select: { id: true } });
+        const live = await tx.product.findUnique({ where: { id: change.productId } });
         if (!live) throw new Error('PRODUCT_GONE');
         // Preserve order history by hiding instead of hard-deleting.
         const ordered = await tx.orderItem.findFirst({ where: { productId: change.productId } });
@@ -470,6 +473,11 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
           await tx.product.update({ where: { id: change.productId }, data: { status: 'HIDDEN' } });
         } else {
           await tx.product.delete({ where: { id: change.productId } });
+          // The row is gone: keep a copy for the live update and the audit
+          // log, and do not point the request at a product that no longer
+          // exists (that failed the whole approval).
+          deletedProduct = live;
+          appliedProductId = null;
         }
       }
 
@@ -495,7 +503,7 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
     // a list page subscribed via useNotificationStream refetches in sync
     // with the inbox bell. Re-read the product with the vendor relation so
     // notifyProductChange can include it in the SSE/catalog payload.
-    let productForFanout = null;
+    let productForFanout = deletedProduct;
     if (result.productId) {
       productForFanout = await prisma.product.findUnique({
         where: { id: result.productId },
@@ -517,8 +525,8 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
             : change.action === 'UPDATE' ? 'product.update'
             : 'product.delete',
       entityType: 'product',
-      entityId: result.productId,
-      meta: { changeId: change.id, vendorId: change.vendorId },
+      entityId: result.productId || change.productId,
+      meta: { changeId: change.id, vendorId: change.vendorId, ...(deletedProduct ? { name: deletedProduct.name } : {}) },
     });
 
     // Notify the vendor that their change was approved.
@@ -527,7 +535,7 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
       select: { id: true },
     });
     if (vendorUser) {
-      const productName = result.product?.name || change.proposedName || 'your product';
+      const productName = result.product?.name || deletedProduct?.name || change.proposedName || 'your product';
       await notify(vendorUser.id, {
         kind: 'product_approved',
         title: `Product change approved: ${productName}`,
