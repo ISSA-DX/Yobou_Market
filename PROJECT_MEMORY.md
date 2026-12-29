@@ -410,3 +410,43 @@ phone, the live Neon database, `training/bambara/serve.py`.
 - NS-022 [P1] Login lockout counts per email, so anyone can lock the admin out for 15 minutes; count per email and address together.
 - NS-023 [P2] Record market speech from 30+ people and fine-tune our own model (docs/BAMBARA-MODEL.md).
 - NS-024 [P2] Film a real presenter, with a written contract, for the 20 most used sentences (docs/VOICE-FACE.md).
+
+---
+
+## Entry 007 — 2026-12-30 — Kit to turn one film of a person into the talking clips
+- Commit(s): the commit adding this entry · PR: #55 (open) · Branch: feat/admin-control-partner-limits
+- Type: feature, docs
+- Areas: shopper, docs
+- Author: Claude (AI assistant), for Issa
+
+### What changed
+- `training/face`: `make_face.py` checks a film and makes the clips with
+  MuseTalk 1.5; `Yobou_face.ipynb` runs it on Google Colab in five steps.
+- `docs/VOICE-FACE.md`: how to film, what the agreement must say, rights to
+  check.
+
+### Why
+The owner chose a real person's face for the assistant without filming
+every sentence.
+
+### Key files
+`training/face/make_face.py`, `training/face/build_notebook.py`, `docs/VOICE-FACE.md`.
+
+### Verification
+Full run on MuseTalk's own code with random stand-in models and a drawn
+face: film check, crop, mouth position, sound, seamless loops, manifest.
+Not run: the real models, a GPU, Google Colab, a real face, Bambara lips.
+
+### Decisions and notes
+- MuseTalk's helper models for finding faces were replaced by MediaPipe:
+  one is limited to non-commercial research and they break installs.
+- The check "Workers Builds: yobou-market" fails on main too, before this
+  work.
+
+### Status of earlier next steps
+- NS-024: in progress (kit ready; needs a person, an agreement and a film).
+- Others: unchanged.
+
+### Next steps
+- NS-025 [P1] Ask MuseTalk's authors and the HDTF owners about business use before the clips go to customers.
+- NS-026 [P2] Find why the Cloudflare "Workers Builds" check fails, or disconnect it if unused.
