@@ -77,6 +77,7 @@ async function resetTestDb() {
     prisma.category.deleteMany(),
     prisma.user.deleteMany(),
     prisma.imageSignature.deleteMany(),
+    prisma.platformSetting.deleteMany(),
   ]);
 }
 

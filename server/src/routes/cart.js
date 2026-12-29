@@ -52,9 +52,12 @@ router.get('/', async (req, res, next) => {
 router.post('/', async (req, res, next) => {
   try {
     const data = cartAdd.parse(req.body);
-    const product = await prisma.product.findUnique({ where: { id: data.productId } });
+    const product = await prisma.product.findUnique({
+      where: { id: data.productId },
+      include: { vendor: { select: { status: true } } },
+    });
     if (!product) return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
-    if (product.status !== 'LIVE') return res.status(400).json({ error: 'PRODUCT_NOT_AVAILABLE' });
+    if (product.status !== 'LIVE' || (product.vendor && product.vendor.status !== 'APPROVED')) return res.status(400).json({ error: 'PRODUCT_NOT_AVAILABLE' });
 
     // When the client supplied a variantId, scope the stock check to
     // that row so the cart never accepts more than the picked color/size
@@ -234,7 +237,7 @@ router.patch('/:productId', async (req, res, next) => {
 
     const product = await prisma.product.findUnique({ where: { id: req.params.productId } });
     if (!product) return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
-    if (product.status !== 'LIVE') return res.status(400).json({ error: 'PRODUCT_NOT_AVAILABLE' });
+    if (product.status !== 'LIVE' || (product.vendor && product.vendor.status !== 'APPROVED')) return res.status(400).json({ error: 'PRODUCT_NOT_AVAILABLE' });
 
     // Stock check against the variant when one is selected, else Product.stock.
     let stockAvailable = product.stock;

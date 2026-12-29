@@ -13,18 +13,61 @@
  */
 const express = require('express');
 const { z } = require('zod');
-const { prisma } = require('../prisma');
+const { prisma, containsText } = require('../prisma');
 const { requireAuth, requireRole } = require('../auth/middleware');
 const { parseImageUrls } = require('./products');
 const { notifyMany, notifyProductChange, audit } = require('../lib/notifications');
 const { issueResetLink } = require('../lib/passwordReset');
 const { ensureMainAdmin, isMainAdmin, PERMISSIONS, hashKey, newInviteKey } = require('../lib/adminAccess');
 
+const { parsePermissions } = require('../lib/adminPermissions');
+const { DEFAULTS, rulesPatch, getRules, saveRules } = require('../lib/platformRules');
 const { FLAG_KEYS, normalizeExtraCategories, applyExtraCategories } = require('../lib/placement');
 const { resolveCategoryFks } = require('../lib/categoryFk');
 const router = express.Router();
 
 router.use(requireAuth, requireRole('ADMIN'));
+
+// What the signed-in admin may do — the admin app hides the rest.
+router.get('/me', async (req, res, next) => {
+  try {
+    const main = await isMainAdmin(req.user);
+    const grant = req.user.adminGrant;
+    res.json({
+      tier: main ? 'MAIN' : grant ? 'DELEGATE' : 'LEGACY',
+      permissions: main || !grant ? PERMISSIONS : parsePermissions(grant),
+      expiresAt: grant?.expiresAt || null,
+    });
+  } catch (err) { next(err); }
+});
+
+// ---------------------------------------------------------------------------
+// Platform rules — business limits for partners, payouts and couriers
+// ---------------------------------------------------------------------------
+router.get('/platform-rules', async (_req, res, next) => {
+  try {
+    res.json({ rules: await getRules(), defaults: DEFAULTS });
+  } catch (err) { next(err); }
+});
+
+router.patch('/platform-rules', async (req, res, next) => {
+  try {
+    const patch = rulesPatch.parse(req.body || {});
+    if (Object.keys(patch).length === 0) return res.status(400).json({ error: 'NO_OP' });
+    const before = await getRules();
+    const rules = await saveRules(patch, req.user.id);
+    await audit(req.user.id, {
+      action: 'platform.rules',
+      entityType: 'platform',
+      entityId: null,
+      meta: Object.fromEntries(Object.keys(patch).map((k) => [k, { from: before[k], to: rules[k] }])),
+    });
+    res.json({ rules, defaults: DEFAULTS });
+  } catch (err) {
+    if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+    next(err);
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Products (kept from the original admin surface)
@@ -46,10 +89,10 @@ function productWhere(query) {
   const q = query.q ? String(query.q).trim() : '';
   if (q) {
     where.OR = [
-      { name: { contains: q } },
-      { description: { contains: q } },
-      { category: { contains: q } },
-      { id: { contains: q } },
+      { name: containsText(q) },
+      { description: containsText(q) },
+      { category: containsText(q) },
+      { id: containsText(q) },
     ];
   }
   if (['LIVE', 'DRAFT', 'HIDDEN'].includes(String(query.status))) where.status = String(query.status);
@@ -161,7 +204,14 @@ router.post('/products/bulk', async (req, res, next) => {
         }
         let update;
         if (data.action === 'setStatus') update = { status: data.value };
-        else if (data.action === 'assignVendor') update = { vendorId: data.value };
+        else if (data.action === 'assignVendor') {
+          if (p.vendorId === data.value) { result.skipped.push({ id: p.id, reason: 'NO_CHANGE' }); continue; }
+          // Past orders are read through the product's store: moving a sold
+          // product would hand its orders, customers and unpaid earnings to
+          // the new store. Create a new listing for that store instead.
+          if (_count.orderItems > 0) { result.skipped.push({ id: p.id, reason: 'HAS_ORDERS' }); continue; }
+          update = { vendorId: data.value };
+        }
         else if (data.action === 'setCategory') update = { category: data.value, subcategory: null, ...(await resolveCategoryFks(tx, data.value, null)) };
         else if (data.action === 'setDepartment') update = { category: data.value.category, subcategory: data.value.subcategory || null, ...(await resolveCategoryFks(tx, data.value.category, data.value.subcategory || null)) };
         else if (data.action === 'pin') {
@@ -299,9 +349,13 @@ router.post('/products/import', async (req, res, next) => {
         if (r.id) {
           const existing = await prisma.product.findUnique({
             where: { id: r.id },
-            include: { _count: { select: { variants: true } } },
+            include: { _count: { select: { variants: true, orderItems: true } } },
           });
           if (!existing) { result.errors.push({ line, message: `No product with id ${r.id}` }); continue; }
+          if (data.vendorId !== undefined && data.vendorId !== existing.vendorId && existing._count.orderItems > 0) {
+            result.errors.push({ line, message: 'This product has orders and cannot move to another store' });
+            continue;
+          }
           // Variant stock is managed per row in the product editor.
           if (existing._count.variants > 0) delete data.stock;
           const price = data.priceCents ?? existing.priceCents;
@@ -377,9 +431,9 @@ router.get('/orders', async (req, res, next) => {
     if (req.query.q) {
       const q = String(req.query.q).trim();
       where.OR = [
-        { id: { contains: q } },
-        { user: { name: { contains: q } } },
-        { user: { email: { contains: q } } },
+        { id: containsText(q) },
+        { user: { name: containsText(q) } },
+        { user: { email: containsText(q) } },
       ];
     }
     if (req.query.from || req.query.to) {
@@ -492,8 +546,8 @@ router.get('/users', async (req, res, next) => {
     if (req.query.q) {
       const q = String(req.query.q).trim();
       where.OR = [
-        { name: { contains: q } },
-        { email: { contains: q } },
+        { name: containsText(q) },
+        { email: containsText(q) },
       ];
     }
     const limit = Math.max(1, Math.min(200, Number(req.query.limit) || 50));
@@ -545,11 +599,24 @@ router.patch('/users/:id', async (req, res, next) => {
     if (before.role === 'ADMIN' && data.disabled === true) {
       return res.status(400).json({ error: 'CANNOT_DISABLE_ADMIN' });
     }
+    // A VENDOR account without a store record cannot sign in to anything.
+    if (data.role === 'VENDOR' && !(await prisma.vendor.findUnique({ where: { userId: before.id }, select: { id: true } }))) {
+      return res.status(400).json({ error: 'NO_VENDOR_RECORD' });
+    }
 
-    const user = await prisma.user.update({
-      where: { id: req.params.id },
-      data: updates,
-      include: { vendor: true },
+    const user = await prisma.$transaction(async (tx) => {
+      // Keep the team list truthful: a promoted admin gets a visible,
+      // revocable grant; a demoted one loses theirs.
+      if (data.role === 'ADMIN' && before.role !== 'ADMIN') {
+        const grant = { tier: 'DELEGATE', permissions: JSON.stringify(PERMISSIONS), status: 'ACTIVE', grantedById: req.user.id, expiresAt: null, revokedAt: null, revokeReason: null };
+        await tx.adminGrant.upsert({ where: { userId: before.id }, create: { userId: before.id, ...grant }, update: grant });
+      } else if (data.role && data.role !== 'ADMIN' && before.role === 'ADMIN') {
+        await tx.adminGrant.updateMany({
+          where: { userId: before.id, tier: 'DELEGATE' },
+          data: { status: 'REVOKED', revokedAt: new Date(), revokeReason: 'ROLE_CHANGED' },
+        });
+      }
+      return tx.user.update({ where: { id: req.params.id }, data: updates, include: { vendor: true } });
     });
 
     await audit(req.user.id, {
@@ -645,6 +712,38 @@ router.get('/grants', ensureMainAdmin, async (_req, res, next) => {
     });
     res.json({ grants });
   } catch (err) { next(err); }
+});
+// Change what a delegate may do, or until when, without a new invite.
+const grantEdit = z.object({
+  permissions: z.array(z.enum(PERMISSIONS)).max(PERMISSIONS.length).optional(),
+  expiresAt: z.string().datetime({ offset: true }).nullable().optional(),
+});
+router.patch('/grants/:userId', ensureMainAdmin, async (req, res, next) => {
+  try {
+    const data = grantEdit.parse(req.body || {});
+    if (data.permissions === undefined && data.expiresAt === undefined) return res.status(400).json({ error: 'NO_OP' });
+    const grant = await prisma.adminGrant.findUnique({ where: { userId: req.params.userId } });
+    if (!grant) return res.status(404).json({ error: 'NOT_FOUND' });
+    if (grant.tier === 'MAIN') return res.status(400).json({ error: 'CANNOT_EDIT_MAIN_ADMIN' });
+    if (grant.status === 'REVOKED') return res.status(409).json({ error: 'GRANT_REVOKED' });
+    const updated = await prisma.adminGrant.update({
+      where: { id: grant.id },
+      data: {
+        ...(data.permissions ? { permissions: JSON.stringify([...new Set(data.permissions)]) } : {}),
+        ...(data.expiresAt !== undefined ? { expiresAt: data.expiresAt ? new Date(data.expiresAt) : null } : {}),
+      },
+    });
+    await audit(req.user.id, {
+      action: 'admin.grant.updated',
+      entityType: 'user',
+      entityId: grant.userId,
+      meta: { from: parsePermissions(grant), to: parsePermissions(updated), expiresAt: updated.expiresAt },
+    });
+    res.json({ grant: updated });
+  } catch (err) {
+    if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
+    next(err);
+  }
 });
 router.post('/grants/:userId/revoke', ensureMainAdmin, async (req, res, next) => {
   try {

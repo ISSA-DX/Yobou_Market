@@ -8,6 +8,7 @@ const { notify, audit, notifyProductChange, notifyAdminsProductChangeSubmitted }
 const { applyVariants, VARIANT_SELECT, variantStockSum } = require('./products');
 const { normalizeExtraCategories, applyExtraCategories, parseProposedPins } = require('../lib/placement');
 const { resolveCategoryFks } = require('../lib/categoryFk');
+const { PartnerLimitError, sendLimit, assertCanSubmit, diffEdit } = require('../lib/partnerLimits');
 
 const router = express.Router();
 
@@ -33,11 +34,19 @@ function parseChange(change) {
     // Normalized to [{ name, subcategory }] whatever shape was stored.
     out.proposedExtraCategories = parseProposedPins(change.proposedExtraCategories);
   }
+  if ('proposedClears' in change) out.proposedClears = parseClears(change.proposedClears);
   if (out.product && typeof out.product.imageUrls === 'string') {
     try { out.product = { ...out.product, imageUrls: JSON.parse(out.product.imageUrls) }; }
     catch { out.product = { ...out.product, imageUrls: [] }; }
   }
   return out;
+}
+
+// Only columns that may be emptied; the list comes from diffEdit but is
+// re-checked here because it decides which columns are written.
+const CLEARABLE = ['compareAtPriceCents', 'dealStartsAt', 'dealEndsAt', 'homePinOrder'];
+function parseClears(raw) {
+  try { return JSON.parse(raw || '[]').filter((c) => CLEARABLE.includes(c)); } catch { return []; }
 }
 
 function stringifyImageUrls(arr) {
@@ -55,7 +64,7 @@ function stringifyVariants(arr) {
 // Action DELETE -> productId required; no proposed* fields.
 router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
   try {
-    const data = productChangeCreate.parse(req.body);
+    let data = productChangeCreate.parse(req.body);
     const vendorId = req.user.vendor.id;
 
     if (data.action === 'CREATE' && (!data.name || !data.category || data.priceCents === undefined)) {
@@ -73,8 +82,12 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
       return res.status(400).json({ error: 'NO_OP' });
     }
 
+    let product = null;
     if (data.action === 'UPDATE' || data.action === 'DELETE') {
-      const product = await prisma.product.findUnique({ where: { id: data.productId } });
+      product = await prisma.product.findUnique({
+        where: { id: data.productId },
+        include: { variants: true, extraCategories: true },
+      });
       if (!product) return res.status(404).json({ error: 'PRODUCT_NOT_FOUND' });
       if (product.vendorId !== vendorId) return res.status(403).json({ error: 'FORBIDDEN' });
       // For UPDATE with a proposed compareAt price, the live product's
@@ -93,13 +106,23 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
       }
     }
 
-    const pendingCount = await prisma.productChange.count({ where: { vendorId, status: 'PENDING' } });
-    if (pendingCount >= 50) return res.status(429).json({ error: 'TOO_MANY_PENDING_REQUESTS' });
+    await assertCanSubmit({ vendorId, action: data.action, data, product });
+    let clears = [];
+    let baseStock = null;
+    if (data.action === 'UPDATE') {
+      const diff = diffEdit(data, product);
+      if (Object.keys(diff.data).length === 0) return res.status(400).json({ error: 'NO_OP', message: 'Nothing changed.' });
+      data = { action: data.action, productId: data.productId, ...diff.data };
+      clears = diff.clears;
+      baseStock = diff.baseStock;
+    }
     const change = await prisma.productChange.create({
       data: {
         vendorId,
         productId: data.action === 'CREATE' ? null : (data.productId || null),
         action: data.action,
+        baseStock,
+        proposedClears: clears.length ? JSON.stringify(clears) : null,
         proposedName: data.name ?? null,
         proposedDescription: data.description ?? null,
         proposedPriceCents: data.priceCents ?? null,
@@ -148,11 +171,12 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
       vendorId,
       action: data.action,
       productId: change.productId,
-      productName: data.name || null,
+      productName: data.name || product?.name || null,
     });
 
     res.status(201).json({ change: parseChange(change) });
   } catch (err) {
+    if (err instanceof PartnerLimitError) return sendLimit(res, err);
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     next(err);
   }
@@ -221,7 +245,16 @@ router.get('/', requireAuth, requireRole('ADMIN'), async (req, res, next) => {
       orderBy: { createdAt: 'desc' },
       include: {
         vendor: { select: { id: true, businessName: true } },
-        product: { select: { id: true, name: true, imageUrls: true } },
+        // Current values, so the reviewer sees "now → requested".
+        product: {
+          select: {
+            id: true, name: true, imageUrls: true, description: true, priceCents: true,
+            compareAtPriceCents: true, category: true, subcategory: true, stock: true, status: true,
+            showOnHome: true, showOnDeals: true, showOnFlashDeals: true, showOnSearch: true,
+            showOnRecentDeals: true, showOnNewArrivals: true, showOnCategorySpotlight: true,
+            variants: { select: { id: true, color: true, size: true, material: true, quality: true, priceCents: true, stock: true, active: true } },
+          },
+        },
         reviewedBy: { select: { id: true, name: true, email: true } },
       },
     });
@@ -340,7 +373,14 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
           Object.assign(data, await resolveCategoryFks(tx, data.category ?? cur?.category, data.subcategory !== undefined ? data.subcategory : cur?.subcategory));
         }
         if (change.proposedImageUrls !== null) data.imageUrls = change.proposedImageUrls;
-        if (change.proposedStock !== null) data.stock = change.proposedStock;
+        if (change.proposedStock !== null) {
+          data.stock = change.proposedStock;
+          // Units sold (or returned) since the partner submitted still count.
+          if (change.baseStock !== null) {
+            const now = await tx.product.findUnique({ where: { id: change.productId }, select: { stock: true } });
+            data.stock = Math.max(0, (now?.stock ?? 0) + change.proposedStock - change.baseStock);
+          }
+        }
         if (change.proposedStatus !== null) data.status = change.proposedStatus;
         // compareAtPriceCents — apply when the change explicitly proposes
         // one. The zod validator already enforces compareAt > priceCents
@@ -356,7 +396,12 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
             throw new Error('INVALID_COMPARE_AT');
           }
           data.compareAtPriceCents = change.proposedCompareAtPriceCents;
+        } else if (data.priceCents !== undefined) {
+          // New price reached the old crossed-out price: the deal is over.
+          const cur = await tx.product.findUnique({ where: { id: change.productId }, select: { compareAtPriceCents: true } });
+          if (cur?.compareAtPriceCents != null && cur.compareAtPriceCents <= data.priceCents) data.compareAtPriceCents = null;
         }
+        for (const column of parseClears(change.proposedClears)) data[column] = null;
         // Variants: when the vendor set proposedVariants, replace the
         // existing variant set (variantsAction='replace') and recompute
         // Product.stock to keep the storefront's "in stock" filter honest.
@@ -365,6 +410,12 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
           try { proposedVariants = JSON.parse(change.proposedVariants); }
           catch { proposedVariants = []; }
         }
+        if (Array.isArray(proposedVariants) && proposedVariants.some((v) => typeof v.baseStock === 'number')) {
+          const rows = await tx.productVariant.findMany({ where: { productId: change.productId }, select: { id: true, stock: true } });
+          const nowById = new Map(rows.map((v) => [v.id, v.stock]));
+          proposedVariants = proposedVariants.map((v) => (typeof v.baseStock === 'number' && nowById.has(v.id)
+            ? { ...v, stock: Math.max(0, nowById.get(v.id) + v.stock - v.baseStock) } : v));
+        }
         if (Array.isArray(proposedVariants)) {
           if (proposedVariants.length > 0) {
             data.stock = variantStockSum(proposedVariants);
@@ -372,7 +423,10 @@ router.post('/:id/approve', requireAuth, requireRole('ADMIN'), async (req, res, 
             // Empty list — drop all variants. Stock is intentionally
             // untouched here so a vendor clearing variants doesn't
             // silently zero their inventory.
-            data.stock = change.proposedStock ?? 0;
+            if (data.stock === undefined) {
+              const now = await tx.product.findUnique({ where: { id: change.productId }, select: { stock: true } });
+              data.stock = now?.stock ?? 0;
+            }
           }
         }
         // Placement flags on UPDATE. null = "leave the existing

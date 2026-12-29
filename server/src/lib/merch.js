@@ -4,6 +4,7 @@
 // live" is decided in exactly one place.
 const { prisma } = require('../prisma');
 const { inCategoryWhere } = require('./placement');
+const { SELLABLE } = require('./sellable');
 
 // ---------------------------------------------------------------------------
 // Campaign banners
@@ -106,12 +107,13 @@ async function resolveCollection(c, { limit = 60 } = {}) {
   if (c.mode === 'MANUAL') {
     const ids = parseJson(c.productIds, []).filter((x) => typeof x === 'string');
     if (ids.length === 0) return [];
-    const rows = await prisma.product.findMany({ where: { id: { in: ids }, status: 'LIVE' }, include: PRODUCT_INCLUDE });
+    const rows = await prisma.product.findMany({ where: { ...SELLABLE, id: { in: ids } }, include: PRODUCT_INCLUDE });
     const byId = new Map(rows.map((r) => [r.id, r]));
     return ids.map((id) => byId.get(id)).filter(Boolean).slice(0, limit).map(formatProduct);
   }
   const rule = parseJson(c.rule, {});
-  const where = { status: 'LIVE', ...inCategoryWhere(c.category, c.subcategory || undefined) };
+  // AND, not spread: both fragments are ORs and one would replace the other.
+  const where = { AND: [SELLABLE, inCategoryWhere(c.category, c.subcategory || undefined)] };
   if (rule.maxPriceCents) where.priceCents = { lte: Number(rule.maxPriceCents) };
   if (rule.inStockOnly) where.stock = { gt: 0 };
   const orderBy = rule.sort === 'price-asc' ? [{ priceCents: 'asc' }] : [{ createdAt: 'desc' }];

@@ -10,6 +10,7 @@
 // request (no cache), so an admin product edit flows to every section
 // immediately.
 const { prisma } = require('../prisma');
+const { SELLABLE } = require('./sellable');
 const { PRODUCT_INCLUDE, formatProduct, parseJson, isInternalLink } = require('./merch');
 
 const DEFAULT_SECTIONS = [
@@ -165,7 +166,7 @@ async function autoSlides(now) {
   const [dealRows, newRows] = await Promise.all([
     prisma.product.findMany({
       where: {
-        status: 'LIVE',
+        ...SELLABLE,
         showOnDeals: true,
         compareAtPriceCents: { not: null },
         ...dealWindowWhere(now),
@@ -174,7 +175,7 @@ async function autoSlides(now) {
       take: 100,
     }),
     prisma.product.findMany({
-      where: { status: 'LIVE', showOnNewArrivals: true },
+      where: { ...SELLABLE, showOnNewArrivals: true },
       orderBy: { createdAt: 'desc' },
       take: 5,
     }),
@@ -304,7 +305,7 @@ async function resolveDeals(section, now, deal) {
   const limit = Math.min(maxItemsOf(section), deal ? deal.maxItems || 12 : 60);
   const rows = await prisma.product.findMany({
     where: {
-      status: 'LIVE',
+      ...SELLABLE,
       showOnDeals: true,
       compareAtPriceCents: { not: null },
       ...dealWindowWhere(now),
@@ -351,7 +352,7 @@ async function soldQuantities(productIds) {
 async function resolveBestSellers(section) {
   const limit = maxItemsOf(section);
   const rows = await prisma.product.findMany({
-    where: { status: 'LIVE', showOnBestSellers: true },
+    where: { ...SELLABLE, showOnBestSellers: true },
     include: PRODUCT_INCLUDE,
     orderBy: { createdAt: 'desc' },
     take: 500,
@@ -365,7 +366,7 @@ async function resolveBestSellers(section) {
 
 async function resolveNewArrivals(section) {
   const rows = await prisma.product.findMany({
-    where: { status: 'LIVE', showOnNewArrivals: true },
+    where: { ...SELLABLE, showOnNewArrivals: true },
     include: PRODUCT_INCLUDE,
     orderBy: { createdAt: 'desc' },
     take: 500,
@@ -380,7 +381,7 @@ async function loadCategories() {
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       include: { subcategories: { where: { isActive: true } } },
     }),
-    prisma.product.groupBy({ by: ['category'], where: { status: 'LIVE' }, _count: { _all: true } }),
+    prisma.product.groupBy({ by: ['category'], where: SELLABLE, _count: { _all: true } }),
   ]);
   const countByName = new Map(counts.map((c) => [c.category, c._count._all]));
   return rows.map((c) => serializeHomeCategory(c, countByName.get(c.name) || 0));

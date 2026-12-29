@@ -9,6 +9,7 @@
 const express = require('express');
 const multer = require('multer');
 const { prisma } = require('../prisma');
+const { SELLABLE } = require('../lib/sellable');
 const { requireAuth, requireRole, requireApprovedVendor } = require('../auth/middleware');
 const { rateLimit } = require('../lib/rateLimit');
 const { searchByImage } = require('../lib/visualSearch');
@@ -55,12 +56,12 @@ function summary(r) {
 
 const publicRouter = express.Router();
 publicRouter.post('/search/image', photoRateLimit, receivePhoto, async (req, res, next) => {
-  const r = await run(req, res, next, { status: 'LIVE' });
+  const r = await run(req, res, next, SELLABLE);
   if (!r) return;
   try {
     const rows = r.ranked.length
       ? await prisma.product.findMany({
-        where: { id: { in: r.ranked.map((x) => x.id) }, status: 'LIVE' },
+        where: { ...SELLABLE, id: { in: r.ranked.map((x) => x.id) } },
         include: PRODUCT_INCLUDE,
       })
       : [];

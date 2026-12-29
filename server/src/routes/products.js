@@ -1,15 +1,18 @@
 const express = require('express');
 const path = require('path');
 const { z } = require('zod');
-const { prisma } = require('../prisma');
+const { prisma, containsText } = require('../prisma');
 const { productUpsert, productUpsertPartial, productListQuery } = require('../lib/validators');
 const { requireAuth, requireRole, requireApprovedVendor, maybeLoadUser } = require('../auth/middleware');
-const { audit, notifyProductChange, notifyAdminsProductChangeSubmitted } = require('../lib/notifications');
+const { audit, notifyProductChange, notifyAdminsProductChangeSubmitted, pushProductFrame } = require('../lib/notifications');
 const categoriesRouter = require('./categories');
 const { FLAG_KEYS, normalizeExtraCategories, applyExtraCategories, inCategoryWhere, pinsToWire } = require('../lib/placement');
 const { liveCampaignWhere, serializeCampaign, storesInCategory, resolveCollection, serializeCollection } = require('../lib/merch');
 const { uploadImageMemory, processProductImage, InvalidImageError } = require('../lib/imageUpload');
 const { resolveCategoryFks } = require('../lib/categoryFk');
+const { getRules } = require('../lib/platformRules');
+const { PartnerLimitError, sendLimit, assertCanSubmit, diffEdit } = require('../lib/partnerLimits');
+const { SELLABLE } = require('../lib/sellable');
 
 const router = express.Router();
 
@@ -181,6 +184,10 @@ function normalizeSubcategory(v) {
 // SPA is on isaa-dx.github.io). `app.set('trust proxy', 1)` in
 // server/src/index.js makes x-forwarded-proto/host trustworthy.
 function absoluteUploadUrl(req, filename) {
+  // Preferred: a fixed public URL, so a forged Host header can never be
+  // stored inside a product's image links.
+  const fixed = String(process.env.PUBLIC_API_URL || '').trim().replace(/\/+$/, '');
+  if (fixed) return `${fixed}/uploads/${filename}`;
   const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0];
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0];
   if (!host) return `/uploads/${filename}`; // single-host fallback
@@ -242,7 +249,7 @@ function sortToOrderBy(sort) {
 router.get('/', async (req, res, next) => {
   try {
     const parsed = productListQuery.parse(req.query);
-    const where = { status: 'LIVE', OR: [{ vendorId: null }, { vendor: { status: 'APPROVED' } }] };
+    const where = { ...SELLABLE };
     const and = [];
     // A category (and department) page lists its own products plus any
     // pinned there from other categories — see lib/placement.js.
@@ -253,10 +260,10 @@ router.get('/', async (req, res, next) => {
     if (parsed.q) {
       const term = parsed.q;
       and.push({ OR: [
-        { name: { contains: term } },
-        { category: { contains: term } },
-        { subcategory: { contains: term } },
-        { description: { contains: term } },
+        { name: containsText(term) },
+        { category: containsText(term) },
+        { subcategory: containsText(term) },
+        { description: containsText(term) },
       ] });
     }
     if (and.length) where.AND = and;
@@ -280,7 +287,7 @@ router.get('/', async (req, res, next) => {
     // we don't need a denormalized facet cache for Phase 0; when the
     // catalog crosses ~10k products, swap this for a single raw
     // `SELECT ... GROUP BY` batch.
-    const facetWhere = { status: 'LIVE', OR: [{ vendorId: null }, { vendor: { status: 'APPROVED' } }] };
+    const facetWhere = SELLABLE;
     const [total, products, categoriesFacet, vendorsFacet, priceRange] = await Promise.all([
       prisma.product.count({ where }),
       prisma.product.findMany({
@@ -437,9 +444,9 @@ router.get('/vendor/mine', requireAuth, requireApprovedVendor, async (req, res, 
     if (q) {
       const term = String(q);
       where.OR = [
-        { name: { contains: term } },
-        { category: { contains: term } },
-        { description: { contains: term } },
+        { name: containsText(term) },
+        { category: containsText(term) },
+        { description: containsText(term) },
       ];
     }
     const products = await prisma.product.findMany({
@@ -474,10 +481,14 @@ router.get('/vendor/:id', requireAuth, requireApprovedVendor, async (req, res, n
 // Vendor-only: quick stock-only edit. Queues a ProductChange with action
 // UPDATE and only `proposedStock` set, so admin approval flips stock
 // atomically and audit history stays intact. Must be BEFORE /:id.
-const vendorStockEdit = z.object({ stock: z.number().int().nonnegative() });
+const vendorStockEdit = z.object({
+  stock: z.number().int().nonnegative().max(1000000),
+  // Stock the partner saw when editing. Sales made since are kept.
+  fromStock: z.number().int().nonnegative().optional(),
+});
 router.patch('/vendor/:id/stock', requireAuth, requireApprovedVendor, async (req, res, next) => {
   try {
-    const { stock } = vendorStockEdit.parse(req.body);
+    const { stock, fromStock } = vendorStockEdit.parse(req.body);
     const vendorId = req.user.vendor.id;
     const product = await prisma.product.findUnique({
       where: { id: req.params.id },
@@ -491,12 +502,32 @@ router.patch('/vendor/:id/stock', requireAuth, requireApprovedVendor, async (req
       return res.status(400).json({ error: 'HAS_VARIANTS', message: 'Edit variant stock per variant.' });
     }
 
+    // Admin → Platform rules can let partners manage quantities without
+    // approval (names, prices and photos always need it).
+    if ((await getRules()).partnerStockAutoApply) {
+      const updated = await prisma.$transaction(async (tx) => {
+        const live = await tx.product.findUnique({ where: { id: product.id }, select: { stock: true } });
+        const next = Math.max(0, live.stock + (stock - (fromStock ?? live.stock)));
+        return tx.product.update({ where: { id: product.id }, data: { stock: next } });
+      });
+      await audit(req.user.id, {
+        action: 'product.stock',
+        entityType: 'Product',
+        entityId: product.id,
+        meta: { from: product.stock, to: updated.stock, by: 'VENDOR' },
+      });
+      pushProductFrame('product_updated', updated);
+      return res.json({ applied: true, product: parseImageUrls(updated) });
+    }
+
+    await assertCanSubmit({ vendorId, action: 'UPDATE' });
     const change = await prisma.productChange.create({
       data: {
         vendorId,
         productId: product.id,
         action: 'UPDATE',
         proposedStock: stock,
+        baseStock: fromStock ?? product.stock,
         status: 'PENDING',
       },
     });
@@ -512,6 +543,7 @@ router.patch('/vendor/:id/stock', requireAuth, requireApprovedVendor, async (req
       product: parseImageUrls(product),
     });
   } catch (err) {
+    if (err instanceof PartnerLimitError) return sendLimit(res, err);
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     next(err);
   }
@@ -546,7 +578,7 @@ router.get('/:id/related', async (req, res, next) => {
     });
     if (!target) return res.status(404).json({ error: 'NOT_FOUND' });
     const rows = await prisma.product.findMany({
-      where: { status: 'LIVE', category: target.category, NOT: { id: target.id } },
+      where: { ...SELLABLE, category: target.category, NOT: { id: target.id } },
       orderBy: [{ stock: 'desc' }, { createdAt: 'desc' }],
       take: limit,
       include: {
@@ -563,7 +595,7 @@ router.get('/:id', maybeLoadUser, async (req, res, next) => {
     const product = await prisma.product.findUnique({
       where: { id: req.params.id },
       include: {
-        vendor: { select: { id: true, businessName: true } },
+        vendor: { select: { id: true, businessName: true, status: true } },
         variants: { select: VARIANT_SELECT },
         extraCategories: { select: { id: true, name: true, subcategory: true } },
       },
@@ -572,9 +604,11 @@ router.get('/:id', maybeLoadUser, async (req, res, next) => {
     // Hide non-live products from the public storefront unless owner/admin.
     const isOwner = req.user?.role === 'VENDOR' && product.vendorId === req.user.vendor?.id;
     const isAdmin = req.user?.role === 'ADMIN';
-    if (product.status !== 'LIVE' && !isOwner && !isAdmin) {
+    const storeClosed = Boolean(product.vendor && product.vendor.status !== 'APPROVED');
+    if ((product.status !== 'LIVE' || storeClosed) && !isOwner && !isAdmin) {
       return res.status(404).json({ error: 'NOT_FOUND' });
     }
+    if (product.vendor && !isAdmin) delete product.vendor.status;
     res.json({ product: parseExtraCategories(parseVariants(parseImageUrls(product))) });
   } catch (err) { next(err); }
 });
@@ -583,6 +617,7 @@ router.get('/:id', maybeLoadUser, async (req, res, next) => {
 router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
   try {
     const data = productUpsert.parse(req.body);
+    await assertCanSubmit({ vendorId: req.user.vendor.id, action: 'CREATE', data });
     const { variants, extraCategories, ...rest } = data;
     // Normalize extras once at submit time so the admin can read the
     // proposal exactly as it will land after approval. Stored as a
@@ -641,6 +676,7 @@ router.post('/', requireAuth, requireApprovedVendor, async (req, res, next) => {
     });
     res.status(201).json({ change: parseChange(change) });
   } catch (err) {
+    if (err instanceof PartnerLimitError) return sendLimit(res, err);
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     next(err);
   }
@@ -708,8 +744,11 @@ router.post('/admin', requireAuth, requireRole('ADMIN'), async (req, res, next) 
 // apply directly via the `if (isAdmin)` branch below.
 router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res, next) => {
   try {
-    const data = productUpsertPartial.parse(req.body);
-    const product = await prisma.product.findUnique({ where: { id: req.params.id } });
+    const submitted = productUpsertPartial.parse(req.body);
+    const product = await prisma.product.findUnique({
+      where: { id: req.params.id },
+      include: { variants: true, extraCategories: true },
+    });
     if (!product) return res.status(404).json({ error: 'NOT_FOUND' });
     const isOwner = req.user.role === 'VENDOR' && product.vendorId === req.user.vendor?.id;
     const isAdmin = req.user.role === 'ADMIN';
@@ -719,9 +758,9 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
     // compareAt > priceCents when BOTH are present in the body, so when
     // the vendor sets just `compareAtPriceCents` we re-check against the
     // live product here. Same rule as productChanges.js POST + approve.
-    if (data.compareAtPriceCents != null) {
-      const targetPrice = (data.priceCents != null) ? data.priceCents : product.priceCents;
-      if (data.compareAtPriceCents <= targetPrice) {
+    if (submitted.compareAtPriceCents != null) {
+      const targetPrice = (submitted.priceCents != null) ? submitted.priceCents : product.priceCents;
+      if (submitted.compareAtPriceCents <= targetPrice) {
         return res.status(400).json({
           error: 'INVALID_INPUT',
           issues: [{ path: ['compareAtPriceCents'], message: 'compareAtPriceCents must be greater than priceCents' }],
@@ -731,8 +770,8 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
 
     // Deal-window cross-check against the live product when only one
     // bound is being changed.
-    const nextDealStart = data.dealStartsAt !== undefined ? data.dealStartsAt : product.dealStartsAt;
-    const nextDealEnd = data.dealEndsAt !== undefined ? data.dealEndsAt : product.dealEndsAt;
+    const nextDealStart = submitted.dealStartsAt !== undefined ? submitted.dealStartsAt : product.dealStartsAt;
+    const nextDealEnd = submitted.dealEndsAt !== undefined ? submitted.dealEndsAt : product.dealEndsAt;
     if (nextDealStart && nextDealEnd && new Date(nextDealEnd) < new Date(nextDealStart)) {
       return res.status(400).json({
         error: 'INVALID_INPUT',
@@ -748,8 +787,14 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
         // so an admin PATCH that only updates a price doesn't have
         // to send them). extraCategories is normalized then
         // reconciled against the CategoryExtra join table.
-        const { variants, extraCategories, ...rest } = data;
+        const { variants, extraCategories, ...rest } = submitted;
         const updateData = stringifyImageUrls(rest);
+        // Raising the price to or above the old crossed-out price ends the
+        // deal; otherwise the product keeps a "was" price below its price.
+        if (rest.priceCents !== undefined && rest.compareAtPriceCents === undefined
+          && product.compareAtPriceCents != null && product.compareAtPriceCents <= rest.priceCents) {
+          updateData.compareAtPriceCents = null;
+        }
         if (rest.subcategory !== undefined) updateData.subcategory = normalizeSubcategory(rest.subcategory);
         if (rest.category !== undefined || rest.subcategory !== undefined) {
           Object.assign(updateData, await resolveCategoryFks(tx,
@@ -761,13 +806,13 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
         if (rest.dealEndsAt !== undefined) updateData.dealEndsAt = rest.dealEndsAt ? new Date(rest.dealEndsAt) : null;
         // If variants are provided, recompute Product.stock. If variants
         // is an empty array, that's "clear all variants" — stock falls
-        // back to the legacy `data.stock` (or stays where it is if the
+        // back to the legacy `submitted.stock` (or stays where it is if the
         // client didn't change it; we never wipe the field here).
         if (Array.isArray(variants)) {
           if (variants.length > 0) {
             updateData.stock = variantStockSum(variants);
           } else {
-            updateData.stock = data.stock ?? product.stock;
+            updateData.stock = submitted.stock ?? product.stock;
           }
         }
         await tx.product.update({ where: { id: req.params.id }, data: updateData });
@@ -799,14 +844,20 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
       return res.json({ product: parseExtraCategories(parseVariants(parseImageUrls(updated))) });
     }
 
+    await assertCanSubmit({ vendorId: req.user.vendor.id, action: 'UPDATE', data: submitted, product });
+    // Keep only what really changed, so approving a description edit never
+    // rolls back a price or stock the admin (or a sale) changed meanwhile.
+    const { data, clears, baseStock } = diffEdit(submitted, product);
     if (Object.keys(data).length === 0) {
-      return res.status(400).json({ error: 'NO_OP' });
+      return res.status(400).json({ error: 'NO_OP', message: 'Nothing changed.' });
     }
     const change = await prisma.productChange.create({
       data: {
         vendorId: req.user.vendor.id,
         productId: product.id,
         action: 'UPDATE',
+        baseStock,
+        proposedClears: clears.length ? JSON.stringify(clears) : null,
         proposedName: data.name ?? null,
         proposedDescription: data.description ?? null,
         proposedPriceCents: data.priceCents ?? null,
@@ -862,6 +913,7 @@ router.patch('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res,
     });
     res.status(202).json({ change: parseChange(change) });
   } catch (err) {
+    if (err instanceof PartnerLimitError) return sendLimit(res, err);
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     next(err);
   }
@@ -901,6 +953,7 @@ router.delete('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res
     if (pendingDelete) {
       return res.status(409).json({ error: 'CHANGE_ALREADY_PENDING', changeId: pendingDelete.id });
     }
+    await assertCanSubmit({ vendorId: req.user.vendor.id, action: 'DELETE' });
     const change = await prisma.productChange.create({
       data: {
         vendorId: req.user.vendor.id,
@@ -917,7 +970,8 @@ router.delete('/:id', requireAuth, requireAdminOrApprovedVendor, async (req, res
       productName: product.name,
     });
     res.status(202).json({ change });
-  } catch (err) { next(err); }
+  } catch (err) {
+    if (err instanceof PartnerLimitError) return sendLimit(res, err); next(err); }
 });
 
 router.parseImageUrls = parseImageUrls;

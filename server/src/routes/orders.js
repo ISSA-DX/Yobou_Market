@@ -4,7 +4,7 @@ const { prisma } = require('../prisma');
 const { orderCreate, orderStatus, orderCancel, orderShip } = require('../lib/validators');
 const { requireAuth, requireRole, requireApprovedVendor } = require('../auth/middleware');
 const { pay } = require('../lib/paymentSimulator');
-const { notify, notifyOrderAudience, audit } = require('../lib/notifications');
+const { notify, notifyOrderAudience, audit, pushAvailability } = require('../lib/notifications');
 const { scopeOrderToVendor } = require('../lib/vendorScope');
 const { trackingFor } = require('../lib/tracking');
 const { recordEarnings } = require('../lib/ledger');
@@ -12,6 +12,9 @@ const { evaluateCoupon, redeemCoupon, releaseCoupon, CouponError } = require('..
 const { sendMail, orderConfirmationEmail } = require('../lib/mailer');
 const { appUrl } = require('../lib/appUrls');
 const { formatFCFA } = require('../lib/currency');
+const { claimOrder, sendOrderChanged } = require('../lib/orderClaim');
+const { getRules } = require('../lib/platformRules');
+const { PartnerLimitError, sendLimit, assertCanSelfDeliver } = require('../lib/partnerLimits');
 
 const router = express.Router();
 
@@ -163,6 +166,9 @@ router.get('/:id', async (req, res, next) => {
       req.user.role === 'VENDOR' && req.user.vendor?.status === 'APPROVED' &&
       order.items.some((i) => i.product.vendorId === req.user.vendor?.id);
     if (!isOwner && !isAdmin && !isVendor) return res.status(403).json({ error: 'FORBIDDEN' });
+    // A 6-digit code is recovered from its hash in milliseconds; the
+    // customer reads their code from /tracking, nobody needs the hash.
+    if (order.delivery) { delete order.delivery.deliveryCode; delete order.delivery.deliveryCodeHash; }
     // Vendors only see their own line items, never other stores' products.
     if (!isOwner && !isAdmin) {
       return res.json({ order: parseOrder(scopeOrderToVendor(order, req.user.vendor.id), { deliveryFeeToConfirm: false }) });
@@ -253,6 +259,10 @@ router.post('/', async (req, res, next) => {
       if (existing) {
         return res.status(200).json({ order: parseOrder(existing), idempotentReplay: true, deliveryFeeToConfirm: existing.shippingCents === 0 });
       }
+    }
+
+    if (!(await getRules()).acceptingOrders) {
+      return res.status(503).json({ error: 'ORDERS_PAUSED', message: 'Yobou is not taking new orders right now. Please try again later.' });
     }
 
     // Address must exist and belong to the current user.
@@ -476,6 +486,8 @@ router.post('/', async (req, res, next) => {
       throw err;
     }
 
+    pushAvailability(order.items, 'sold').catch(() => {});
+
     // Email receipt (guest accounts are skipped by the mailer).
     sendMail({
       to: req.user.email,
@@ -578,6 +590,7 @@ router.patch('/:id/status', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
     const note = req.body?.note ? String(req.body.note).slice(0, 500) : null;
 
     const updated = await prisma.$transaction(async (tx) => {
+      await claimOrder(tx, order, data.status);
       const result = await tx.order.update({
         where: { id: req.params.id },
         data: {
@@ -624,6 +637,8 @@ router.patch('/:id/status', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
 
     res.json({ order: vendorResponse(req, updated) });
   } catch (err) {
+    if (err.code === 'ORDER_CHANGED') return sendOrderChanged(res);
+    if (err instanceof PartnerLimitError) return sendLimit(res, err);
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     next(err);
   }
@@ -732,6 +747,7 @@ router.post('/:id/cancel', requireAuth, async (req, res, next) => {
       }, tx);
       return orderUpdate;
     });
+    if (data.restoreStock) pushAvailability(order.items, 'returned').catch(() => {});
 
     if (isAdmin) {
       await audit(req.user.id, {
@@ -744,6 +760,8 @@ router.post('/:id/cancel', requireAuth, async (req, res, next) => {
 
     res.json({ order: vendorResponse(req, updated) });
   } catch (err) {
+    if (err.code === 'ORDER_CHANGED') return sendOrderChanged(res);
+    if (err instanceof PartnerLimitError) return sendLimit(res, err);
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     if (err.code === 'ORDER_ALREADY_FINAL') return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
     next(err);
@@ -770,13 +788,17 @@ router.post('/:id/ship', requireRole('ADMIN', 'VENDOR'), async (req, res, next) 
 
     const guard = vendorOrderGuard(req, order);
     if (guard) return res.status(guard[0]).json({ error: guard[1] });
-    if (req.user.role === 'VENDOR' && await courierManaged(order.id)) {
+    // Same rule as PATCH /:id/status: with a courier on the job, only the
+    // hand-over code and the cash count may complete it — admins included.
+    if (await courierManaged(order.id)) {
       return res.status(409).json({ error: 'COURIER_MANAGED' });
     }
 
+    if (req.user.role === 'VENDOR') await assertCanSelfDeliver(req.user.vendor.id);
     const estimatedDelivery = data.estimatedDelivery ? new Date(data.estimatedDelivery) : null;
 
     const updated = await prisma.$transaction(async (tx) => {
+      await claimOrder(tx, order, 'SHIPPED');
       const result = await tx.order.update({
         where: { id: order.id },
         data: {
@@ -817,6 +839,8 @@ router.post('/:id/ship', requireRole('ADMIN', 'VENDOR'), async (req, res, next) 
 
     res.json({ order: vendorResponse(req, updated) });
   } catch (err) {
+    if (err.code === 'ORDER_CHANGED') return sendOrderChanged(res);
+    if (err instanceof PartnerLimitError) return sendLimit(res, err);
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     next(err);
   }
@@ -843,11 +867,14 @@ router.post('/:id/deliver', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
     }
     const guard = vendorOrderGuard(req, order);
     if (guard) return res.status(guard[0]).json({ error: guard[1] });
-    if (req.user.role === 'VENDOR' && await courierManaged(order.id)) {
+    // Same rule as PATCH /:id/status: with a courier on the job, only the
+    // hand-over code and the cash count may complete it — admins included.
+    if (await courierManaged(order.id)) {
       return res.status(409).json({ error: 'COURIER_MANAGED' });
     }
 
     const updated = await prisma.$transaction(async (tx) => {
+      await claimOrder(tx, order, 'DELIVERED');
       const result = await tx.order.update({
         where: { id: order.id },
         data: {
@@ -883,7 +910,11 @@ router.post('/:id/deliver', requireRole('ADMIN', 'VENDOR'), async (req, res, nex
     }
 
     res.json({ order: vendorResponse(req, updated) });
-  } catch (err) { next(err); }
+  } catch (err) {
+    if (err.code === 'ORDER_CHANGED') return sendOrderChanged(res);
+    if (err instanceof PartnerLimitError) return sendLimit(res, err);
+    next(err);
+  }
 });
 
 // ---------------------------------------------------------------------------

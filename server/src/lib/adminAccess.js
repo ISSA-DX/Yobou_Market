@@ -7,10 +7,9 @@
 const crypto = require('crypto');
 const { prisma } = require('../prisma');
 
-const PERMISSIONS = [
-  'products.write', 'orders.write', 'delivery.dispatch', 'delivery.settle_cash',
-  'refunds.approve', 'payouts.pay', 'vendors.approve', 'support.read',
-];
+// Permission names and the route table live in lib/adminPermissions.js;
+// requireAuth (auth/middleware.js) enforces them on every request.
+const { PERMISSIONS } = require('./adminPermissions');
 const hashKey = (k) => crypto.createHash('sha256').update(String(k)).digest('hex');
 
 function mainAdminEmail(env = process.env) {
@@ -73,23 +72,6 @@ async function ensureMainAdmin(req, res, next) {
     return res.status(403).json({ error: 'MAIN_ADMIN_ONLY' });
   } catch (err) { return next(err); }
 }
-function requirePermission(permission) {
-  return async (req, res, next) => {
-    try {
-      const g = await grantFor(req.user.id);
-      if (!g) return next(); // legacy admin pre-grants; MAIN-only routes still gated
-      if (g.status !== 'ACTIVE') return res.status(403).json({ error: 'ADMIN_GRANT_INACTIVE' });
-      if (g.tier === 'MAIN') return next();
-      let perms = [];
-      try { perms = JSON.parse(g.permissions || '[]'); } catch { perms = []; }
-      if (!perms.includes(permission)) {
-        return res.status(403).json({ error: 'PERMISSION_DENIED', permission });
-      }
-      return next();
-    } catch (err) { return next(err); }
-  };
-}
-
 function newInviteKey() {
   const prefix = crypto.randomBytes(4).toString('hex');
   const secret = crypto.randomBytes(32).toString('base64url');
@@ -99,5 +81,5 @@ function newInviteKey() {
 module.exports = {
   PERMISSIONS, hashKey, mainAdminEmail, isMainAdminEmail,
   claimMainAdminIfEligible, grantFor, isMainAdmin, ensureMainAdmin,
-  requirePermission, newInviteKey,
+  newInviteKey,
 };

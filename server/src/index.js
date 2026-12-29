@@ -209,12 +209,28 @@ app.get('/api/health', (_req, res) =>
 );
 
 // Rate limits (in-memory; swap for Redis in multi-instance production).
-const authRateLimit = rateLimit({ category: 'auth', windowMs: 15 * 60_000, maxRequests: 20 });
-const orderRateLimit = rateLimit({ category: 'orders', windowMs: 60_000, maxRequests: 10 });
-const paymentRateLimit = rateLimit({ category: 'payments', windowMs: 60_000, maxRequests: 15 });
+// Per IP — and in Mali many phones share one carrier IP — so these only
+// cover the actions worth slowing down. Session refresh, "who am I",
+// order lists and tracking polls are not limited: counting them locked
+// whole neighbourhoods (and busy partners) out after a few page loads.
+// Sign-in, sign-up, guest and reset routes carry their own limits in
+// auth/routes.js.
+const only = (match, limiter) => (req, res, next) => (match(req) ? limiter(req, res, next) : next());
+const passwordRateLimit = only(
+  (req) => (req.method === 'POST' && req.path === '/change-password') || (req.method === 'PATCH' && req.path === '/me'),
+  rateLimit({ category: 'password', windowMs: 15 * 60_000, maxRequests: 30 }),
+);
+const orderRateLimit = only(
+  (req) => req.method === 'POST' && req.path === '/',
+  rateLimit({ category: 'orders', windowMs: 60_000, maxRequests: 30 }),
+);
+const paymentRateLimit = only(
+  (req) => req.method !== 'GET',
+  rateLimit({ category: 'payments', windowMs: 60_000, maxRequests: 15 }),
+);
 
 // Routes
-app.use('/api/auth', authRateLimit, authRoutes);
+app.use('/api/auth', passwordRateLimit, authRoutes);
 app.use('/api/products', productsRoutes);
 app.use('/api/product-changes', productChangesRoutes);
 app.use('/api/cart', cartRoutes);

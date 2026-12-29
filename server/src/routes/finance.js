@@ -19,10 +19,10 @@ const { z } = require('zod');
 const { prisma } = require('../prisma');
 const { requireAuth, requireRole, requireApprovedVendor } = require('../auth/middleware');
 const { notify, notifyMany, audit } = require('../lib/notifications');
-const { balanceOf, pendingOf } = require('../lib/ledger');
+const { availableOf, pendingOf } = require('../lib/ledger');
+const { getRules } = require('../lib/platformRules');
 const { runExclusive } = require('../lib/keyedMutex');
 
-const MIN_PAYOUT_CENTS = 1000;
 const { formatFCFA: money } = require('../lib/currency'); // whole FCFA
 
 // ---------------------------------------------------------------------------
@@ -35,8 +35,9 @@ vendorRouter.use('/payouts', requireAuth, requireApprovedVendor);
 vendorRouter.get('/finance', async (req, res, next) => {
   try {
     const vendor = await prisma.vendor.findUnique({ where: { id: req.user.vendor.id } });
-    const [balanceCents, pendingCents, totals, ledger, payouts] = await Promise.all([
-      balanceOf(vendor.id),
+    const rules = await getRules();
+    const [funds, pendingCents, totals, ledger, payouts] = await Promise.all([
+      availableOf(vendor.id, rules.payoutHoldDays),
       pendingOf(vendor),
       prisma.vendorLedger.aggregate({
         where: { vendorId: vendor.id, kind: { in: ['EARNING', 'REFUND'] } },
@@ -47,8 +48,12 @@ vendorRouter.get('/finance', async (req, res, next) => {
     ]);
     res.json({
       commissionBps: vendor.commissionBps,
-      minPayoutCents: MIN_PAYOUT_CENTS,
-      balanceCents,
+      minPayoutCents: rules.payoutMinFcfa,
+      payoutHoldDays: rules.payoutHoldDays,
+      balanceCents: funds.balance,
+      availableCents: funds.available,
+      heldCents: funds.held,
+      nextReleaseAt: funds.nextReleaseAt,
       pendingCents,
       lifetime: {
         grossCents: totals._sum.grossCents || 0,
@@ -70,15 +75,18 @@ vendorRouter.post('/payouts', async (req, res, next) => {
   try {
     const data = payoutRequest.parse(req.body);
     const vendorId = req.user.vendor.id;
-    if (data.amountCents < MIN_PAYOUT_CENTS) return res.status(400).json({ error: 'BELOW_MINIMUM', minPayoutCents: MIN_PAYOUT_CENTS });
+    const rules = await getRules();
+    if (data.amountCents < rules.payoutMinFcfa) return res.status(400).json({ error: 'BELOW_MINIMUM', minPayoutCents: rules.payoutMinFcfa });
     // Serialized per vendor: two concurrent requests must not both pass
     // the balance check and overdraw the store.
     const payout = await runExclusive(`payout:${vendorId}`, () => prisma.$transaction(async (tx) => {
-      const balance = await balanceOf(vendorId, tx);
-      if (data.amountCents > balance) {
-        const err = new Error('INSUFFICIENT_BALANCE');
-        err.status = 400;
-        err.balanceCents = balance;
+      const funds = await availableOf(vendorId, rules.payoutHoldDays, tx);
+      if (data.amountCents > funds.available) {
+        // Tell "you don't have it" apart from "it is still on hold".
+        const err = new Error(data.amountCents <= funds.balance ? 'FUNDS_ON_HOLD' : 'INSUFFICIENT_BALANCE');
+        err.balanceCents = funds.balance;
+        err.availableCents = funds.available;
+        err.nextReleaseAt = funds.nextReleaseAt;
         throw err;
       }
       const p = await tx.payout.create({ data: { vendorId, amountCents: data.amountCents, method: data.method } });
@@ -98,7 +106,9 @@ vendorRouter.post('/payouts', async (req, res, next) => {
     res.status(201).json({ payout });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
-    if (err.message === 'INSUFFICIENT_BALANCE') return res.status(400).json({ error: 'INSUFFICIENT_BALANCE', balanceCents: err.balanceCents });
+    if (['INSUFFICIENT_BALANCE', 'FUNDS_ON_HOLD'].includes(err.message)) {
+      return res.status(400).json({ error: err.message, balanceCents: err.balanceCents, availableCents: err.availableCents, nextReleaseAt: err.nextReleaseAt });
+    }
     next(err);
   }
 });

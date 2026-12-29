@@ -4,7 +4,7 @@ const { z } = require('zod');
 const { prisma } = require('../prisma');
 const { refundCreate, adminReview } = require('../lib/validators');
 const { requireAuth, requireRole } = require('../auth/middleware');
-const { notify, audit } = require('../lib/notifications');
+const { notify, notifyMany, audit } = require('../lib/notifications');
 const { recordRefund } = require('../lib/ledger');
 const { formatFCFA } = require('../lib/currency');
 const { runExclusive } = require('../lib/keyedMutex');
@@ -64,6 +64,14 @@ router.post('/', requireAuth, async (req, res, next) => {
         },
       });
     });
+    const admins = await prisma.user.findMany({ where: { role: 'ADMIN', disabledAt: null }, select: { id: true } });
+    await notifyMany(admins.map((a) => a.id), {
+      kind: 'refund_requested',
+      title: 'Refund requested',
+      body: `Order #${order.id.slice(-6).toUpperCase()}: ${formatFCFA(amountCents)}.`,
+      link: '/refunds',
+      meta: { refundId: refund.id, orderId: order.id },
+    }).catch(() => {});
     res.status(201).json({ refund });
   } catch (err) {
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });

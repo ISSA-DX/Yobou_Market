@@ -1,6 +1,19 @@
 const { verifyAccess } = require('./jwt');
 const { prisma } = require('../prisma');
 const { issuedBeforePasswordChange } = require('../lib/passwordReset');
+const { missingPermission, grantIsLive } = require('../lib/adminPermissions');
+
+const USER_INCLUDE = { vendor: true, adminGrant: true };
+
+// An admin whose grant was revoked, has expired or waits for email
+// verification is treated as an ordinary customer everywhere, so every
+// `role === 'ADMIN'` check in the API fails closed.
+function applyGrant(user) {
+  if (user && user.role === 'ADMIN' && user.adminGrant && !grantIsLive(user.adminGrant)) {
+    return { ...user, role: 'CUSTOMER', adminGrantInactive: true };
+  }
+  return user;
+}
 
 async function loadUser(req) {
   let token = null;
@@ -11,7 +24,7 @@ async function loadUser(req) {
     const payload = verifyAccess(token);
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
-      include: { vendor: true },
+      include: USER_INCLUDE,
     });
     // Reject disabled users at the load step so every subsequent route
     // is automatically protected. The disabledAt flag is set by admin
@@ -21,7 +34,7 @@ async function loadUser(req) {
     if (user && user.disabledAt) return null;
     // Access tokens minted before a password change are revoked too.
     if (user && issuedBeforePasswordChange(user, payload.iat)) return null;
-    return user;
+    return applyGrant(user);
   } catch (err) {
     // Treat JWT verification failures as unauthenticated; propagate everything else.
     if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') return null;
@@ -33,6 +46,8 @@ function requireAuth(req, res, next) {
   loadUser(req)
     .then((user) => {
       if (!user) return res.status(401).json({ error: 'UNAUTHENTICATED' });
+      const missing = missingPermission(user, req.method, req.originalUrl);
+      if (missing) return res.status(403).json({ error: 'PERMISSION_DENIED', permission: missing });
       req.user = user;
       next();
     })
@@ -43,6 +58,9 @@ function requireRole(...allowed) {
   return (req, res, next) => {
     if (!req.user) return res.status(401).json({ error: 'UNAUTHENTICATED' });
     if (!allowed.includes(req.user.role)) {
+      if (req.user.adminGrantInactive && allowed.includes('ADMIN')) {
+        return res.status(403).json({ error: 'ADMIN_GRANT_INACTIVE' });
+      }
       return res.status(403).json({ error: 'FORBIDDEN' });
     }
     next();
@@ -95,12 +113,12 @@ async function requireAuthSse(req, res, next) {
     const payload = verifyAccess(token);
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
-      include: { vendor: true },
+      include: USER_INCLUDE,
     });
     if (!user || user.disabledAt || issuedBeforePasswordChange(user, payload.iat)) {
       return res.status(401).json({ error: 'UNAUTHENTICATED' });
     }
-    req.user = user;
+    req.user = applyGrant(user);
     next();
   } catch (err) {
     if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {

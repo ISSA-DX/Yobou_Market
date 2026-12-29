@@ -688,6 +688,12 @@ model ProductChange {
   proposedSubcategory String?
   proposedImageUrls   String? // JSON array
   proposedStock       Int?
+  // Live stock when the partner submitted. Approval applies the partner's
+  // delta (proposed - base) so sales made while waiting are not undone.
+  baseStock           Int?
+  // JSON array of Product columns the partner asked to clear (null means
+  // "leave alone" in the proposed* columns, so clearing needs its own flag).
+  proposedClears      String?
   proposedStatus      String?
   // JSON snapshot of proposed variants [{color, size, material, quality,
   // priceCents, active, sku, stock, imageUrls}] — vendor
@@ -989,6 +995,15 @@ model EmailVerificationToken {
 // Admin authority separate from base role. Exactly one MAIN is enforced
 // transactionally in lib/adminAccess.js (partial unique index on Postgres
 // is documented in docs/P0-FOUNDATIONS.md for the hosted migration).
+// Business rules the admin controls (Admin → Platform rules). One row per
+// rule; a missing row means the default in src/lib/platformRules.js.
+model PlatformSetting {
+  key         String   @id
+  value       String // JSON
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
 model AdminGrant {
   id           String    @id @default(cuid())
   userId       String    @unique

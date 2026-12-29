@@ -87,6 +87,36 @@ async function recordRefund(db, orderId, refundCents) {
   }
 }
 
+/**
+ * How much of the balance can be paid out today. Earnings stay on hold for
+ * `holdDays` after delivery, so money is still with Yobou when a customer
+ * asks for a refund. Orders already refunded are not held twice.
+ */
+async function availableOf(vendorId, holdDays, db = prisma) {
+  const balance = await balanceOf(vendorId, db);
+  let held = 0;
+  let nextReleaseAt = null;
+  if (holdDays > 0) {
+    const holdMs = holdDays * 24 * 3600 * 1000;
+    const recent = await db.vendorLedger.findMany({
+      where: { vendorId, kind: 'EARNING', amountCents: { gt: 0 }, createdAt: { gt: new Date(Date.now() - holdMs) } },
+      orderBy: { createdAt: 'asc' },
+      select: { orderId: true, amountCents: true, createdAt: true },
+    });
+    if (recent.length) {
+      const refunds = await db.vendorLedger.findMany({
+        where: { vendorId, kind: 'REFUND', orderId: { in: recent.map((r) => r.orderId).filter(Boolean) } },
+        select: { orderId: true, amountCents: true },
+      });
+      const back = new Map(refunds.map((r) => [r.orderId, r.amountCents]));
+      for (const e of recent) held += Math.max(0, e.amountCents + (back.get(e.orderId) || 0));
+      nextReleaseAt = new Date(recent[0].createdAt.getTime() + holdMs);
+    }
+  }
+  const available = Math.max(0, balance - held);
+  return { balance, held, available, nextReleaseAt };
+}
+
 async function balanceOf(vendorId, db = prisma) {
   const agg = await db.vendorLedger.aggregate({ where: { vendorId }, _sum: { amountCents: true } });
   return agg._sum.amountCents || 0;
@@ -130,4 +160,4 @@ async function backfillLedger(db = prisma) {
   return credited;
 }
 
-module.exports = { recordEarnings, recordRefund, balanceOf, pendingOf, commissionOf, backfillLedger };
+module.exports = { recordEarnings, recordRefund, balanceOf, availableOf, pendingOf, commissionOf, backfillLedger };
