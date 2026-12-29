@@ -285,13 +285,13 @@ export default function AdminShell() {
     <div className="min-h-screen bg-surface flex">
       {/* Sidebar (desktop) */}
       <aside className="admin-sidebar hidden md:flex flex-col w-64 shrink-0 p-4 sticky top-0 h-screen">
-        <div className="admin-logo-card mb-6">
+        <div className="admin-logo-card mb-3">
           <img src={`${import.meta.env.BASE_URL}yobou-admin-express-horizontal-800.png`} alt="Yobou Express — E-commerce, Logistics, Transport" />
           <div className="admin-logo-label">{translate("Admin portal")}<small>{translate("Desktop platform · V3 Sahel Tissé")}</small></div>
         </div>
         <nav className="flex-1 overflow-y-auto pr-1" aria-label={translate("Menu")}>
           {groups.map((group) => (
-            <div key={group.label} className="mb-4">
+            <div key={group.label} className="mb-2">
               <div className="px-3 pb-1 text-[11px] uppercase tracking-[0.12em] text-white/50 font-bold">{translate(group.label)}</div>
               <div className="space-y-0.5">
                 {group.items.map((it) => (
@@ -301,23 +301,18 @@ export default function AdminShell() {
             </div>
           ))}
         </nav>
-        <div className="border-t border-white/15 pt-3 space-y-1">
-          <div className="px-3 pt-1 pb-1 text-label-sm text-white/50 uppercase tracking-wide font-semibold"> {translate("Settings")} </div>
-          <NavItem to="/preferences/appearance" label={translate("Appearance")} icon="palette" />
-          <NavItem to="/preferences/notifications" label={translate("Notifications")} icon="notifications" />
-          <button
-            onClick={toggleDark}
-            className="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm"
-            aria-label={dark ? translate("Switch to light mode") : translate("Switch to dark mode")}
-          >
-            <Icon name={dark ? 'light_mode' : 'dark_mode'} className="text-[20px]" />
-            {dark ? translate("Light") : translate("Dark")} {translate("mode")} <span className="ml-auto text-label-sm text-on-surface-variant">{translate("quick")}</span>
-          </button>
-          <button
-            onClick={handleLogout}
-            className="admin-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm"
-          >
-            <Icon name="logout" className="text-[20px]" /> {translate("Logout")} </button>
+        <div className="border-t border-white/15 pt-2 flex justify-between" role="group" aria-label={translate("Settings")}>
+          {[
+            { icon: 'palette', label: translate("Appearance"), to: '/preferences/appearance' },
+            { icon: 'notifications', label: translate("Notifications"), to: '/preferences/notifications' },
+            { icon: dark ? 'light_mode' : 'dark_mode', label: dark ? translate("Switch to light mode") : translate("Switch to dark mode"), onClick: toggleDark },
+            { icon: 'logout', label: translate("Logout"), onClick: handleLogout },
+          ].map((a) => {
+            const cls = 'admin-nav-item w-11 h-11 rounded-lg flex items-center justify-center';
+            return a.to
+              ? <Link key={a.icon} to={a.to} className={cls} aria-label={a.label} title={a.label}><Icon name={a.icon} className="text-[20px]" /></Link>
+              : <button key={a.icon} type="button" onClick={a.onClick} className={cls} aria-label={a.label} title={a.label}><Icon name={a.icon} className="text-[20px]" /></button>;
+          })}
         </div>
       </aside>
 

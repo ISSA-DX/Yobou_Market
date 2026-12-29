@@ -546,5 +546,14 @@ label,.label{font-weight:700}
 @media(max-width:767px){.card::before{height:5px}}
 /* Text placed straight on the night-sky background needs the light ink;
    inside a cream card or dialog it keeps the dark one. */
-main :is(h2,h3):not(:is(.card,.bento,[role="dialog"]) *){color:#fff8ec}
+main h2,main h3{color:#fff8ec}
+main [role="dialog"] h2,main [role="dialog"] h3{color:#2b1a12}
 main :is(p,div,span).text-on-surface-variant:not(.card,.bento,.chip):not(:is(.card,.bento,.chip,button,a,[role="dialog"]) *){color:#f0ddba}
+/* The whole menu fits a laptop screen: before, Changes, Vendors, Finance
+   and Users were below the fold behind the logo and settings blocks. */
+@media (min-width:768px){
+  .admin-sidebar .admin-nav-item{min-height:34px;padding-top:.3rem;padding-bottom:.3rem}
+  .admin-logo-card{padding:8px 10px}
+  .admin-logo-card img{max-height:72px}
+  .admin-logo-label small{display:none}
+}
