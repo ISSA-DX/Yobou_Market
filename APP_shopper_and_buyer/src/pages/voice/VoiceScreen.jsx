@@ -224,7 +224,7 @@ export default function VoiceScreen({ speech, shop, catalogue, navigate, session
   // Speak at once when the phone allows it, else the drum asks for a touch.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { v.start(); }, []);
-  useEffect(() => { top.current?.scrollIntoView?.({ block: 'start' }); }, [s.step]);
+  useEffect(() => { if (top.current?.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: 'start' }); }, [s.step]);
 
   return (
     <div className="kan-world flex flex-col" ref={top}>
