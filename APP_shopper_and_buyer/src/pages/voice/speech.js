@@ -6,7 +6,9 @@
 // Speaking    1. Issa's recordings  2. server Bambara voice  3. AI sample
 //             4. the phone's own French voice reading Bambara
 //
-// `onLevel(0…1)` follows the sound in real time; KanVoice draws it.
+// `onLevel(0…1, shape)` follows the sound in real time; the drum and the lips
+// draw it. shape: -1 rounded mouth (o, u) … 1 wide mouth (i, e).
+// `filmed(name)` plays the real person saying a fixed line, when filmed.
 import { utteranceFor, saysOwo, norm, stockState } from './dialogue.js';
 
 const BASE = import.meta.env?.BASE_URL || '/';
@@ -18,7 +20,7 @@ const isNative = () => Boolean(window.Capacitor?.isNativePlatform?.());
 // The phone's French voice says Bambara letters it knows.
 export const sayable = (t) => String(t || '').replace(/ɛ/g, 'è').replace(/Ɛ/g, 'È').replace(/ɔ/g, 'o').replace(/Ɔ/g, 'O').replace(/ɲ/gi, 'gn').replace(/ŋ/gi, 'ng');
 
-export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHeard = () => {} }) {
+export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHeard = () => {}, filmed = () => null }) {
   let services = { listen: false, speak: false, understand: false };
   let stopCurrent = null; let ctx = null;
   const missing = new Set(); // recordings that do not exist: ask only once
@@ -49,14 +51,31 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
     const t0 = performance.now();
     const id = setInterval(() => {
       const t = (performance.now() - t0) / 1000;
-      onLevel(0.35 + 0.3 * Math.abs(Math.sin(t * 7.3)) + 0.3 * Math.abs(Math.sin(t * 3.1 + 1)));
+      onLevel(0.9 * Math.abs(Math.sin(t * 7.3)) * (0.55 + 0.45 * Math.sin(t * 2.3 + 1)), Math.sin(t * 5.1));
     }, 60);
     return () => clearInterval(id);
   }
 
+  /** Lips from the clip itself: loudness opens them, tone shapes them. */
+  function clipLevel(a) {
+    // A sleeping audio engine would swallow the sound: only tap a running one.
+    if (ctx?.state !== 'running') return speakingLevel();
+    const source = ctx.createMediaElementSource(a); const meter = ctx.createAnalyser(); meter.fftSize = 1024; meter.smoothingTimeConstant = 0.5;
+    source.connect(meter); meter.connect(ctx.destination);
+    const bins = new Uint8Array(meter.frequencyBinCount); const hz = ctx.sampleRate / meter.fftSize;
+    const id = setInterval(() => {
+      meter.getByteFrequencyData(bins);
+      let sum = 0; let weighted = 0; let n = 0;
+      for (let i = Math.ceil(150 / hz); i * hz < 3500; i++) { sum += bins[i]; weighted += bins[i] * i * hz; n += 1; }
+      const tone = sum ? weighted / sum : 900;
+      onLevel(Math.min(1, Math.max(0, sum / n / 95 - 0.12)), Math.max(-1, Math.min(1, (tone - 1150) / 450)));
+    }, 45);
+    return () => { clearInterval(id); source.disconnect(); meter.disconnect(); };
+  }
+
   const play = (src, rate = 1) => interruptible((done) => {
     const a = new Audio(src); a.playbackRate = rate;
-    const quiet = speakingLevel();
+    const quiet = clipLevel(a);
     const t = setTimeout(() => done(false), 25000);
     a.onended = () => done(true); a.onerror = () => done(false);
     a.play().catch((e) => done(e?.name === 'NotAllowedError' ? 'blocked' : false));
@@ -113,7 +132,12 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
       if (ok === false) missing.add(src);
       return ok;
     };
-    for (const attempt of [() => clip('voice-prompts'), () => serverVoice(bm, rate), () => clip('voice-prompts-sample'), () => deviceVoice(bm, rate)]) {
+    const film = () => {
+      const f = audio && filmed(audio.replace(/\.\w+$/, ''), rate ? rate / 0.88 : 1);
+      if (!f) return false;
+      return interruptible((done) => { const quiet = speakingLevel(); f.done.then(done); return () => { quiet(); f.stop(); }; });
+    };
+    for (const attempt of [film, () => clip('voice-prompts'), () => serverVoice(bm, rate), () => clip('voice-prompts-sample'), () => deviceVoice(bm, rate)]) {
       const ok = await attempt();
       if (ok !== false) return ok === undefined ? 'stopped' : ok;
     }

@@ -70,7 +70,7 @@ export default function Onboarding() {
       {/* First choice of all, for people who do not read: the voice. */}
       <button type="button" onClick={() => { setVoiceFirst(true); navigate('/assistant-vocal'); }} aria-label={translate('Speak Bambara with Yobou')}
         className="press mx-4 mt-4 rounded-2xl bg-navy-deep text-white ring-1 ring-gold flex items-center gap-4 p-4 text-left">
-        <KanVoice size="stage" className="!w-20 !h-20" />
+        <KanVoice size="stage" face className="!w-24 !h-24" />
         <span className="flex-1"><span className="block text-2xl font-extrabold text-gold-light" lang="bm">Bamanankan</span><span className="block text-body-lg" lang="bm">Digi yan, i ka kuma.</span></span>
         <Icon name="volume_up" fill className="text-[36px] text-gold-light" />
       </button>

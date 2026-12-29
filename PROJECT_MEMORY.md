@@ -362,6 +362,9 @@ None new.
   sends and cancels real orders by voice, proposes products, answers free
   questions. New design-system part KAN (docs/DESIGN-KAN.md). Phone users
   who choose Bamanankan open straight on it.
+- A talking person on the voice screen: a drawn seller whose lips follow the
+  sound, replaced by a filmed real person when `public/voice-face/` holds
+  the clips (docs/VOICE-FACE.md).
 - Voice API `/api/voice/*`: one `DJELIA_API_KEY` is enough
   (docs/BAMBARA-MODEL.md); training kit in `training/bambara`.
 - Database additions are applied at start on PostgreSQL
@@ -406,3 +409,4 @@ phone, the live Neon database, `training/bambara/serve.py`.
 - NS-021 [P1] Logistics platform: dispatch by zone, delivery fees, failed deliveries and returns, courier cash settlement.
 - NS-022 [P1] Login lockout counts per email, so anyone can lock the admin out for 15 minutes; count per email and address together.
 - NS-023 [P2] Record market speech from 30+ people and fine-tune our own model (docs/BAMBARA-MODEL.md).
+- NS-024 [P2] Film a real presenter, with a written contract, for the 20 most used sentences (docs/VOICE-FACE.md).

@@ -55,6 +55,7 @@ button.kan:focus-visible { outline: 3px solid var(--kan-gold-light); outline-off
 }
 .kan-badge .material-symbols-outlined { font-size: 22px; }
 .kan-hero .kan-badge .material-symbols-outlined { font-size: 34px; }
+.kan-with-face .kan-badge { width: 20%; height: 20%; }
 
 /* states */
 .kan[data-state='idle'] .kan-skin { animation: kan-breathe 3.6s ease-in-out infinite; }
@@ -80,6 +81,30 @@ button.kan:focus-visible { outline: 3px solid var(--kan-gold-light); outline-off
 @keyframes kan-dots { 0%, 100% { transform: scaleY(.18); } 50% { transform: scaleY(.6); } }
 @keyframes kan-draw { to { stroke-dashoffset: 0; } }
 @keyframes kan-shake { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+
+/* ---------- the person on the drum ---------- */
+.kan-with-face.kan-hero { width: min(82vw, 350px, 46vh); }
+.kan-with-face.kan-stage { width: 196px; height: 196px; }
+.kan-facehole { position: absolute; inset: 19.5%; border-radius: 50%; overflow: hidden; display: block; background: var(--kan-gold-light); }
+.kan-person, .kan-film, .kan-film video { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+.kan-film video { object-fit: cover; opacity: 0; transition: opacity .16s linear; }
+.kan-film video.is-on { opacity: 1; }
+.kan-head, .kan-look, .kan-brows { transform-box: view-box; transition: transform .45s var(--ease-out-expo); }
+.kan-head { transform-origin: 100px 140px; animation: kan-sway 6s ease-in-out infinite; }
+.kan-eyes { transform-box: view-box; transform-origin: 100px 94px; animation: kan-blink 4.6s infinite; }
+.kan-happy { opacity: 0; }
+.kan[data-state='speaking'] .kan-head { animation: kan-nod 2.1s ease-in-out infinite; }
+.kan[data-state='listening'] .kan-head { animation: none; transform: rotate(5deg) translateY(1px); }
+.kan[data-state='listening'] .kan-brows { transform: translateY(-2.4px); }
+.kan[data-state='thinking'] .kan-look, .kan[data-state='acting'] .kan-look { transform: translate(2.2px, -1.8px); }
+.kan[data-state='thinking'] .kan-brows { transform: translateY(-1.5px) rotate(-1deg); }
+.kan[data-state='success'] .kan-eyes { opacity: 0; animation: none; }
+.kan[data-state='success'] .kan-happy { opacity: 1; }
+.kan[data-state='trouble'] .kan-brows { transform: translateY(1.6px); }
+.kan[data-state='trouble'] .kan-head { animation: kan-shake .5s 1; }
+@keyframes kan-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }
+@keyframes kan-sway { 0%, 100% { transform: rotate(-1.2deg); } 50% { transform: rotate(1.4deg) translateY(.8px); } }
+@keyframes kan-nod { 0%, 100% { transform: rotate(-1.4deg); } 35% { transform: rotate(1.6deg) translateY(1.6px); } 70% { transform: rotate(.2deg) translateY(-.6px); } }
 
 /* ---------- the voice world (full screen) ---------- */
 .kan-world {

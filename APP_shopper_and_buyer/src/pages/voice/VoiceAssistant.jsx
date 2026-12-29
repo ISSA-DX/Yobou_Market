@@ -6,6 +6,7 @@ import { createSpeech } from './speech';
 import { createApiShop, createDemoShop } from './shop';
 import { setVoiceFirst } from './voiceFirst';
 import VoiceScreen from './VoiceScreen';
+import { loadPresenter } from '../../components/kan/KanFace';
 
 // The Bambara shopping assistant of the customer app.
 //   dialogue.js     what to say and do next (pure, scenario-tested)
@@ -48,7 +49,7 @@ export default function VoiceAssistant() {
 
   const speech = useMemo(() => createSpeech({
     api, apiForm, getToken: getAccessToken,
-    onLevel: (v) => drum.current?.setLevel(v), onHeard: (t) => heardRef.current(t),
+    onLevel: (v, shape) => drum.current?.setLevel(v, shape), filmed: (name, rate) => drum.current?.playClip(name, rate), onHeard: (t) => heardRef.current(t),
   }), []);
   const catalogue = useMemo(createCatalogue, []);
 
@@ -58,12 +59,14 @@ export default function VoiceAssistant() {
     (async () => {
       const ensureSession = useStore.getState().ensureGuestSession;
       const [items] = await Promise.all([catalogue.list().catch(() => []), speech.connect(), ensureSession()]);
+      // Film costs data: people who save data keep the drawn seller.
+      const presenter = useStore.getState().dataSaver ? null : await loadPresenter();
       const demo = items.length > 0 && items.every((p) => p.demo);
       const shop = demo ? createDemoShop() : createApiShop({
         api, ensureSession, onBasketChange: () => useStore.getState().refreshCartCount(),
       });
       const [contact, basket] = await Promise.all([shop.knownContact(), shop.basket().catch(() => [])]);
-      if (!gone) setReady({ shop, start: { ...contact, basket } });
+      if (!gone) setReady({ shop, presenter, start: { ...contact, basket } });
     })();
     return () => { gone = true; };
   }, [bootDone, catalogue, speech]);
@@ -71,7 +74,7 @@ export default function VoiceAssistant() {
   const connected = Boolean(user) && !user.isGuest && !/@guest\.local$/i.test(user.email || '');
   if (!ready) return <div className="kan-world" aria-busy="true" />;
   return (
-    <VoiceScreen speech={speech} shop={ready.shop} catalogue={catalogue} drum={drum} heardRef={heardRef}
+    <VoiceScreen speech={speech} shop={ready.shop} catalogue={catalogue} drum={drum} presenter={ready.presenter} heardRef={heardRef}
       navigate={(to) => navigate(to, { state: { from: '/assistant-vocal' } })}
       session={{ connected, ...ready.start }} onLeave={() => { setVoiceFirst(false); navigate('/home'); }} />
   );

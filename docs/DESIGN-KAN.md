@@ -16,6 +16,9 @@ cannot read always knows whose turn it is and what is happening, from movement, 
 
 The outer ring has five parts that light up on the way to the order: product, basket, phone, place, ordered.
 
+**Face.** On the voice screen a person appears on the drum skin (`face`): drawn, or filmed. See VOICE-FACE.md.
+She looks up when thinking, raises her brows when listening, smiles when it is done.
+
 **Pieces**
 - `src/components/kan/KanVoice.jsx` — `state`, `size` (`hero`, `stage`, `mini`), `progress`, `onClick`, `ref.setLevel(0…1)`.
 - `src/styles/kan.css` — tokens (`--kan-*`, taken from the app palette) and the voice screen's
