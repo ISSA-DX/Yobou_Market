@@ -13,6 +13,15 @@
 // connected it guides them to connect or open an account (password typed
 // on screen, never spoken). Remaining scenarios keep this interactive
 // conversational design.
+// v5 (Issa, 2026-12-30): the assistant ACTS. Most customers cannot read, so
+// nothing may require a button, a password or the cart page. When the
+// customer agrees, the engine emits { type: 'act', act, … }; the UI performs
+// it against the real API and answers with applyActionResult(), which decides
+// what to say and ask next, until the order is placed or cancelled.
+//   addToCart · setQty · removeItem · readBasket · clearBasket ·
+//   placeOrder · cancelOrder
+// No account is needed: a silent guest session + phone number is enough.
+//
 // Design rules (Issa, 2026-12-22):
 // - Spoken output is Bambara only; French lives on screen (`fr` fields).
 // - Every spoken line carries a confidence label. Low = composed by Muse,
@@ -43,6 +52,10 @@ export const OWO = /\b(owo|awo|awou|avoue|awɔ)\b/;
 export const YES_FR = /\b(oui|d accord|correct|exact|confirme|confirmer|valide|ok)\b/;
 export const NO = /\b(ayi|aie|non|ma nye|faux|erreur|pas correct)\b/;
 
+// Where money or a sent order is at stake, a stray « ɔwɔ » inside a longer or
+// contradictory sentence is not a confirmation: it must be the whole answer.
+export const saysOwo = (t) => OWO.test(t) && !NO.test(t) && t.split(/[^a-z0-9]+/).filter(Boolean).length <= 4;
+
 const say = (bm, fr, confidence = 'low', extra = {}) => ({ type: 'say', bm, fr, confidence, ...extra });
 const phrase = (key, extra = {}) => ({ type: 'speak', key, confidence: PHRASES[key]?.confidence || 'low', ...extra });
 const ack = () => phrase('ack');
@@ -56,6 +69,11 @@ export function createSession(over = {}) {
     lastProduct: null, lastQty: null, lastQuery: '', pendingQty: null,
     misses: 0, pendingClarify: null, returnTo: null, greeted: false,
     lastPrompt: [], history: [],
+    // What is really in the server basket (mirrored after every action),
+    // the chosen variant, and the order placed in this conversation.
+    basket: [], variant: null, order: null, checkingOut: false,
+    // Questions the assistant asks on its own; it stops after a « no ».
+    suggestion: null, proposals: 0, declined: false,
     ...over,
   };
 }
@@ -113,6 +131,53 @@ const eitherOr = (a, b) => say(
   `${a} walima ${b}? A fɔ kelen tɔgɔ.`,
   `Lequel : ${a} ou ${b} ? Dites un nom.`, 'low');
 
+// Variant rows a customer can choose from, with a speakable label.
+export function sellableVariants(p) {
+  return (p?.variants || []).filter((v) => v.active !== false && (v.stock == null || v.stock > 0))
+    .map((v) => ({ ...v, label: [v.color, v.size, v.material, v.quality].filter(Boolean).join(' ') }));
+}
+export const basketTotal = (basket) => basket.reduce((sum, i) => sum + i.priceCents * i.qty, 0);
+const basketLines = (s) => s.basket.map((i) => say(
+  `${bmNumber(i.qty)} ${i.name}. ${bmPrice(i.priceCents)}`, `${i.qty} × ${i.name}.`, 'medium'));
+const act = (name, extra = {}) => ({ type: 'act', act: name, ...extra });
+// Wait for the UI to perform an action; it answers via applyActionResult.
+const doing = (s, name, extra = {}, lead = []) => ({
+  session: { ...s, step: 'acting', from: s.step, misses: 0 }, effects: [...lead, act(name, extra)], reprompt: false,
+});
+// Basket line the customer named ("a bɔ bazin"), or null when unclear.
+function basketItemIn(s, t) {
+  if (s.basket.length === 1) return s.basket[0];
+  const words = t.split(/\W+/).filter((w) => w.length > 2).map((w) => norm(SYNONYMS[w] || w));
+  const hits = s.basket.filter((i) => words.some((w) => norm(i.name).includes(w)));
+  return hits.length === 1 ? hits[0] : null;
+}
+// --- Anticipation: the assistant asks first ---------------------------------
+// What people usually take together at a Malian market, by product word.
+const TOGETHER = {
+  riz: ['huile', 'oignon', 'sucre', 'poisson'], huile: ['riz', 'savon'], 'thé': ['sucre'], 'café': ['sucre', 'lait', 'pain'],
+  bazin: ['chaussures', 'foulard'], tissu: ['chaussures'], 'téléphone': ['chargeur', 'écouteur', 'coque', 'carte'], ordinateur: ['sac', 'souris'],
+};
+const has = (p, word) => norm(p.name).split(/[^a-z0-9]+/).some((w) => w.startsWith(norm(word).slice(0, 6)));
+/** One product worth proposing with what is already in the basket, or null. */
+export function companionFor(product, basket, products) {
+  const free = products.filter((p) => p.id !== product?.id && stockState(p) !== 'out' && !basket.some((i) => i.productId === p.id));
+  for (const [word, others] of Object.entries(TOGETHER)) {
+    if (!product || !has(product, word)) continue;
+    for (const o of others) { const hit = free.find((p) => has(p, o)); if (hit) return hit; }
+  }
+  return null;
+}
+/** Ask about one product: kind = usual (bought before) · with · idea. */
+export const propose = (s, product, kind) => ({
+  ...s, step: 'suggest', suggestion: { product, kind }, proposals: s.proposals + 1, misses: 0,
+});
+
+// Next thing needed before the order can be read back.
+function checkout(s, lead = []) {
+  const step = !s.phone ? 'phone' : !s.quartier ? 'quartier' : 'summary';
+  return finish({ ...s, checkingOut: true, step, returnTo: null, misses: 0 }, lead);
+}
+
 function promptEffects(s) {
   switch (s.step) {
     case 'greeting': return [phrase('greetingIssa')];
@@ -147,25 +212,36 @@ function promptEffects(s) {
     ];
     case 'quartier': return [phrase('quartier')];
     case 'summary': {
-      // Full read-back, one short sentence per turn chunk, then strict ɔwɔ.
-      const tot = s.product ? s.product.priceCents * s.qty : 0;
-      const out = [phrase('readBackIntro')];
-      if (s.product) {
-        out.push(say(`${bmNumber(s.qty)} ${s.product.name}.`, `${s.qty} × ${s.product.name}.`, 'medium'));
-        out.push(say(bmPrice(s.product.priceCents), 'Prix unitaire.', 'medium'));
-        out.push(say(bmTotal(tot), 'Total produits.', 'medium'));
-      }
+      // Read back exactly what the server basket holds — that is what will
+      // be ordered — then ask for a strict ɔwɔ.
+      const out = [phrase('readBackIntro'), ...basketLines(s)];
+      out.push(say(bmTotal(basketTotal(s.basket)), 'Total produits.', 'medium'));
       if (s.phone) out.push(say(`Nimɔrɔ: ${bmDigits(s.phone)}.`, `Téléphone : ${s.phone.split('').join(' ')}.`, 'medium'));
       if (s.quartier) out.push(say(`Karche: ${s.quartier}.`, `Quartier : ${s.quartier}.`, 'medium'));
       out.push(phrase('delivery'), phrase('cod'), phrase('changeWhat'), phrase('confirm'));
       return out;
     }
-    case 'done':
-      // Voice never places a real order itself: demo is labelled demo, a
-      // real product still finishes in the cart. Never claim « received ».
-      return s.product?.demo
-        ? [phrase('demoDone'), phrase('thanks')]
-        : [phrase('cartNext'), phrase('cod'), phrase('thanks')];
+    case 'variant': {
+      const rows = sellableVariants(s.product).slice(0, 6);
+      return [phrase('chooseVariant'), ...rows.map((v, i) => say(
+        `${bmNumber(i + 1)}: ${v.label}.`, `${i + 1} : ${v.label}.`, 'medium'))];
+    }
+    case 'suggest': {
+      const { product: p, kind } = s.suggestion;
+      const lead = kind === 'usual' ? `Tuma tɛmɛnen, i ye ${p.name} san. I b'a fɛ tuguni wa?` : kind === 'with' ? `N y'a don i ka panier kɔnɔ. I bɛ ${p.name} fana fɛ wa?` : `I bɛ ${p.name} fɛ wa?`;
+      const fr = kind === 'usual' ? `La dernière fois vous avez pris : ${p.name}. Encore ?` : kind === 'with' ? `C'est dans votre panier. Voulez-vous aussi : ${p.name} ?` : `Voulez-vous : ${p.name} ?`;
+      return [say(lead, fr), say(bmPrice(p.priceCents), p.name, 'medium')];
+    }
+    case 'basket': return [phrase('addedAsk')];
+    case 'basketReview': return s.basket.length === 0
+      ? [phrase('basketEmpty')]
+      : [phrase('basketIntro'), ...basketLines(s), say(bmTotal(basketTotal(s.basket)), 'Total produits.', 'medium'), phrase('basketAsk')];
+    case 'removeWhich': return [phrase('whichRemove'), ...basketLines(s)];
+    case 'ordered': return [phrase('ordered'), phrase('afterOrder')];
+    case 'cancelOrderAsk': return [phrase('cancelOrderAsk')];
+    case 'acting': return [];
+    // Sample catalogue only: nothing was ordered, and we say so.
+    case 'done': return [phrase('demoDone'), phrase('thanks')];
     case 'cancelled': return [phrase('cancelled')];
     case 'human': return [phrase('human')];
     case 'bye': return [phrase('thanks')];
@@ -191,13 +267,12 @@ export function applySearchResults(session, list, notFound, query = '') {
 
 export const GREETING_REPLY = /\b(waleikum|walaikum|wa alaikum|alaikum salam|ca va|salut|bonjour|bonsoir|ini yan tuma|i ni yan tuma|ani sogoma|a ni sogoma|ani kile|a ni kile|ani wula|a ni wula|ani shu|ani su|a ni su|i ni sogoma|i ni tile|i ni wula|i ni su)\b/;
 export const WELLBEING_OK = /\b(kene|ca va|bien|tres bien|alhamdoulillah|alhamdulillah|i ni ce|merci|tout va bien|a ka nye|ka nye)\b/;
-// After the greeting exchange: connected humans go straight to inquiries
-// (catalogue presentation first); not-connected humans are guided to
-// connect / open an account before shopping inquiries are answered.
+// After the greetings everyone goes straight to shopping. Most customers
+// cannot type a password, so having no account never blocks a purchase;
+// « don » / « compte kura » still open the sign-in and sign-up pages.
 function afterGreeting(s, lead = []) {
-  if (s.connected) return finish({ ...s, step: 'seek', greeted: true, misses: 0 },
-    [...lead, phrase('connectedWelcome'), phrase('knowYobou'), { type: 'present' }], { reprompt: false });
-  return finish({ ...s, step: 'account', greeted: true, misses: 0 }, lead);
+  return finish({ ...s, step: 'seek', greeted: true, misses: 0 },
+    [...lead, ...(s.connected ? [phrase('connectedWelcome')] : []), phrase('knowYobou'), { type: 'present' }], { reprompt: false });
 }
 
 function finish(s, effects, { reprompt = true } = {}) {
@@ -243,26 +318,38 @@ function pickProduct(s, pick, lead = []) {
     } else effects.push(phrase('whatSeek'));
     return finish({ ...next, step: alt.length ? 'results' : 'seek' }, effects, { reprompt: false });
   }
-  const qty = s.pendingQty || s.qty || 1;
   const next = {
-    ...s, product: pick, lastProduct: pick, qty, pendingQty: null, misses: 0,
-    pendingClarify: null,
+    ...s, product: pick, lastProduct: pick, variant: null, qty: s.pendingQty || 1, misses: 0, pendingClarify: null, checkingOut: false,
   };
-  // Quantity already given in the same breath (« malo fila ») + known
-  // phone/quartier from earlier in the session -> straight to read-back.
-  if (s.pendingQty && s.phone && s.quartier) return finish({ ...next, step: 'summary', lastQty: qty }, [...lead, ack()]);
-  if (s.pendingQty) return finish({ ...next, step: 'phone', lastQty: qty }, [...lead, ack()]);
-  return finish({ ...next, step: 'qty' }, lead);
+  const variants = sellableVariants(pick);
+  if (variants.length > 1) return finish({ ...next, step: 'variant' }, lead);
+  if (variants.length === 1) next.variant = variants[0];
+  return askQtyOrAdd(next, lead);
+}
+
+// Quantity already given in the same breath (« malo fila ») goes straight
+// into the basket.
+function askQtyOrAdd(s, lead = []) {
+  if (s.pendingQty) return afterSlot({ ...s, qty: s.pendingQty, lastQty: s.pendingQty, pendingQty: null }, [...lead, ack()]);
+  return finish({ ...s, step: 'qty' }, lead);
+}
+
+// Which basket line a quantity change is about: the one named, the only
+// one, or the last product talked about.
+function lineToChange(s, t) {
+  return basketItemIn(s, t) || s.basket.find((i) => i.productId === s.lastProduct?.id) || null;
 }
 
 function afterSlot(s, lead = []) {
   // A corrected slot returns to the read-back so the customer re-confirms
   // the whole order; a fresh slot advances the normal flow.
-  if (s.returnTo === 'summary' && s.product && s.phone && s.quartier) {
+  if (s.returnTo === 'summary' && s.phone && s.quartier) {
     return finish({ ...s, step: 'summary', returnTo: null, misses: 0 }, [...lead, phrase('corrected')]);
   }
-  const step = !s.product ? 'seek' : !s.phone ? 'phone' : !s.quartier ? 'quartier' : 'summary';
-  return finish({ ...s, step, misses: 0 }, lead);
+  if (s.checkingOut) return checkout(s, lead);
+  if (!s.product) return finish({ ...s, step: 'seek', misses: 0 }, lead);
+  // Product + quantity known: put it in the basket right away.
+  return doing(s, 'addToCart', { product: s.product, variant: s.variant, qty: s.qty }, lead);
 }
 
 // Main entry: one customer utterance -> { session, effects, reprompt }.
@@ -281,10 +368,9 @@ export function handleUtterance(session, rawInput) {
     if (GREETING_REPLY.test(t)) {
       return finish({ ...s, step: 'wellbeing', greeted: true, misses: 0 }, []);
     }
-    // Human skipped greetings and asked directly: answer the inquiry if
-    // connected, otherwise guide to account first (never force a script).
-    if (s.connected) return handleUtterance({ ...s, step: 'seek', greeted: true }, raw);
-    return finish({ ...s, step: 'account', misses: 0 }, []);
+    if (WELLBEING_OK.test(t)) return afterGreeting(s, [phrase('wellbeingGood')]);
+    // Human skipped greetings and asked directly: answer, never force a script.
+    return handleUtterance({ ...s, step: 'seek', greeted: true }, raw);
   }
   if (s.step === 'wellbeing') {
     if (/\b(mogo|personne|humain)\b/.test(t)) return finish({ ...s, step: 'human', misses: 0 }, []);
@@ -292,9 +378,8 @@ export function handleUtterance(session, rawInput) {
     if (WELLBEING_OK.test(t) || GREETING_REPLY.test(t)) {
       return afterGreeting(s, [phrase('wellbeingGood')]);
     }
-    // Direct inquiry instead of wellbeing answer: same connected/account gate.
-    if (s.connected) return handleUtterance({ ...s, step: 'seek', greeted: true }, raw);
-    return finish({ ...s, step: 'account', misses: 0 }, []);
+    // Direct inquiry instead of wellbeing answer.
+    return handleUtterance({ ...s, step: 'seek', greeted: true }, raw);
   }
   if (s.step === 'account') {
     if (/\b(mogo|personne|humain|whatsapp)\b/.test(t)) return finish({ ...s, step: 'human', misses: 0 }, []);
@@ -307,11 +392,10 @@ export function handleUtterance(session, rawInput) {
       return finish({ ...s, step: 'account', misses: 0 },
         [phrase('connectGuide'), { type: 'navigate', to: '/login' }], { reprompt: false });
     }
-    if (GREETING_REPLY.test(t)) return finish({ ...s, misses: 0 }, [phrase('wellbeingAsk'), phrase('accountChoice')], { reprompt: false });
-    // Shopping inquiry while not connected: guide to account, do not answer
-    // product inquiries yet (Issa corrected concept).
-    return finish({ ...s, misses: s.misses + 1 }, [phrase('notConnected'), phrase('accountChoice')], { reprompt: false });
+    // Anything else: they would rather shop than sign in.
+    return handleUtterance({ ...s, step: 'seek' }, raw);
   }
+  if (s.step === 'acting') return finish(s, [phrase('wait')], { reprompt: false });
 
   // --- Turn-taking: repeat slower, wait, barge-in style short commands ---
   if (/\b(segin|repete|repeter|redire|doucement|lentement|dooni dooni|pas compris|ma faamu|je n ai pas compris)\b/.test(t)
@@ -333,14 +417,65 @@ export function handleUtterance(session, rawInput) {
   }
   if (/\b(ban|dabila|annuler|annule|arreter|stop|laisser tomber)\b/.test(t)
       && !/\b(bazin)\b/.test(t)) {
-    return finish({ ...s, step: 'cancelled', misses: 0 }, []);
+    // An order that was already sent is only cancelled after a second ɔwɔ;
+    // before that, cancelling empties what we put in the basket.
+    if (s.step === 'cancelOrderAsk') return finish({ ...s, misses: 0 }, [phrase('cancelOrderAsk')], { reprompt: false });
+    if (s.step === 'ordered') return finish({ ...s, step: 'cancelOrderAsk', misses: 0 }, []);
+    if (s.basket.length > 0) return doing(s, 'clearBasket');
+    return finish({ ...s, step: 'cancelled', product: null, misses: 0 }, []);
+  }
+  if (s.step === 'cancelOrderAsk') {
+    if (saysOwo(t)) return doing(s, 'cancelOrder', { orderId: s.order?.id });
+    if (NO.test(t)) return finish({ ...s, step: 'ordered', misses: 0 }, [phrase('keptOrder'), phrase('afterOrder')], { reprompt: false });
+    return finish({ ...s, misses: 0 }, [phrase('cancelOrderAsk')], { reprompt: false });
+  }
+
+  // --- Basket: hear it, take something out, buy — from any step ---
+  const shopping = !['ordered', 'done', 'cancelled', 'bye', 'phone', 'phoneCheck', 'quartier'].includes(s.step);
+  if (/\b(panier|pani|segi)\b/.test(t) && !/\b(a bo|bo|enleve|retire|supprime)\b/.test(t)) return doing(s, 'readBasket');
+  if (shopping && s.basket.length > 0 && s.step !== 'removeWhich'
+    && (/\b(a bo|bo a la|enleve|enlever|supprime|supprimer)\b/.test(t) && !/\bun de moins\b/.test(t))) {
+    const item = basketItemIn(s, t);
+    return item ? doing(s, 'removeItem', { item }) : finish({ ...s, step: 'removeWhich', misses: 0 }, []);
+  }
+  if (s.step === 'suggest') {
+    const { product } = s.suggestion;
+    const calm = { ...s, suggestion: null, misses: 0 };
+    if (NO.test(t)) return finish({ ...calm, declined: true, step: s.basket.length ? 'basket' : 'seek' }, [ack()]);
+    if (/\b(songo|joli|prix|combien|coute)\b/.test(t)) return finish({ ...s, misses: 0 }, promptEffects(s).slice(-1), { reprompt: false });
+    const buying = /\b(san sisan|commander|fini|c est tout)\b/.test(t) && s.basket.length;
+    if (!buying && (saysOwo(t) || YES_FR.test(t) || /\b(tuguni|san|o ye)\b/.test(t))) return pickProduct({ ...calm, results: [product] }, product, [ack()]);
+    // Anything else is their own wish: treat it as if we had not asked.
+    return handleUtterance({ ...calm, step: s.basket.length && buying ? 'basket' : /\b(were|autre|panier)\b/.test(t) && s.basket.length ? 'basket' : 'seek' }, raw);
+  }
+  if (s.step === 'removeWhich') {
+    const n = parseNumber(t);
+    const item = basketItemIn(s, t) || (n && s.basket[n - 1]) || null;
+    if (item) return doing(s, 'removeItem', { item });
+    if (NO.test(t)) return finish({ ...s, step: 'basketReview', misses: 0 }, []);
+    return miss(s, raw);
+  }
+  if (['basket', 'basketReview'].includes(s.step)) {
+    if (/\b(fen were|autre chose|autre|were|encore|continuer)\b/.test(t)) return finish({ ...s, step: 'seek', product: null, misses: 0 }, [ack()]);
+    if (/\b(san|acheter|achete|commander|payer|sara|fini|a bana|c est tout|dafa|terminer)\b/.test(t) || OWO.test(t) || YES_FR.test(t)) {
+      return s.basket.length ? checkout(s, [ack()]) : finish({ ...s, step: 'basketReview', misses: 0 }, []);
+    }
+    if (NO.test(t)) {
+      return finish({ ...s, misses: 0 }, [say('I bɛ san wa, walima i bɛ fɛn wɛrɛ ɲini, walima an b\'a ban?',
+        'Acheter, chercher autre chose, ou annuler ?', 'low')], { reprompt: false });
+    }
   }
 
   // --- Corrections with the value inline, from any step ---
   const corrQty = t.match(/\b(?:hake|quantite|nombre)\b[^0-9a-z]*([a-z]+|\d+)?/)
     || t.match(/\b(?:change|changer|yelema|corriger|pas)\b.*\b(?:hake|quantite)\b[^0-9a-z]*([a-z]+|\d+)?/);
-  if (corrQty && s.product) {
+  if (corrQty && (s.product || s.basket.length)) {
     const n = parseNumber(raw.replace(/.*(?:hakɛ|hake|quantité|quantite)/i, ''));
+    const line = lineToChange(s, t);
+    if (line && ['basket', 'basketReview', 'summary'].includes(s.step)) {
+      if (n && n >= 1 && n <= 99) return doing(s, 'setQty', { item: line, qty: n }, [ack()]);
+      return finish({ ...s, step: 'qty', changing: line, returnTo: s.step, misses: 0 }, []);
+    }
     if (n && n >= 1 && n <= 99) {
       return afterSlot({ ...s, qty: n, lastQty: n, returnTo: s.step === 'summary' ? 'summary' : s.returnTo }, [ack()]);
     }
@@ -362,20 +497,28 @@ export function handleUtterance(session, rawInput) {
   if (/\b(karche|quartier|adresse)\b/.test(t) && /\b(yelema|changer|change|corriger)\b/.test(t)) {
     return finish({ ...s, step: 'quartier', returnTo: s.step === 'summary' ? 'summary' : s.returnTo, misses: 0 }, []);
   }
-  const instead = raw.match(/(?:au lieu de|pas|plutôt|plutot|yelema|changer|change)\b[^,]*?(?:,\s*|\s+)([a-zà-ÿɔɛɲ][a-zà-ÿɔɛɲ -]{2,})$/i);
-  if ((/\b(fen were|autre produit|changer de produit|yelema fen)\b/.test(t) || (instead && s.step === 'summary' && /\b(produit|fen)\b/.test(t)))) {
-    return finish({ ...s, step: 'seek', product: null, returnTo: 'summary', misses: 0 }, []);
+  if (/\b(fen were|autre produit|autre chose|changer de produit)\b/.test(t) && ['summary', 'qty', 'ordered', 'cancelled', 'done'].includes(s.step)) {
+    return finish({ ...s, step: 'seek', product: null, checkingOut: false, order: null, misses: 0 }, [ack()]);
   }
 
   // --- Session memory: same again / add one / remove one ---
   if (/\b(tuguni|meme chose|le meme|la meme|encore le meme|comme avant)\b/.test(t) && s.lastProduct) {
-    if (['seek', 'results', 'done', 'bye'].includes(s.step)) {
+    if (['seek', 'results', 'done', 'bye', 'ordered', 'basket'].includes(s.step)) {
       return pickProduct({ ...s, pendingQty: s.lastQty || s.pendingQty }, s.lastProduct, [ack()]);
     }
   }
   if (/\b(faran|ajoute|ajouter|un de plus|encore un)\b/.test(t) && s.product) {
-    const n = Math.min(99, (s.qty || 1) + (parseNumber(t.replace(/\b(un|une|kelen)\b/g, '')) || 1));
+    const more = parseNumber(t.replace(/\b(un|une|kelen)\b/g, '')) || 1;
+    const line = lineToChange(s, t);
+    if (line && ['basket', 'basketReview', 'summary'].includes(s.step)) {
+      return doing(s, 'setQty', { item: line, qty: Math.min(99, line.qty + more) }, [ack()]);
+    }
+    const n = Math.min(99, (s.qty || 1) + more);
     return afterSlot({ ...s, qty: n, lastQty: n, returnTo: s.step === 'summary' ? 'summary' : s.returnTo }, [ack()]);
+  }
+  if (/\b(retire|un de moins|dogo kelen)\b/.test(t) && ['basket', 'basketReview', 'summary'].includes(s.step) && lineToChange(s, t)) {
+    const line = lineToChange(s, t);
+    return line.qty > 1 ? doing(s, 'setQty', { item: line, qty: line.qty - 1 }, [ack()]) : doing(s, 'removeItem', { item: line });
   }
   if (/\b(retire|enleve|un de moins|dogo kelen)\b/.test(t) && s.product && s.qty > 1) {
     const n = s.qty - 1;
@@ -398,7 +541,7 @@ export function handleUtterance(session, rawInput) {
   // --- Haggling: honest, no invented discount, cheaper alternative ---
   const offer = t.match(/(?:je donne|je paie|dorome|fcfa|francs?)\s*(\d[\d ]*)/)
     || (/\b(gelen|cher|trop|remise|reduction|negoci|diminue|baisse|dernier prix)\b/.test(t) ? [null] : null);
-  if (offer && (s.product || s.results.length) && s.step !== 'phone' && s.step !== 'quartier') {
+  if (offer && (s.product || s.results.length) && !['phone', 'phoneCheck', 'quartier', 'summary', 'basketReview', 'ordered'].includes(s.step)) {
     const pool = s.results.length ? s.results : [s.product];
     const cheapest = [...pool].filter(Boolean).sort((a, b) => a.priceCents - b.priceCents)[0];
     const current = s.product || pool[0];
@@ -425,7 +568,7 @@ export function handleUtterance(session, rawInput) {
     return finish({ ...s, misses: 0 }, [say('I ni ce fana.', 'Merci à vous aussi.', 'medium')], { reprompt: true });
   }
   if (/\b(au revoir|bonne journee|bonne nuit|kan ben|a bientot)\b/.test(t)) {
-    if (['qty', 'phone', 'phoneCheck', 'quartier', 'summary'].includes(s.step)) {
+    if (['qty', 'variant', 'basket', 'basketReview', 'phone', 'phoneCheck', 'quartier', 'summary'].includes(s.step)) {
       return finish({ ...s, misses: 0 },
         [say('I bɛ komandi ban wa, walima an bɛ taa ɲɛ?', 'Annuler la commande, ou continuer ?', 'low')],
         { reprompt: false });
@@ -487,6 +630,15 @@ export function handleUtterance(session, rawInput) {
       }
       return miss(s, raw);
     }
+    case 'variant': {
+      const rows = sellableVariants(s.product);
+      const n = parseNumber(t);
+      const words = t.split(/\W+/).filter((w) => w.length > 1);
+      const named = rows.filter((v) => words.some((w) => norm(v.label).split(/\W+/).includes(w)));
+      const pick = named.length === 1 ? named[0] : (n && rows[n - 1]) || null;
+      if (pick) return askQtyOrAdd({ ...s, variant: pick, misses: 0 }, [ack()]);
+      return miss(s, raw);
+    }
     case 'qty': {
       if (/\b(caman|beaucoup|plein)\b/.test(t)) {
         return finish({ ...s, misses: 0 }, [eitherOr(bmNumber(5), bmNumber(10))], { reprompt: false });
@@ -499,6 +651,7 @@ export function handleUtterance(session, rawInput) {
         if (s.misses + 1 >= 3) return finish({ ...s, step: 'stuck', misses: 3 }, [phrase('qtyAgain'), phrase('help')], { reprompt: false });
         return finish({ ...s, misses: s.misses + 1 }, [phrase('qtyAgain'), eitherOr(bmNumber(1), bmNumber(2))], { reprompt: false });
       }
+      if (s.changing) return doing({ ...s, changing: null, step: s.returnTo || 'summary', returnTo: null }, 'setQty', { item: s.changing, qty: n }, [ack()]);
       return afterSlot({ ...s, qty: n, lastQty: n }, [ack()]);
     }
     case 'phone': {
@@ -528,12 +681,9 @@ export function handleUtterance(session, rawInput) {
       return afterSlot({ ...s, quartier: v }, [ack()]);
     }
     case 'summary': {
-      if (/\b(hake|quantite)\b/.test(t)) return finish({ ...s, step: 'qty', returnTo: 'summary', misses: 0 }, []);
       if (/\b(nimoro|numero|telephone)\b/.test(t)) return finish({ ...s, step: 'phone', returnTo: 'summary', misses: 0 }, []);
       if (/\b(karche|quartier|adresse|yoro)\b/.test(t)) return finish({ ...s, step: 'quartier', returnTo: 'summary', misses: 0 }, []);
-      if (OWO.test(t)) {
-        return finish({ ...s, step: 'done', lastProduct: s.product, lastQty: s.qty, misses: 0 }, []);
-      }
+      if (saysOwo(t)) return doing(s, 'placeOrder', { phone: s.phone, quartier: s.quartier, heard: s.basket }, [phrase('placing')]);
       if (YES_FR.test(t)) {
         // Heard, understood, but NOT an order: only explicit ɔwɔ confirms.
         return finish({ ...s, misses: 0 }, [phrase('confirmStrict')], { reprompt: false });
@@ -550,6 +700,11 @@ export function handleUtterance(session, rawInput) {
       if (OWO.test(t) || YES_FR.test(t)) return finish({ ...s, step: 'seek', misses: 0 }, []);
       return finish(s, [phrase('help')], { reprompt: false });
     }
+    case 'ordered':
+      if (/\b(merci|i ni ce)\b/.test(t) || NO.test(t)) return finish({ ...s, step: 'bye', misses: 0 }, []);
+      if (OWO.test(t) || YES_FR.test(t)) return finish({ ...s, misses: 0 }, [phrase('afterOrder')], { reprompt: false });
+      // They simply asked for the next product.
+      return handleUtterance({ ...s, step: 'seek', product: null, checkingOut: false }, raw);
     case 'done':
     case 'cancelled':
     case 'bye': {
@@ -560,5 +715,82 @@ export function handleUtterance(session, rawInput) {
     }
     default:
       return miss(s, raw);
+  }
+}
+
+/**
+ * The UI performed an action; decide what to say and where to go next.
+ * result: { ok, basket?, order?, demo?, error?, available? }. `basket` is always
+ * the server's basket after the action, never what we hoped it contains.
+ */
+export function applyActionResult(session, action, result) {
+  const back = session.from || 'seek';
+  const s = { ...session, from: null, misses: 0, ...(result.basket ? { basket: result.basket } : {}) };
+  if (!result.ok) {
+    if (result.error === 'INSUFFICIENT_STOCK' && action.act !== 'placeOrder') {
+      const left = Number(result.available) || 0;
+      if (left <= 0) return finish({ ...s, step: 'seek', product: null }, [phrase('outOfStock')]);
+      return finish({ ...s, step: 'qty', changing: action.item || null, returnTo: action.item ? back : null },
+        [phrase('notEnough'), say(`${bmNumber(left)}.`, `${left}.`, 'medium')]);
+    }
+    if (['INSUFFICIENT_STOCK', 'PRODUCT_NOT_AVAILABLE', 'VARIANT_NOT_AVAILABLE', 'CART_EMPTY', 'NO_SELECTION'].includes(result.error)) {
+      // Something sold out between the read-back and the order.
+      return finish({ ...s, step: 'basketReview', checkingOut: false }, [phrase('outOfStock')]);
+    }
+    // A price or quantity changed since the read-back: read the real one again.
+    if (result.error === 'BASKET_CHANGED') return finish({ ...s, step: s.basket.length ? 'summary' : 'basketReview' }, [phrase('corrected')]);
+    if (result.error === 'ORDERS_PAUSED') return finish({ ...s, step: 'basketReview', checkingOut: false }, [phrase('ordersPaused')], { reprompt: false });
+    if (action.act === 'cancelOrder') return finish({ ...s, step: 'human' }, [phrase('problem')]);
+    // Network or server trouble: nothing is lost, the same step is asked again.
+    return finish({ ...s, step: back === 'acting' ? 'basketReview' : back }, [phrase('problem')]);
+  }
+  switch (action.act) {
+    case 'addToCart': {
+      const next = { ...s, lastQty: action.qty };
+      return finish(result.companion && !s.declined && s.proposals < 3 ? propose(next, result.companion, 'with') : { ...next, step: 'basket' }, []);
+    }
+    case 'readBasket': return finish({ ...s, step: 'basketReview' }, []);
+    case 'setQty': return finish({ ...s, step: back === 'summary' ? 'summary' : 'basketReview' }, [phrase('corrected')]);
+    case 'removeItem': {
+      if (s.basket.length === 0) return finish({ ...s, step: 'seek', product: null, checkingOut: false }, [phrase('removed')]);
+      return finish({ ...s, step: back === 'summary' ? 'summary' : 'basketReview' }, [phrase('removed')]);
+    }
+    case 'clearBasket': return finish({ ...s, step: 'cancelled', product: null, checkingOut: false }, []);
+    case 'placeOrder':
+      return finish({ ...s, step: result.demo ? 'done' : 'ordered', order: result.order || null, product: null, checkingOut: false }, []);
+    case 'cancelOrder': return finish({ ...s, step: 'cancelled', order: null, product: null }, []);
+    default: return finish({ ...s, step: back }, []);
+  }
+}
+
+/**
+ * Turn the server's reading of free Bambara speech (POST /api/voice/understand)
+ * into words this engine already knows, so every rule above still applies.
+ * An AI "yes" is never enough where money or a sent order is at stake: there
+ * the customer must have said ɔwɔ themselves, in their own audio.
+ */
+export function utteranceFor(u, session) {
+  const num = Number.isInteger(u?.number) ? u.number : Number.isInteger(u?.quantity) ? u.quantity : null;
+  switch (u?.intent) {
+    case 'search': return u.query ? [u.query, u.quantity || ''].join(' ').trim() : null;
+    case 'choose': case 'quantity': return num ? String(num) : null;
+    case 'yes': return ['summary', 'cancelOrderAsk'].includes(session.step) ? 'oui' : 'ɔwɔ';
+    case 'no': return 'ayi';
+    case 'more': return 'fɛn wɛrɛ';
+    case 'buy': return 'san';
+    case 'basket': return 'panier';
+    case 'remove': return `${u.query || ''} a bɔ`.trim();
+    case 'cancel': return 'ban';
+    case 'price': return 'sɔngɔ';
+    case 'too_expensive': return 'gelen';
+    case 'delivery': return 'livraison';
+    case 'payment': return 'paiement';
+    case 'phone': return u.phone || null;
+    case 'place': return u.place || null;
+    case 'repeat': return 'segin dɔɔnin';
+    case 'wait': return 'makɔnɔ';
+    case 'human': return 'mɔgɔ';
+    case 'catalogue': return 'produits';
+    default: return null;
   }
 }

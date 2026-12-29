@@ -6,7 +6,7 @@
 // delivery « à confirmer », no invented discount/stock, human/cancel anytime.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSession, handleUtterance, applySearchResults, promptFor } from './dialogue.js';
+import { createSession, handleUtterance, applySearchResults, applyActionResult, promptFor, utteranceFor, companionFor, propose } from './dialogue.js';
 import { PHRASES } from './phrases.js';
 
 const CATALOGUE = [
@@ -15,8 +15,42 @@ const CATALOGUE = [
   { id: 'bazin', name: 'Bazin riche (démo)', priceCents: 6500, demo: true },
   { id: 'tel', name: 'Téléphone (démo)', priceCents: 45000, demo: true, stock: 0 },
   { id: 'sukaro', name: 'Sucre 1 kg (démo)', priceCents: 800, demo: true, stock: 12 },
+  { id: 'chem', name: 'Chemise', priceCents: 9000, stock: 6, variants: [
+    { id: 'v1', color: 'Bleu', size: 'M', stock: 3 }, { id: 'v2', color: 'Rouge', size: 'L', stock: 3 },
+    { id: 'v3', color: 'Vert', size: 'S', stock: 0 }] },
 ];
-const SYN = { malo: 'riz', bazin: 'bazin', telefoni: 'téléphone', sukaro: 'sucre' };
+// Stands in for the server: same rules (stock, empty basket), same answers.
+function fakeShop({ fail = {} } = {}) {
+  const shop = { basket: [], orders: [], calls: [] };
+  shop.run = (a) => {
+    shop.calls.push(a.act);
+    if (fail[a.act]) { const f = fail[a.act]; if (f.once) delete fail[a.act]; return { ok: false, basket: [...shop.basket], ...f }; }
+    const line = a.item && shop.basket.find((i) => i.key === a.item.key);
+    if (a.act === 'addToCart') {
+      const max = a.variant ? a.variant.stock : a.product.stock ?? 99;
+      const key = `${a.product.id}/${a.variant?.id || ''}`;
+      const had = shop.basket.find((i) => i.key === key);
+      if ((had?.qty || 0) + a.qty > max) return { ok: false, error: 'INSUFFICIENT_STOCK', available: max, basket: [...shop.basket] };
+      if (had) shop.basket = shop.basket.map((i) => (i === had ? { ...i, qty: i.qty + a.qty } : i));
+      else shop.basket.push({ key, productId: a.product.id, name: a.product.name, qty: a.qty, priceCents: a.product.priceCents });
+    }
+    if (a.act === 'setQty') shop.basket = shop.basket.map((i) => (i === line ? { ...i, qty: a.qty } : i));
+    if (a.act === 'removeItem') shop.basket = shop.basket.filter((i) => i !== line);
+    if (a.act === 'clearBasket') shop.basket = [];
+    if (a.act === 'placeOrder') {
+      if (!shop.basket.length) return { ok: false, error: 'CART_EMPTY', basket: [] };
+      const order = { id: `o${shop.orders.length + 1}`, items: shop.basket, phone: a.phone, quartier: a.quartier };
+      shop.orders.push(order); shop.basket = [];
+      return { ok: true, order, basket: [] };
+    }
+    if (a.act === 'cancelOrder') shop.orders = shop.orders.filter((o) => o.id !== a.orderId);
+    return { ok: true, basket: [...shop.basket] };
+  };
+  return shop;
+}
+let shop = fakeShop();
+test.beforeEach(() => { shop = fakeShop(); });
+const SYN = { chemise: 'chemise', malo: 'riz', bazin: 'bazin', telefoni: 'téléphone', sukaro: 'sucre' };
 function fakeSearch(query) {
   const q = query.toLowerCase().replace(/ɔ/g,'o').replace(/ɛ/g,'e');
   const hit = Object.entries(SYN).find(([bm]) => q.includes(bm));
@@ -38,35 +72,17 @@ function converse(utterances, session = createSession({ connected: true, step: '
       s = applySearchResults(s, list, notFound, search.query);
       spoken.push(...promptFor(s));
     } else if (r.reprompt) spoken.push(...promptFor(s));
+    const action = r.effects.find((e) => e.type === 'act');
+    if (action) {
+      const done = applyActionResult(s, action, shop.run(action));
+      s = done.session; spoken.push(...done.effects);
+      if (done.reprompt) spoken.push(...promptFor(s));
+    }
   }
   return { s, spoken };
 }
 const keys = (spoken) => spoken.filter((e) => e.type === 'speak').map((e) => e.key);
 const says = (spoken) => spoken.filter((e) => e.type === 'say').map((e) => e.bm).join(' | ');
-
-test('happy path Bambara: seek, choose by number, qty, phone read-back, quartier, ɔwɔ', () => {
-  const { s, spoken } = converse(['n bɛ malo ɲini', 'kelen', 'fila', '70 12 34 56', 'ɔwɔ', 'Kalaban, sugu kɛrɛfɛ']);
-  assert.equal(s.step, 'summary');
-  assert.equal(s.product.id, 'riz25'); assert.equal(s.qty, 2);
-  assert.equal(s.phone, '70123456'); assert.match(s.quartier, /Kalaban/);
-  // Full read-back was spoken before any confirmation was possible.
-  assert.ok(keys(spoken).includes('readBackIntro'));
-  assert.ok(keys(spoken).includes('delivery')); // à confirmer
-  assert.ok(keys(spoken).includes('cod'));
-  const done = converse(['ɔwɔ'], s);
-  assert.equal(done.s.step, 'done');
-});
-
-test('no order without explicit ɔwɔ: French oui at summary does not confirm', () => {
-  const { s } = converse(['n bɛ bazin ɲini', 'ɔwɔ', 'kelen', '76123456', 'ɔwɔ', 'Niamana']);
-  assert.equal(s.step, 'summary');
-  for (const weak of ['oui', 'je confirme', 'd accord', 'ok']) {
-    const r = converse([weak], s);
-    assert.notEqual(r.s.step, 'done', weak);
-    assert.ok(keys(r.spoken).includes('confirmStrict'), weak);
-  }
-  assert.equal(converse(['awo'], s).s.step, 'done'); // fr-FR ASR garble of ɔwɔ
-});
 
 test('either/or clarification: vague « nin » with 2 results never picks first', () => {
   const { s, spoken } = converse(['n bɛ malo ɲini', 'nin']);
@@ -74,32 +90,6 @@ test('either/or clarification: vague « nin » with 2 results never picks first'
   assert.match(says(spoken), /walima/);
   const picked = converse(['Riz 5'], s);
   assert.equal(picked.s.product.id, 'riz5'); assert.equal(picked.s.step, 'qty');
-});
-
-test('quantity in same breath + session memory: « malo fila », then « tuguni »', () => {
-  const { s } = converse(['n bɛ sukaro fila ɲini', 'ɔwɔ', '70123456', 'ɔwɔ', 'Kalaban']);
-  assert.equal(s.step, 'summary'); assert.equal(s.qty, 2); // qty step skipped
-  const again = converse(['ɔwɔ'], s);
-  assert.equal(again.s.step, 'done');
-  const repeat = converse(['tuguni'], again.s); // same again, phone/quartier remembered
-  assert.equal(repeat.s.step, 'summary');
-  assert.equal(repeat.s.product.id, 'sukaro'); assert.equal(repeat.s.qty, 2);
-});
-
-test('corrections from summary return to read-back (qty, phone, quartier)', () => {
-  const base = converse(['n bɛ bazin ɲini', 'ɔwɔ', 'fila', '70123456', 'ɔwɔ', 'Kalaban']).s;
-  assert.equal(base.step, 'summary');
-  const q = converse(['hakɛ saba'], base);
-  assert.equal(q.s.qty, 3); assert.equal(q.s.step, 'summary');
-  assert.ok(keys(q.spoken).includes('corrected'));
-  const ph = converse(['nimɔrɔ yɛlɛma 76 98 76 54'], base);
-  assert.equal(ph.s.step, 'phoneCheck'); assert.equal(ph.s.phone, '76987654');
-  const phOk = converse(['ɔwɔ'], ph.s);
-  assert.equal(phOk.s.step, 'summary'); // re-read-back after correction
-  const qa = converse(['karche yɛlɛma Magnambougou'], base);
-  assert.equal(qa.s.quartier, 'Magnambougou'); assert.equal(qa.s.step, 'summary');
-  const add = converse(['faran kelen'], base);
-  assert.equal(add.s.qty, 3); assert.equal(add.s.step, 'summary');
 });
 
 test('haggling is honest: no discount invented, cheaper alternative offered', () => {
@@ -147,15 +137,6 @@ test('greetings/smalltalk bounded, assistant never claims to be human', () => {
   assert.ok(keys(off.spoken).includes('boundary')); assert.equal(off.s.step, 'seek');
 });
 
-test('human handoff and cancel reachable mid-order; aide is help, not human', () => {
-  const mid = converse(['n bɛ bazin ɲini', 'ɔwɔ', 'fila']).s;
-  assert.equal(converse(['mɔgɔ'], mid).s.step, 'human');
-  assert.equal(converse(['ban'], mid).s.step, 'cancelled');
-  const help = converse(['aide, misali']);
-  assert.ok(keys(help.spoken).includes('help'));
-  assert.equal(help.s.step, 'seek');
-});
-
 test('error recovery escalates either/or -> examples -> stuck, never loops', () => {
   let s = converse(['n bɛ malo ɲini']).s;
   const r1 = converse(['zzz'], s); s = r1.s;
@@ -167,24 +148,6 @@ test('error recovery escalates either/or -> examples -> stuck, never loops', () 
   assert.equal(converse(['mɔgɔ'], r3.s).s.step, 'human'); // escape hatch
 });
 
-test('phone: +223 stripped, digit words parsed, short number rejected kindly', () => {
-  const a = converse(['n bɛ bazin ɲini', 'ɔwɔ', 'kelen', '+223 70 12 34 56']);
-  assert.equal(a.s.phone, '70123456'); assert.equal(a.s.step, 'phoneCheck');
-  const b = converse(['n bɛ bazin ɲini', 'ɔwɔ', 'kelen', 'wolonfila fu kelen fila']);
-  assert.equal(b.s.step, 'phone'); // too short, stays, no crash
-  assert.ok(keys(b.spoken).includes('phoneShort'));
-  const fix = converse(['ayi'], a.s);
-  assert.equal(fix.s.step, 'phone'); // read-back rejected -> re-ask
-});
-
-test('ayi at summary asks change-or-cancel instead of silently cancelling', () => {
-  const base = converse(['n bɛ bazin ɲini', 'ɔwɔ', 'kelen', '70123456', 'ɔwɔ', 'Kalaban']).s;
-  const r = converse(['ayi'], base);
-  assert.equal(r.s.step, 'summary');
-  assert.match(says(r.spoken), /yɛlɛma/);
-  assert.equal(converse(['ban'], r.s).s.step, 'cancelled');
-});
-
 test('every spoken phrase carries a confidence label; new v3 lines are low', () => {
   for (const [k, p] of Object.entries(PHRASES)) {
     assert.ok(['high', 'medium', 'low'].includes(p.confidence), k);
@@ -193,27 +156,6 @@ test('every spoken phrase carries a confidence label; new v3 lines are low', () 
   for (const k of ['ack', 'repeatSlow', 'whoAmI', 'boundary', 'confirmStrict', 'outOfStock']) {
     assert.equal(PHRASES[k].confidence, 'low', k);
   }
-});
-
-test('done never falsely claims order received (demo labelled, real -> cart)', () => {
-  const demo = converse(['n bɛ bazin ɲini', 'ɔwɔ', 'kelen', '70123456', 'ɔwɔ', 'Kalaban', 'ɔwɔ']);
-  assert.equal(demo.s.step, 'done');
-  assert.ok(keys(promptFor(demo.s)).includes('demoDone'));
-  assert.ok(!keys(promptFor(demo.s)).includes('received'));
-  const real = { ...demo.s, product: { id: 'x', name: 'Bazin', priceCents: 6500 } };
-  assert.ok(keys(promptFor(real)).includes('cartNext'));
-  assert.ok(!keys(promptFor(real)).includes('received'));
-});
-
-test('qty/phone/quartier misses cap at stuck instead of looping forever', () => {
-  const atQty = converse(['n bɛ bazin ɲini', 'ɔwɔ']).s;
-  let s = atQty;
-  for (let i = 0; i < 3; i++) s = converse(['zzz'], s).s;
-  assert.equal(s.step, 'stuck');
-  const atPhone = converse(['n bɛ bazin ɲini', 'ɔwɔ', 'kelen']).s;
-  s = atPhone;
-  for (let i = 0; i < 3; i++) s = converse(['12'], s).s;
-  assert.equal(s.step, 'stuck');
 });
 
 test('v4 opening: AI greets first, human greeting variants, AI asks wellbeing', () => {
@@ -241,24 +183,236 @@ test('v4 connected human: wellbeing -> inquiries answered, catalogue presented',
   assert.equal(buy.s.step, 'results');
 });
 
-test('v4 not connected: guided to connect or open account, inquiries gated', () => {
-  const r = converse(['ani Sogoma', 'ca va'], createSession({ connected: false }));
-  assert.equal(r.s.step, 'account');
-  assert.ok(keys(promptFor(r.s)).includes('notConnected'));
-  const gated = converse(['n bɛ malo ɲini'], r.s);
-  assert.equal(gated.s.step, 'account');
-  assert.ok(!gated.spoken.some((e) => e.type === 'search'));
-  const login = converse(['don'], r.s);
-  assert.ok(login.spoken.some((e) => e.type === 'navigate' && e.to === '/login'));
-  assert.ok(keys(login.spoken).includes('connectGuide'));
-  const reg = converse(['compte kura'], r.s);
-  assert.ok(reg.spoken.some((e) => e.type === 'navigate' && e.to === '/register'));
-  assert.ok(keys(reg.spoken).includes('openAccountGuide'));
+// ---------------------------------------------------------------------------
+// v5 — the assistant acts: basket, real order, cancel (Issa, 2026-12-30)
+// ---------------------------------------------------------------------------
+const TO_SUMMARY = ['n bɛ malo ɲini', 'kelen', 'fila', 'san', '70 12 34 56', 'ɔwɔ', 'Kalaban, sugu kɛrɛfɛ'];
+
+test('v5 whole purchase by voice: search, basket, phone, place, ɔwɔ → order placed', () => {
+  const { s, spoken } = converse(TO_SUMMARY);
+  assert.equal(s.step, 'summary');
+  assert.deepEqual(shop.basket.map((i) => [i.productId, i.qty]), [['riz25', 2]]);
+  assert.equal(shop.orders.length, 0); // nothing ordered before the read-back
+  for (const k of ['addedAsk', 'readBackIntro', 'delivery', 'cod', 'confirm']) assert.ok(keys(spoken).includes(k), k);
+  const done = converse(['ɔwɔ'], s);
+  assert.equal(done.s.step, 'ordered');
+  assert.deepEqual([shop.orders.length, shop.orders[0].phone, shop.orders[0].quartier], [1, '70123456', 'Kalaban, sugu kɛrɛfɛ']);
+  assert.ok(keys(done.spoken).includes('ordered'));
 });
 
-test('v4 direct inquiry without greeting: connected answered, guest guided', () => {
-  const c = converse(['n bɛ bazin ɲini'], createSession({ connected: true }));
-  assert.equal(c.s.step, 'results');
-  const g = converse(['n bɛ bazin ɲini'], createSession({ connected: false }));
-  assert.equal(g.s.step, 'account');
+test('v5 no account needed: a guest shops straight away; sign-in only on request', () => {
+  const guest = () => createSession({ connected: false });
+  const r = converse(['ani Sogoma', 'ca va', 'n bɛ malo ɲini'], guest());
+  assert.equal(r.s.step, 'results');
+  assert.equal(converse(['n bɛ bazin ɲini'], guest()).s.step, 'results');
+});
+
+test('v5 only ɔwɔ places the order: weak yes, repeats and noise never do', () => {
+  const { s } = converse(TO_SUMMARY);
+  for (const weak of ['oui', 'je confirme', 'd accord', 'ok', 'san', 'ayi', 'zzz']) converse([weak], s);
+  assert.equal(shop.orders.length, 0);
+  assert.equal(converse(['awo'], s).s.step, 'ordered');
+  assert.equal(shop.orders.length, 1);
+});
+
+test('v5 several products in one order, total read from the basket', () => {
+  const { s, spoken } = converse(['n bɛ malo ɲini', 'kelen', 'kelen', 'fɛn wɛrɛ', 'n bɛ sukaro fila ɲini', 'ɔwɔ', 'san', '70123456', 'ɔwɔ', 'Kalaban']);
+  assert.equal(s.step, 'summary');
+  assert.deepEqual(shop.basket.map((i) => i.qty), [1, 2]);
+  assert.match(says(spoken), /Riz 25/); assert.match(says(spoken), /Sucre/);
+  converse(['ɔwɔ'], s);
+  assert.equal(shop.orders[0].items.length, 2);
+});
+
+test('v5 change of mind in the basket: hear it, change a quantity, remove one', () => {
+  let r = converse(['n bɛ malo ɲini', 'kelen', 'fila', 'fɛn wɛrɛ', 'n bɛ bazin ɲini', 'ɔwɔ', 'kelen', 'panier']);
+  assert.equal(r.s.step, 'basketReview');
+  r = converse(['bazin hakɛ saba'], r.s);
+  assert.deepEqual(shop.basket.map((i) => i.qty), [2, 3]);
+  r = converse(['malo a bɔ'], r.s);
+  assert.deepEqual(shop.basket.map((i) => i.productId), ['bazin']);
+  r = converse(['a bɔ'], r.s); // only one left: no need to name it
+  assert.equal(shop.basket.length, 0); assert.equal(r.s.step, 'seek');
+});
+
+test('v5 unclear removal asks which one', () => {
+  const r = converse(['n bɛ malo ɲini', 'kelen', 'kelen', 'fɛn wɛrɛ', 'n bɛ bazin ɲini', 'ɔwɔ', 'kelen', 'a bɔ']);
+  assert.equal(r.s.step, 'removeWhich'); assert.equal(shop.basket.length, 2);
+  assert.equal(converse(['fila'], r.s).s.basket.length, 1);
+});
+
+test('v5 cancel before ordering empties the basket and orders nothing — at any step', () => {
+  for (let cutAt = 3; cutAt <= TO_SUMMARY.length; cutAt++) {
+    shop = fakeShop();
+    const { s, spoken } = converse([...TO_SUMMARY.slice(0, cutAt), 'ban']);
+    assert.equal(s.step, 'cancelled', `after ${TO_SUMMARY[cutAt - 1]}`);
+    assert.deepEqual([shop.basket.length, shop.orders.length], [0, 0]);
+    assert.ok(keys(spoken).includes('cancelled'));
+  }
+});
+
+test('v5 cancel after ordering: asks again, ayi keeps it, ɔwɔ cancels it', () => {
+  const o = converse([...TO_SUMMARY, 'ɔwɔ']).s;
+  const ask = converse(['ban'], o);
+  assert.equal(ask.s.step, 'cancelOrderAsk'); assert.equal(shop.orders.length, 1);
+  assert.equal(converse(['oui'], ask.s).s.step, 'cancelOrderAsk'); // not explicit enough
+  assert.equal(converse(['ayi'], ask.s).s.step, 'ordered'); assert.equal(shop.orders.length, 1);
+  assert.equal(converse(['ɔwɔ'], ask.s).s.step, 'cancelled'); assert.equal(shop.orders.length, 0);
+});
+
+test('v5 corrections at the read-back: quantity, phone, place, then read again', () => {
+  const base = converse(TO_SUMMARY).s;
+  const q = converse(['hakɛ saba'], base);
+  assert.equal(shop.basket[0].qty, 3); assert.equal(q.s.step, 'summary');
+  assert.ok(keys(q.spoken).includes('corrected') && keys(q.spoken).includes('readBackIntro'));
+  const add = converse(['faran kelen'], q.s);
+  assert.equal(shop.basket[0].qty, 4); assert.equal(add.s.step, 'summary');
+  const ph = converse(['nimɔrɔ yɛlɛma 76 98 76 54', 'ɔwɔ'], base);
+  assert.deepEqual([ph.s.phone, ph.s.step], ['76987654', 'summary']);
+  const qa = converse(['karche yɛlɛma Magnambougou'], base);
+  assert.deepEqual([qa.s.quartier, qa.s.step], ['Magnambougou', 'summary']);
+  const no = converse(['ayi'], base);
+  assert.equal(no.s.step, 'summary'); assert.match(says(no.spoken), /yɛlɛma/);
+  assert.equal(shop.orders.length, 0);
+});
+
+test('v5 returning customer: phone and place already known are not asked again', () => {
+  const s0 = createSession({ step: 'seek', greeted: true, phone: '70123456', quartier: 'Kalaban' });
+  const r = converse(['n bɛ sukaro fila ɲini', 'ɔwɔ', 'san'], s0);
+  assert.equal(r.s.step, 'summary');
+  assert.ok(!keys(r.spoken).includes('phone') && !keys(r.spoken).includes('quartier'));
+  assert.match(says(r.spoken), /Karche: Kalaban/); // but still read back
+  const again = converse(['ɔwɔ', 'tuguni'], r.s); // « the same again »
+  assert.deepEqual(shop.basket.map((i) => [i.productId, i.qty]), [['sukaro', 2]]);
+  assert.equal(again.s.step, 'basket');
+});
+
+test('v5 colours and sizes: sold-out ones are not offered, choice by number or name', () => {
+  const r = converse(['n bɛ chemise ɲini', 'ɔwɔ']);
+  assert.equal(r.s.step, 'variant');
+  assert.ok(!/Vert/.test(says(r.spoken)));
+  assert.equal(converse(['fila'], r.s).s.variant.id, 'v2');
+  const named = converse(['bleu', 'kelen'], r.s);
+  assert.equal(shop.basket[0].key, 'chem/v1'); assert.equal(named.s.step, 'basket');
+});
+
+test('v5 not enough stock: says how many are left and asks again', () => {
+  const r = converse(['n bɛ sukaro ɲini', 'ɔwɔ', '20']);
+  assert.ok(keys(r.spoken).includes('notEnough')); assert.match(says(r.spoken), /tan ni fila/);
+  assert.equal(r.s.step, 'qty');
+  converse(['fila'], r.s);
+  assert.equal(shop.basket[0].qty, 2);
+});
+
+test('v5 trouble is said honestly and nothing is lost', () => {
+  shop = fakeShop({ fail: { placeOrder: { error: 'NETWORK_ERROR', once: true } } });
+  const s = converse(TO_SUMMARY).s;
+  const r = converse(['ɔwɔ'], s);
+  assert.ok(keys(r.spoken).includes('problem') && !keys(r.spoken).includes('ordered'));
+  assert.deepEqual([r.s.step, shop.orders.length], ['summary', 0]);
+  assert.equal(converse(['ɔwɔ'], r.s).s.step, 'ordered');
+
+  shop = fakeShop({ fail: { placeOrder: { error: 'ORDERS_PAUSED' } } });
+  assert.ok(keys(converse([...TO_SUMMARY, 'ɔwɔ']).spoken).includes('ordersPaused'));
+  shop = fakeShop({ fail: { placeOrder: { error: 'INSUFFICIENT_STOCK' } } });
+  const sold = converse([...TO_SUMMARY, 'ɔwɔ']);
+  assert.ok(keys(sold.spoken).includes('outOfStock')); assert.equal(sold.s.step, 'basketReview');
+});
+
+test('v5 sample catalogue is never announced as a real order', () => {
+  const s = converse(TO_SUMMARY).s;
+  const a = handleUtterance(s, 'ɔwɔ');
+  const r = applyActionResult(a.session, a.effects.find((e) => e.type === 'act'), { ok: true, demo: true, basket: [] });
+  const spoken = keys(promptFor(r.session));
+  assert.equal(r.session.step, 'done');
+  assert.ok(spoken.includes('demoDone') && !spoken.includes('ordered') && !spoken.includes('received'));
+});
+
+test('v5 human help at every step; phone rules; misses never loop', () => {
+  for (let i = 1; i <= TO_SUMMARY.length; i++) {
+    shop = fakeShop();
+    assert.equal(converse([...TO_SUMMARY.slice(0, i), 'mɔgɔ']).s.step, 'human');
+  }
+  shop = fakeShop();
+  const atPhone = converse(TO_SUMMARY.slice(0, 4)).s;
+  assert.equal(converse(['+223 70 12 34 56'], atPhone).s.phone, '70123456');
+  const short = converse(['wolonfila fu kelen fila'], atPhone);
+  assert.equal(short.s.step, 'phone'); assert.ok(keys(short.spoken).includes('phoneShort'));
+  assert.equal(converse(['70123456', 'ayi'], atPhone).s.step, 'phone');
+  for (const start of [atPhone, converse(['n bɛ bazin ɲini', 'ɔwɔ']).s]) {
+    assert.equal(converse(['12 000', 'zz', 'zz', 'zz'].slice(1), start).s.step, 'stuck');
+  }
+});
+
+test('v5 thousands of random conversations: never an order without ɔwɔ at the read-back, never a dead end', () => {
+  const words = ['n bɛ malo ɲini', 'n bɛ bazin ɲini', 'n bɛ chemise ɲini', 'kelen', 'fila', 'saba', 'san', 'fɛn wɛrɛ', 'ɔwɔ', 'ayi', 'oui',
+    'ban', 'panier', 'a bɔ', 'malo a bɔ', 'hakɛ fila', 'faran kelen', '70123456', 'Kalaban', 'tuguni', 'merci', 'segin', 'sɔngɔ ka gelen',
+    'nimɔrɔ yɛlɛma', 'livraison', 'zzz', 'aide', 'autre chose', 'c est tout', 'retire'];
+  let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  let placed = 0;
+  for (let c = 0; c < 3000; c++) {
+    shop = fakeShop();
+    // Every other customer is a returning one, so many reach the read-back.
+    let s = createSession({ step: 'seek', greeted: true, ...(c % 2 ? { phone: '70123456', quartier: 'Kalaban' } : {}) });
+    for (let i = 0; i < 25; i++) {
+      const u = words[Math.floor(rnd() * words.length)];
+      const before = s; const had = shop.orders.length;
+      s = converse([u], s).s;
+      assert.notEqual(s.step, 'acting');
+      assert.deepEqual(s.basket.map((x) => [x.key, x.qty]), shop.basket.map((x) => [x.key, x.qty]), `basket out of step after ${u}`);
+      if (shop.orders.length > had) {
+        placed += 1;
+        assert.equal(before.step, 'summary'); assert.equal(u, 'ɔwɔ');
+        assert.ok(before.phone.length === 8 && before.quartier.length >= 3);
+      }
+      if (['human', 'stuck', 'bye', 'cancelled', 'done'].includes(s.step)) break;
+    }
+  }
+  assert.ok(placed > 20, `only ${placed} orders in the simulation`);
+});
+
+test('v5 AI understanding only fills in words — it can never confirm an order', () => {
+  const at = (step) => createSession({ step });
+  assert.equal(utteranceFor({ intent: 'search', query: 'riz', quantity: 2 }, at('seek')), 'riz 2');
+  assert.equal(utteranceFor({ intent: 'choose', number: 2 }, at('results')), '2');
+  assert.equal(utteranceFor({ intent: 'yes' }, at('results')), 'ɔwɔ');
+  for (const step of ['summary', 'cancelOrderAsk']) assert.equal(utteranceFor({ intent: 'yes' }, at(step)), 'oui');
+  assert.equal(utteranceFor({ intent: 'cancel' }, at('summary')), 'ban');
+  assert.equal(utteranceFor({ intent: 'unknown' }, at('seek')), null);
+  const { s } = converse(TO_SUMMARY);
+  converse([utteranceFor({ intent: 'yes' }, s)], s);
+  assert.equal(shop.orders.length, 0);
+});
+
+test('v5 ɔwɔ must be the whole answer; a changed basket is read again before ordering', () => {
+  const s = converse(TO_SUMMARY).s;
+  for (const w of ['ayi ɔwɔ', 'n tɛ a fɛ ka fɔ ɔwɔ sisan dɛ']) converse([w], s);
+  assert.equal(shop.orders.length, 0);
+  shop = fakeShop({ fail: { placeOrder: { error: 'BASKET_CHANGED', once: true } } });
+  const again = converse(TO_SUMMARY).s;
+  const r = converse(['ɔwɔ'], again);
+  assert.equal(r.s.step, 'summary'); assert.ok(keys(r.spoken).includes('readBackIntro'));
+  assert.equal(shop.orders.length, 0);
+});
+
+test('v5 anticipates: proposes what goes with it, accepts yes / no / another wish', () => {
+  const [riz, bazin] = CATALOGUE; const huile = { id: 'huile', name: 'Huile 5 L', priceCents: 6000, stock: 4 };
+  assert.equal(companionFor(riz, [], [...CATALOGUE, huile]).id, 'huile');
+  assert.equal(companionFor(riz, [], [{ ...huile, stock: 0 }]), null);
+  assert.equal(companionFor(riz, [{ productId: 'huile' }], [huile]), null);
+  const line = { key: 'riz25/', productId: riz.id, name: riz.name, qty: 1, priceCents: 1 };
+  const acting = createSession({ step: 'acting', from: 'qty', greeted: true });
+  const add = (over, companion = huile) => applyActionResult({ ...acting, ...over }, { act: 'addToCart', qty: 1 }, { ok: true, basket: [line], companion }).session;
+  const s = add({});
+  assert.equal(s.step, 'suggest'); assert.match(says(promptFor(s)), /Huile 5 L fana fɛ wa/);
+  assert.equal(handleUtterance(s, 'ɔwɔ').session.product.id, 'huile');
+  const no = handleUtterance(s, 'ayi').session;
+  assert.equal(no.step, 'basket');
+  assert.equal(add(no).step, 'basket'); // a « no » ends the proposals
+  assert.equal(handleUtterance(s, 'n bɛ bazin ɲini').effects.at(-1).type, 'search');
+  assert.equal(handleUtterance(s, 'c est tout').session.step, 'phone');
+  assert.equal(add({ proposals: 3 }).step, 'basket'); // never pushy
+  const usual = propose(createSession({ step: 'seek' }), bazin, 'usual');
+  assert.match(says(promptFor(usual)), /Tuma tɛmɛnen/);
+  assert.equal(handleUtterance(usual, 'ayi').session.step, 'seek');
 });

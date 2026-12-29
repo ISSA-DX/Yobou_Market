@@ -66,6 +66,24 @@ export const PHRASES = {
   openAccountGuide: { bm: "Ɔwɔ. N bɛna i bila compte kura da yɔrɔ la. I ka i tɔgɔ, nimɔrɔ ani mot de passe don ekran kan. A kana fɔ kan na.", fr: "Je vous guide pour ouvrir un compte. Entrez nom, numéro et mot de passe à l'écran, jamais à voix haute.", audio: "51_open_account.mp3", confidence: "low" },
   knowYobou: { bm: "N bɛ Yobou sugu ani minɛn minnu bɛ yan bi dɔn. I ka ɲininkali fɔ, n bɛna jaabi di ni min bɛ yan ye.", fr: "Je connais le marché Yobou et les produits présents aujourd'hui. Posez votre question, je réponds avec ce qui est réellement présent.", audio: "52_know_yobou.mp3", confidence: "low" },
   confirmStrict: { bm: "Ka komandi dafa, a fɔ ɔwɔ dɔrɔn. Ni i ma sɔn, a fɔ ayi.", fr: "Pour confirmer, dites seulement ɔwɔ. Sinon, dites ayi.", audio: "41_confirm_owo.mp3", confidence: "low" },
+  // v5 (2026-12-30): the assistant acts — basket, real order, cancel.
+  // ALL composed, ALL low confidence: Issa corrects and records them.
+  addedAsk: { bm: "N y'a don i ka panier kɔnɔ. I bɛ fɛn wɛrɛ fɛ wa, walima i b'a fɛ ka san sisan? A fɔ: fɛn wɛrɛ, walima: san.", fr: "C'est dans votre panier. Autre chose, ou acheter maintenant ? Dites « fɛn wɛrɛ » ou « san ».", audio: "53_added_ask.mp3", confidence: "low" },
+  basketIntro: { bm: "Fɛn minnu bɛ i ka panier kɔnɔ, olu filɛ nin ye.", fr: "Voici ce qu'il y a dans votre panier.", audio: "54_basket_intro.mp3", confidence: "low" },
+  basketEmpty: { bm: "Foyi tɛ i ka panier kɔnɔ fɔlɔ. I bɛ mun ɲini?", fr: "Votre panier est vide. Que cherchez-vous ?", audio: "55_basket_empty.mp3", confidence: "low" },
+  basketAsk: { bm: "I b'a fɛ ka san sisan wa? A fɔ: san. Walima a fɔ: fɛn wɛrɛ. Ka fɛn dɔ bɔ, a fɔ: a bɔ.", fr: "Acheter maintenant ? Dites « san », « fɛn wɛrɛ » (autre chose) ou « a bɔ » (enlever).", audio: "56_basket_ask.mp3", confidence: "low" },
+  removed: { bm: "N y'a bɔ i ka panier kɔnɔ.", fr: "Je l'ai enlevé de votre panier.", audio: "57_removed.mp3", confidence: "low" },
+  whichRemove: { bm: "I bɛ jumɛn bɔ? A tɔgɔ fɔ.", fr: "Lequel enlever ? Dites son nom.", audio: "58_which_remove.mp3", confidence: "low" },
+  chooseVariant: { bm: "Suguya caman bɛ yan. I bɛ jumɛn fɛ? A nimɔrɔ fɔ.", fr: "Il existe plusieurs modèles. Lequel ? Dites le numéro.", audio: "59_choose_variant.mp3", confidence: "low" },
+  notEnough: { bm: "Hakɛto, o hakɛ tɛ yan. Min bɛ yan, o ye nin ye:", fr: "Pardon, il n'y en a pas autant. Il reste :", audio: "60_not_enough.mp3", confidence: "low" },
+  placing: { bm: "Dɔɔnin, n bɛ komandi ci.", fr: "Un instant, j'envoie la commande.", audio: "61_placing.mp3", confidence: "low" },
+  ordered: { bm: "I ka komandi tara. Yobou bɛna i wele telefɔni na. Wari bɛ sara ni minɛn sera i ma dɔrɔn.", fr: "Votre commande est envoyée. Yobou va vous appeler. Vous payez seulement à la réception.", audio: "62_ordered.mp3", confidence: "low" },
+  afterOrder: { bm: "Ni i bɛ komandi ban, a fɔ: ban. Ni i bɛ fɛn wɛrɛ ɲini, a fɔ: fɛn wɛrɛ.", fr: "Pour annuler dites « ban ». Pour autre chose dites « fɛn wɛrɛ ».", audio: "63_after_order.mp3", confidence: "low" },
+  cancelOrderAsk: { bm: "I b'a fɛ ka komandi ban tiɲɛ na wa? A fɔ ɔwɔ walima ayi.", fr: "Voulez-vous vraiment annuler la commande ? ɔwɔ ou ayi.", audio: "64_cancel_order_ask.mp3", confidence: "low" },
+  keptOrder: { bm: "Basi tɛ. I ka komandi bɛ yen hali bi.", fr: "D'accord, votre commande est conservée.", audio: "65_kept_order.mp3", confidence: "low" },
+  problem: { bm: "Hakɛto, gɛlɛya dɔ bɛ yen. Foyi ma san, wari ma sara.", fr: "Pardon, il y a un problème. Rien n'a été acheté ni payé.", audio: "66_problem.mp3", confidence: "low" },
+  ordersPaused: { bm: "Hakɛto, Yobou tɛ komandi ta sisan. I segin kɔfɛ.", fr: "Pardon, Yobou ne prend pas de commandes en ce moment. Revenez plus tard.", audio: "67_orders_paused.mp3", confidence: "low" },
+  sameAddress: { bm: "N bɛ i ka nimɔrɔ ni i ka karche dɔn kaban.", fr: "Je connais déjà votre numéro et votre quartier.", audio: "68_same_address.mp3", confidence: "low" },
 };
 export const ASR_NOTE = "Bamanankan fɔlɔ : kan bɛɛ bamanankan na (voix IA échantillon gratuite, à corriger par les enregistrements d'Issa). Français à l'écran seulement.";
 
@@ -79,6 +97,17 @@ export const SYNONYMS = {
   frigo: 'réfrigérateur', tele: 'télévision', ordinater: 'ordinateur',
   sac: 'sac', montre: 'montre', lunettes: 'lunettes', parfum: 'parfum',
   riz: 'riz', bazin: 'bazin', huile: 'huile', sucre: 'sucre',
+};
+
+// Products are registered in French or English: when the French word finds
+// nothing, the English one is tried.
+export const FR_TO_EN = {
+  riz: 'rice', sucre: 'sugar', huile: 'oil', oignon: 'onion', tissu: 'fabric', 'vêtements': 'clothes',
+  chaussures: 'shoes', viande: 'meat', poisson: 'fish', lait: 'milk', pain: 'bread', 'café': 'coffee',
+  'thé': 'tea', savon: 'soap', 'téléphone': 'phone', 'vélo': 'bike', climatiseur: 'air conditioner',
+  ventilateur: 'fan', 'réfrigérateur': 'fridge', 'télévision': 'tv', ordinateur: 'laptop', sac: 'bag',
+  montre: 'watch', lunettes: 'glasses', parfum: 'perfume', chemise: 'shirt', pantalon: 'trousers',
+  'crème': 'cream', oreiller: 'pillow', 'écouteurs': 'earbuds',
 };
 
 const ONES = ['', 'kelen', 'fila', 'saba', 'naani', 'duuru', 'wɔɔrɔ', 'wolonfila', 'segin', 'kɔnɔntɔn'];

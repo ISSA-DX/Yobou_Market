@@ -181,6 +181,9 @@ export default function App() {
           <Route path="/verify-email" element={<TransactionLayout><VerifyEmail /></TransactionLayout>} />
           <Route path="/face-id" element={<FaceIdVerify />} />
 
+          {/* Voice assistant: its own full-screen world on every device. */}
+          <Route path="/assistant-vocal" element={<ErrorBoundary><VoiceAssistant /></ErrorBoundary>} />
+
           {/* Public / customer pages — full-screen on phones (no tab bar),
               with the site header on laptops. */}
 
@@ -188,7 +191,6 @@ export default function App() {
             <Route path="/search" element={<Search />} />
             <Route path="/search/photo" element={<PhotoSearch />} />
             <Route path="/help" element={<Help />} />
-            <Route path="/assistant-vocal" element={<VoiceAssistant />} />
           </Route>
 
           {/* Browsing + cart — PUBLIC. Guests (anonymous shoppers) hit
