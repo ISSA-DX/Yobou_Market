@@ -39,6 +39,7 @@
 //   tap/human. The assistant never loops forever and never fakes being human.
 import { PHRASES, SYNONYMS, bmNumber, bmPrice, bmTotal, bmDigits } from './phrases.js';
 import { fold, productWord, meaning, tokens } from './brain.js';
+import { slotsIn } from './foresee.js';
 
 export const BM_NUM = { kelen: 1, fila: 2, fla: 2, saba: 3, naani: 4, nani: 4, duuru: 5, duru: 5, woro: 6, wooro: 6, wolonwula: 7, wolonfila: 7, segi: 8, segin: 8, kononton: 9, tan: 10, mugan: 20, fu: 0, zero: 0 };
 export const FR_NUM = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60 };
@@ -71,6 +72,8 @@ const phrase = (key, extra = {}) => ({ type: 'speak', key, confidence: PHRASES[k
 const ack = () => phrase('ack');
 // Nobody says « I have understood » ten times in a row.
 const ACKS = ['ack', 'ackOk', 'ackFine'];
+const tidy = (s, effects) => effects.filter((e, i) => e.key !== 'ack' || effects[i - 1]?.key !== 'ack')
+  .map((e) => (e.key === 'ack' ? phrase(ACKS[(s.history?.length || 0) % ACKS.length]) : e));
 
 export function createSession(over = {}) {
   return {
@@ -227,7 +230,7 @@ const basketLines = (s) => s.basket.map((i) => say(
 const act = (name, extra = {}) => ({ type: 'act', act: name, ...extra });
 // Wait for the UI to perform an action; it answers via applyActionResult.
 const doing = (s, name, extra = {}, lead = []) => ({
-  session: { ...s, step: 'acting', from: s.step, misses: 0 }, effects: [...lead, act(name, extra)], reprompt: false,
+  session: { ...s, step: 'acting', from: s.step, misses: 0 }, effects: tidy(s, [...lead, act(name, extra)]), reprompt: false,
 });
 // Basket line the customer named ("a bɔ bazin"), or null when unclear.
 function basketItemIn(s, t) {
@@ -244,8 +247,10 @@ const TOGETHER = {
 };
 const has = (p, word) => norm(p.name).split(/[^a-z0-9]+/).some((w) => w.startsWith(norm(word).slice(0, 6)));
 /** One product worth proposing with what is already in the basket, or null. */
-export function companionFor(product, basket, products) {
+export function companionFor(product, basket, products, own = []) {
   const free = products.filter((p) => p.id !== product?.id && stockState(p) !== 'out' && !basket.some((i) => i.productId === p.id));
+  // What this customer usually takes with it comes before what people take.
+  for (const id of own) { const hit = free.find((p) => p.id === id); if (hit) return hit; }
   for (const [word, others] of Object.entries(TOGETHER)) {
     if (!product || !has(product, word)) continue;
     for (const o of others) { const hit = free.find((p) => has(p, o)); if (hit) return hit; }
@@ -253,8 +258,8 @@ export function companionFor(product, basket, products) {
   return null;
 }
 /** Ask about one product: kind = usual (bought before) · with · idea. */
-export const propose = (s, product, kind) => ({
-  ...s, step: 'suggest', suggestion: { product, kind }, proposals: s.proposals + 1, misses: 0,
+export const propose = (s, product, kind, qty = null) => ({
+  ...s, step: 'suggest', suggestion: { product, kind, qty }, proposals: s.proposals + 1, misses: 0,
 });
 
 // Next thing needed before the order can be read back.
@@ -312,9 +317,9 @@ function promptEffects(s) {
         `${bmNumber(i + 1)}: ${v.label}.`, `${i + 1} : ${v.label}.`, 'medium'))];
     }
     case 'suggest': {
-      const { product: p, kind } = s.suggestion;
-      const lead = kind === 'usual' ? `Tuma tɛmɛnen, i ye ${p.name} san. I b'a fɛ tuguni wa?` : kind === 'with' ? `N y'a don i ka panier kɔnɔ. I bɛ ${p.name} fana fɛ wa?` : `I bɛ ${p.name} fɛ wa?`;
-      const fr = kind === 'usual' ? `La dernière fois vous avez pris : ${p.name}. Encore ?` : kind === 'with' ? `C'est dans votre panier. Voulez-vous aussi : ${p.name} ?` : `Voulez-vous : ${p.name} ?`;
+      const { product: p, kind, qty } = s.suggestion;
+      const lead = kind === 'usual' ? `Tuma tɛmɛnen, i ye ${qty > 1 ? `${p.name}, ${bmNumber(qty)},` : p.name} san. I b'a fɛ tuguni wa?` : kind === 'with' ? `N y'a don i ka panier kɔnɔ. I bɛ ${p.name} fana fɛ wa?` : `I bɛ ${p.name} fɛ wa?`;
+      const fr = kind === 'usual' ? `La dernière fois vous avez pris : ${qty > 1 ? `${qty} × ` : ''}${p.name}. Encore ?` : kind === 'with' ? `C'est dans votre panier. Voulez-vous aussi : ${p.name} ?` : `Voulez-vous : ${p.name} ?`;
       return [say(lead, fr), say(bmPrice(p.priceCents), p.name, 'medium')];
     }
     case 'basket': return [phrase(s.basket.length > 1 ? 'addedShort' : 'addedAsk')];
@@ -376,8 +381,7 @@ function afterGreeting(s, lead = []) {
 function finish(s, effects, { reprompt = true } = {}) {
   // `effects` = what to say now; when the step changed the UI then speaks
   // promptFor(s). When staying, scenario speech already ends with a question.
-  const said = effects.map((e) => (e.key === 'ack' ? phrase(ACKS[(s.history?.length || 0) % ACKS.length]) : e));
-  return { session: s, effects: said, reprompt };
+  return { session: s, effects: tidy(s, effects), reprompt };
 }
 
 function miss(s, raw) {
@@ -460,6 +464,16 @@ export function handleUtterance(session, rawInput) {
   const t = norm(raw);
   if (!raw) return miss(s, raw);
 
+  // Phone or neighbourhood said before we asked: keep them, never ask twice.
+  // They are read back with the rest before anything is ordered.
+  if (['greeting', 'wellbeing', 'seek', 'results', 'suggest', 'variant', 'qty', 'basket', 'basketReview'].includes(s.step)) {
+    const early = slotsIn(raw);
+    if (early.phone || early.place) {
+      const kept = { ...s, ...(early.phone ? { phone: early.phone } : {}), ...(early.place ? { quartier: early.place } : {}) };
+      return early.rest.length > 1 ? handleUtterance(kept, early.rest) : finish({ ...kept, misses: 0 }, [ack()]);
+    }
+  }
+
   // --- Conversation opening: greeting -> wellbeing -> connected/account ---
   if (s.step === 'greeting') {
     if (ASKS_HUMAN(t)) return finish({ ...s, step: 'human', misses: 0 }, []);
@@ -535,12 +549,12 @@ export function handleUtterance(session, rawInput) {
     return item ? doing(s, 'removeItem', { item }) : finish({ ...s, step: 'removeWhich', misses: 0 }, []);
   }
   if (s.step === 'suggest') {
-    const { product } = s.suggestion;
+    const { product, qty: usualQty } = s.suggestion;
     const calm = { ...s, suggestion: null, misses: 0 };
     if (NO.test(t)) return finish({ ...calm, declined: true, step: s.basket.length ? 'basket' : 'seek' }, [ack()]);
     if (/\b(songo|joli|prix|combien|coute)\b/.test(t)) return finish({ ...s, misses: 0 }, promptEffects(s).slice(-1), { reprompt: false });
     const buying = /\b(san sisan|commander|fini|c est tout)\b/.test(t) && s.basket.length;
-    if (!buying && (saysOwo(t) || YES_FR.test(t) || /\b(tuguni|san|o ye)\b/.test(t))) return pickProduct({ ...calm, results: [product] }, product, [ack()]);
+    if (!buying && (saysOwo(t) || YES_FR.test(t) || /\b(tuguni|san|o ye)\b/.test(t))) return pickProduct({ ...calm, results: [product], pendingQty: usualQty || null }, product, [ack()]);
     // Anything else is their own wish: treat it as if we had not asked.
     return handleUtterance({ ...calm, step: s.basket.length && buying ? 'basket' : /\b(were|autre|panier)\b/.test(t) && s.basket.length ? 'basket' : 'seek' }, raw);
   }
@@ -776,6 +790,7 @@ export function handleUtterance(session, rawInput) {
       if (/\b(caman|beaucoup|plein)\b/.test(t)) {
         return finish({ ...s, misses: 0 }, [eitherOr(bmNumber(5), bmNumber(10))], { reprompt: false });
       }
+      if ((OWO.test(t) || YES_FR.test(t)) && s.offerQty) return handleUtterance({ ...s, offerQty: null }, String(s.offerQty));
       if ((OWO.test(t) || YES_FR.test(t)) && s.lastQty && s.lastProduct?.id === s.product?.id) {
         return afterSlot({ ...s, qty: s.lastQty }, [ack()]);
       }
@@ -948,6 +963,8 @@ export function hear(raw, session, names = null) {
   const t = norm(raw);
   if (['summary', 'cancelOrderAsk'].includes(session.step) && saysOwo(t)) return raw;
   if (session.step === 'phone' && parsePhone(raw).length >= 4) return raw;
+  const early = slotsIn(raw);
+  if (early.phone || (early.place && !['phone', 'quartier'].includes(session.step))) return raw;
   // « Yes, … » and « no, … » answer the question; the rest is manners.
   if (['suggest', 'results', 'phoneCheck'].includes(session.step) && /^(owo|awo|onhon|ayi)\b/.test(t)) return raw;
   const words = tokens(raw, names);

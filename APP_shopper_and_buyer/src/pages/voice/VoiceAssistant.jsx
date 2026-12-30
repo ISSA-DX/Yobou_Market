@@ -44,11 +44,12 @@ export default function VoiceAssistant() {
   const bootDone = useStore((s) => s.bootDone);
   const drum = useRef(null);
   const heardRef = useRef(() => {});
+  const [soundOff, setSoundOff] = useState(false);
   const [ready, setReady] = useState(null); // { shop, contact }
 
   const speech = useMemo(() => createSpeech({
     api, apiForm, getToken: getAccessToken,
-    onLevel: (v, shape) => drum.current?.setLevel(v, shape), onHeard: (t) => heardRef.current(t),
+    onLevel: (v, shape) => drum.current?.setLevel(v, shape), onHeard: (t) => heardRef.current(t), onSound: (ok) => setSoundOff(!ok),
   }), []);
   const catalogue = useMemo(createCatalogue, []);
 
@@ -71,7 +72,7 @@ export default function VoiceAssistant() {
   const connected = Boolean(user) && !user.isGuest && !/@guest\.local$/i.test(user.email || '');
   if (!ready) return <div className="kan-world" aria-busy="true" />;
   return (
-    <VoiceScreen speech={speech} shop={ready.shop} catalogue={catalogue} drum={drum} heardRef={heardRef}
+    <VoiceScreen soundOff={soundOff} speech={speech} shop={ready.shop} catalogue={catalogue} drum={drum} heardRef={heardRef}
       navigate={(to) => navigate(to, { state: { from: '/assistant-vocal' } })}
       session={{ connected, ...ready.start }} onLeave={() => { setVoiceFirst(false); navigate('/home'); }} />
   );

@@ -2,6 +2,7 @@
 // file performs: `perform(action)` → { ok, basket, order?, error?, available? }.
 //   createApiShop   the real basket and orders (same endpoints as the screens)
 //   createDemoShop  in memory, for the sample catalogue — never a real order
+import { habits } from './foresee.js';
 import { sellableVariants, stockState, parsePhone, norm } from './dialogue.js';
 
 const lineKey = (productId, variantId) => `${productId}/${variantId || ''}`;
@@ -114,13 +115,14 @@ export function createApiShop({ api, ensureSession, onBasketChange = () => {} })
         return fail(err, action);
       }
     },
-    /** The product they bought last and can buy again, to propose it first. */
-    async usual() {
+    /** Learns from their orders: { usual: { product, qty } | null, onTheWay, with }. */
+    async foresee() {
       try {
-        const last = (await api('/api/orders/buy-again')).products?.[0];
-        const product = last && (await api(`/api/products/${last.id}`)).product; // with today's sizes and stock
-        return product && stockState(product) !== 'out' ? product : null;
-      } catch { return null; }
+        const h = habits((await api('/api/orders?limit=40')).orders);
+        const product = h.usual && (await api(`/api/products/${h.usual.id}`).catch(() => ({}))).product; // with today's sizes and stock
+        const qty = product && product.stock > 0 ? Math.min(h.usual.qty, product.stock) : h.usual?.qty;
+        return { ...h, usual: product && product.active !== false && stockState(product) !== 'out' ? { product, qty } : null };
+      } catch { return { usual: null, onTheWay: null, with: () => [] }; }
     },
     /** Phone and place from the last order, so nobody has to say them twice. */
     async knownContact() {
@@ -159,6 +161,7 @@ export function createDemoShop({ delay = 0 } = {}) {
   return {
     basket: async () => lines,
     knownContact: async () => ({}),
+    foresee: async () => ({ usual: null, onTheWay: null, with: () => [] }),
     async perform(action) {
       if (delay) await new Promise((r) => setTimeout(r, delay));
       return { ok: true, ...(actions[action.act](action) || {}), basket: lines };

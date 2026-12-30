@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const here = (p) => new URL(p, import.meta.url);
 const APP = '../../APP_shopper_and_buyer/';
 const { PHRASES, bmNumber } = await import(here(`${APP}src/pages/voice/phrases.js`));
-const code = ['dialogue.js', 'useVoiceShop.js', 'VoiceAssistant.jsx'].map((f) => fs.readFileSync(here(`${APP}src/pages/voice/${f}`), 'utf8')).join('\n');
+const code = ['dialogue.js', 'useVoiceShop.js', 'VoiceAssistant.jsx', 'foresee.js'].map((f) => fs.readFileSync(here(`${APP}src/pages/voice/${f}`), 'utf8')).join('\n');
 
 // Only sentences the assistant still uses; the ones everybody hears first.
 const FIRST = ['greetingIssa', 'wellbeingAsk', 'wellbeingGood', 'knowYobou', 'presentIntro', 'cod', 'whatSeek', 'searching', 'found', 'choose', 'howMany', 'addedAsk', 'phone', 'phoneCheck', 'quartier',
@@ -20,7 +20,7 @@ const numbers = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 30, 40, 50, 60, 70, 80, 9
 const text = (x) => x.replace(/\\'/g, "'");
 const inline = [...code.matchAll(/say\(\s*'((?:[^'\\]|\\.)*)',\s*'((?:[^'\\]|\\.)*)'/g)].flatMap(([, bm, fr]) => (text(bm).match(/[^.?!]+[.?!]*/g) || []).map((x) => [x.trim(), text(fr)]));
 const words = [...new Map([['A sɔngɔ ye dɔrɔmɛ', 'Son prix est de … (la suite est un nombre)'], ['I ka minɛn sanen bɛɛ lajɛlen ye dɔrɔmɛ', 'Le total est de …'], ['Nimɔrɔ', 'Numéro'], ['ye', 'fin de la phrase du prix'], ['ni', 'et'], ['waa', 'mille'],
-  ["N bɛ i ka nimɔrɔ segin k'a fɔ", 'Je répète votre numéro : …'], ['Tuma tɛmɛnen, i ye', 'La dernière fois, vous avez pris …'], ['ta', '(fin : pris)'], ['I bɛ', 'Voulez-vous …'], ['fɛ wa', '… ? (fin de « voulez-vous »)'], ['fana fɛ wa', '… aussi ? (fin de « voulez-vous »)'], ['walima', 'ou'], ['A fɔ kelen tɔgɔ', 'Dites un nom'], ['Karche', 'Quartier'],
+  ["N bɛ i ka nimɔrɔ segin k'a fɔ", 'Je répète votre numéro : …'], ['Tuma tɛmɛnen, i ye', 'La dernière fois, vous avez pris …'], ['ta', '(fin : pris)'], ['I bɛ', 'Voulez-vous …'], ['fɛ wa', '… ? (fin de « voulez-vous »)'], ['fana fɛ wa', '… aussi ? (fin de « voulez-vous »)'], ['walima', 'ou'], ['san', '(fin : acheté)'], ["I b'a fɛ tuguni wa", 'Encore ?'], ["N y'a don i ka panier kɔnɔ", 'C’est dans votre panier'], ['wa', '… ? (fin de question)'], ['A fɔ kelen tɔgɔ', 'Dites un nom'], ['Karche', 'Quartier'],
   ...numbers.map((n) => [bmNumber(n), String(n)]), ['kilo', 'kilo'], ['litiri', 'litre'], ['Sugandi', 'Choix'], ...inline].map(([bm, fr]) => [slug(bm), { file: `w-${slug(bm).slice(0, 50)}`, bm, fr }])).values()];
 
 if (process.argv.includes('--lines')) { // for sample.py

@@ -95,6 +95,15 @@ export const PHRASES = {
   statusDelivered: { bm: "I ka komandi sera i ma kaban.", fr: "Votre commande a déjà été livrée.", audio: "77_status_delivered.mp3", confidence: "low" },
   statusCancelled: { bm: "O komandi banna. A tɛ na.", fr: "Cette commande a été annulée.", audio: "78_status_cancelled.mp3", confidence: "low" },
   noOrder: { bm: "Komandi tɛ i tɔgɔ la fɔlɔ.", fr: "Vous n'avez pas encore de commande.", audio: "79_no_order.mp3", confidence: "low" },
+  // v7 (2026-12-30): Kan thinks ahead. ALL composed, ALL low.
+  resume: { bm: "I ka panier bɛ yen hali bi. An ka taa ɲɛ.", fr: "Votre panier est toujours là. Continuons.", audio: "80_resume.mp3", confidence: "low" },
+  quietResults: { bm: "A fɔ: kelen, walima fila. Ni i bɛ min da ka nɔgɔn fɛ, a fɔ: da nɔgɔnman.", fr: "Dites « un » ou « deux ». Pour le moins cher, dites « da nɔgɔnman ».", audio: "81_quiet_results.mp3", confidence: "low" },
+  quietOne: { bm: "Nin ka di i ye wa? A fɔ ɔwɔ, walima fɛn wɛrɛ.", fr: "Celui-ci vous plaît ? Dites oui, ou « autre chose ».", audio: "82_quiet_one.mp3", confidence: "low" },
+  quietQty: { bm: "A fɔ ɔwɔ, walima hakɛ wɛrɛ fɔ.", fr: "Dites oui, ou un autre nombre.", audio: "83_quiet_qty.mp3", confidence: "low" },
+  quietBasket: { bm: "I b'a fɛ ka san sisan wa? A fɔ ɔwɔ.", fr: "Voulez-vous acheter maintenant ? Dites oui.", audio: "84_quiet_basket.mp3", confidence: "low" },
+  quietPhone: { bm: "Nimɔrɔ fɔ fila fila. Misali: bi wolonwula, tan ni fila.", fr: "Dites le numéro deux par deux. Exemple : 70, 12.", audio: "85_quiet_phone.mp3", confidence: "low" },
+  quietPlace: { bm: "Mun bɛ i ka so kɛrɛfɛ? Misiri wa, lekɔli wa, walima sugu?", fr: "Qu'y a-t-il près de chez vous ? Une mosquée, une école, un marché ?", audio: "86_quiet_place.mp3", confidence: "low" },
+  quietSummary: { bm: "I tɛ wari sara sisan. I bɛ minɛn lajɛ fɔlɔ. Ni i sɔnna, a fɔ ɔwɔ.", fr: "Vous ne payez rien maintenant. Vous regardez d'abord. Si vous êtes d'accord, dites ɔwɔ.", audio: "87_quiet_summary.mp3", confidence: "low" },
   sameAddress: { bm: "N bɛ i ka nimɔrɔ ni i ka karche dɔn kaban.", fr: "Je connais déjà votre numéro et votre quartier.", audio: "68_same_address.mp3", confidence: "low" },
 };
 export const ASR_NOTE = "Bamanankan fɔlɔ : kan bɛɛ bamanankan na (voix IA échantillon gratuite, à corriger par les enregistrements d'Issa). Français à l'écran seulement.";

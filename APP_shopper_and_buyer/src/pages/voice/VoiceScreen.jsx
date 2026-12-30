@@ -6,6 +6,7 @@ import { formatFCFA } from '../../lib/currency';
 import { t as translate } from '../../i18n/core';
 import { PHRASES, bmNumber } from './phrases';
 import { basketTotal, sellableVariants, stockState } from './dialogue';
+import { likelyNext } from './foresee';
 import { useVoiceShop } from './useVoiceShop';
 
 // Lit parts of the drum's ring: product · basket · phone · place · ordered.
@@ -83,6 +84,7 @@ function Typed({ label, onSubmit, ...input }) {
 /** What each step looks like. Pictures first; text is a bonus. */
 function Stage({ v }) {
   const { session: s, spoken, answer, pick, change } = v;
+  const next = likelyNext(s); // the usual answer glows, so the eye finds it
   const [writing, setWriting] = useState(false);
   switch (s.step) {
     case 'greeting': case 'wellbeing': return (
@@ -113,7 +115,7 @@ function Stage({ v }) {
         <ProductCards items={[s.suggestion.product]} spoken={null} onPick={() => answer('ɔwɔ')} single />
         <div className="grid grid-cols-2 gap-3 mt-4">
           <Key icon="close" tone="is-no" onClick={() => answer('ayi')}>Ayi</Key>
-          <Key icon="check" tone="is-yes" onClick={() => answer('ɔwɔ')}>Ɔwɔ</Key>
+          <Key icon="check" tone="is-yes is-next" onClick={() => answer('ɔwɔ')}>Ɔwɔ</Key>
         </div>
       </div>
     );
@@ -142,8 +144,8 @@ function Stage({ v }) {
         <BasketLines basket={s.basket} spoken={spoken} onChange={change} />
         {s.basket.length > 0 && <Total basket={s.basket} />}
         <div className="grid grid-cols-2 gap-3 mt-4">
-          <Key icon="add" onClick={() => answer('fɛn wɛrɛ')}>Fɛn wɛrɛ</Key>
-          {s.basket.length > 0 && <Key icon="shopping_bag" tone="is-yes" onClick={() => answer('san')}>San</Key>}
+          <Key icon="add" tone={next === 'more' ? 'is-next' : ''} onClick={() => answer('fɛn wɛrɛ')}>Fɛn wɛrɛ</Key>
+          {s.basket.length > 0 && <Key icon="shopping_bag" tone={`is-yes ${next === 'buy' ? 'is-next' : ''}`} onClick={() => answer('san')}>San</Key>}
         </div>
       </>
     );
@@ -162,7 +164,7 @@ function Stage({ v }) {
         </p>
         <div className="grid grid-cols-2 gap-3">
           <Key icon="close" tone="is-no" onClick={() => answer('ayi')}>Ayi</Key>
-          <Key icon="check" tone="is-yes" onClick={() => answer('ɔwɔ')}>Ɔwɔ</Key>
+          <Key icon="check" tone="is-yes is-next" onClick={() => answer('ɔwɔ')}>Ɔwɔ</Key>
         </div>
       </div>
     );
@@ -184,7 +186,7 @@ function Stage({ v }) {
             <Icon name="location_on" fill className="text-[30px] text-gold-light" /><span className="flex-1 break-words">{s.quartier}</span><Icon name="edit" />
           </button>
         </div>
-        <Key icon="check" tone="is-yes w-full text-2xl py-4" label={translate('Confirm the order, pay on delivery')} onClick={() => answer('ɔwɔ')}>Ɔwɔ</Key>
+        <Key icon="check" tone="is-yes is-next w-full text-2xl py-4" label={translate('Confirm the order, pay on delivery')} onClick={() => answer('ɔwɔ')}>Ɔwɔ</Key>
       </>
     );
     case 'ordered': case 'done': return (
@@ -211,7 +213,7 @@ function Stage({ v }) {
   }
 }
 
-export default function VoiceScreen({ speech, shop, catalogue, navigate, session, drum, heardRef, onLeave }) {
+export default function VoiceScreen({ speech, shop, catalogue, navigate, session, drum, heardRef, onLeave, soundOff = false }) {
   const v = useVoiceShop({ speech, shop, catalogue, navigate, session });
   v.go = (to) => { speech.stop(); navigate(to); };
   heardRef.current = v.setHeard;
@@ -243,6 +245,7 @@ export default function VoiceScreen({ speech, shop, catalogue, navigate, session
               ? <p className="kan-say text-[#6ee7b7]">« {v.heard} »</p>
               : <><p className="kan-say" lang="bm" aria-live="polite">{line.bm}</p><p className="kan-caption mt-1" lang="fr">{line.fr.replace(/\s*\((orthographe|formulation)[^)]*\)/, '')}</p></>}
           </div>
+          {soundOff && <p role="alert" className="kan-panel inline-flex items-center gap-2 px-4 py-2 mb-3 text-sm"><Icon name="volume_off" />{translate('No sound. Turn the volume up, switch off silent mode, then touch the seller.')}</p>}
           {v.micOff && <p className="kan-panel inline-flex items-center gap-2 px-4 py-2 mb-3 text-sm"><Icon name="mic_off" />{translate('The microphone is off. Touch the pictures, or allow the microphone.')}</p>}
         </section>
         <section className="mt-3 lg:mt-2" key={s.step}><Stage v={v} /></section>

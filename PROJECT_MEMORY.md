@@ -536,3 +536,44 @@ nobody has judged the pronunciation yet.
 
 ### Next steps
 - NS-029 [P1] Listen on a real iPhone and a real low-cost Android phone.
+
+---
+
+## Entry 010 — 2026-12-30 — Kan thinks one step ahead
+- Commit(s): the commit adding this entry · Branch: feat/kan-foresees
+- Type: feature, fix
+- Areas: shopper, training
+- Author: Claude (AI assistant), for Issa
+
+### What changed
+- `foresee.js`: learns from the customer's own orders (what, how much, how
+  often, what goes together) and opens with the unfinished basket, a delivery
+  on its way, or the usual product with the usual quantity.
+- When the customer is silent, each step gives its own help instead of the
+  same question.
+- Phone and neighbourhood said early are kept and not asked again.
+- The usual next button glows; the next sentences are loaded in advance.
+- Sound: a second way to play when a phone refuses the first, and a message on
+  screen when both are refused.
+
+### Why
+The owner asked her to anticipate customers, and heard nothing in the preview.
+
+### Key files
+`src/pages/voice/{foresee,useVoiceShop,speech,shop}.js`, `foresee.test.js`.
+
+### Verification
+Unit tests 80/80, build, browser purchase by voice and touch. Exam unchanged
+(80 % of unseen sentences). Refused-sound phones simulated. Not tested: a
+real phone; the cause of the owner's silence was not reproduced.
+
+### Decisions and notes
+- She only proposes: a yes is needed to add, « ɔwɔ » at the read-back to
+  order, and one « no » stops the proposals.
+- Habits come from the server's orders each time; nothing new is stored.
+
+### Status of earlier next steps
+- NS-027, NS-028, NS-029: open.
+
+### Next steps
+- NS-030 [P2] After 100 real voice orders, measure how often proposals are accepted; remove those below 20 %.
