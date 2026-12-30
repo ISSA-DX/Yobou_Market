@@ -10,6 +10,8 @@ const APP = new URL('../../APP_shopper_and_buyer/src/pages/voice/', import.meta.
 const OUT = new URL('brain.model.js', APP);
 const { features, meaning } = await import(new URL('brain.js', APP));
 
+// Sentences of real testers count more than invented ones (learn.mjs).
+const HEARD = JSON.parse(fs.readFileSync(new URL('heard.json', import.meta.url), 'utf8')).train;
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 const PRODUCT = ['malo', 'bazin', 'tulu', 'sukaro', 'telefɔni', 'sabara', 'savon', 'taafe'];
 const NUMBER = ['kelen', 'fila', 'saba', 'duuru', 'tan', '2', '5000', '10000'];
@@ -19,7 +21,8 @@ if (!process.argv.includes('--exam')) {
   const intents = Object.keys(TRAIN); const K = intents.length; const size = 2048;
   const rows = [];
   for (const [k, name] of intents.entries()) {
-    const per = 260; const list = TRAIN[name];
+    const real = HEARD.filter(([, w]) => w === name).map(([t]) => t);
+    const list = [...TRAIN[name], ...real, ...real, ...real]; const per = Math.max(260, list.length * 5);
     for (let i = 0; i < per; i++) {
       const s = fill(list[i % list.length]);
       rows.push([features(i < list.length * 2 ? s : noise(s, 0.05 + 0.2 * rnd()), size), k]);

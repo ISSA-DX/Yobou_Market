@@ -137,15 +137,19 @@ test('greetings/smalltalk bounded, assistant never claims to be human', () => {
   assert.ok(keys(off.spoken).includes('boundary')); assert.equal(off.s.step, 'seek');
 });
 
-test('error recovery escalates either/or -> examples -> stuck, never loops', () => {
+test('error recovery: easier question -> pictures -> offers a person, never loops', () => {
   let s = converse(['n bɛ malo ɲini']).s;
   const r1 = converse(['zzz'], s); s = r1.s;
   assert.match(says(r1.spoken), /walima/); assert.equal(s.step, 'results');
   const r2 = converse(['zzz'], s); s = r2.s;
-  assert.ok(keys(r2.spoken).includes('examples'));
+  assert.ok(keys(r2.spoken).includes('touchPicture'));
   const r3 = converse(['zzz'], s);
   assert.equal(r3.s.step, 'stuck');
+  assert.ok(keys(r3.spoken).includes('callPerson'));
   assert.equal(converse(['mɔgɔ'], r3.s).s.step, 'human'); // escape hatch
+  assert.equal(converse(['ɔwɔ'], r3.s).s.step, 'human');
+  assert.equal(converse(['ayi'], r3.s).s.step, 'results'); // back where they were
+  assert.equal(converse(['fɔlɔ'], r3.s).s.step, 'qty'); // or they simply go on
 });
 
 test('every spoken phrase carries a confidence label; new v3 lines are low', () => {
@@ -186,14 +190,14 @@ test('v4 connected human: wellbeing -> inquiries answered, catalogue presented',
 // ---------------------------------------------------------------------------
 // v5 — the assistant acts: basket, real order, cancel (Issa, 2026-12-30)
 // ---------------------------------------------------------------------------
-const TO_SUMMARY = ['n bɛ malo ɲini', 'kelen', 'fila', 'san', '70 12 34 56', 'ɔwɔ', 'Kalaban, sugu kɛrɛfɛ'];
+const TO_SUMMARY = ['n bɛ malo ɲini', 'kelen', 'fila', 'san', '70 12 34 56', 'ɔwɔ', 'Kalaban, sugu kɛrɛfɛ', 'ɔwɔ', 'ɔwɔ']; // products right · place and phone right
 
 test('v5 whole purchase by voice: search, basket, phone, place, ɔwɔ → order placed', () => {
   const { s, spoken } = converse(TO_SUMMARY);
-  assert.equal(s.step, 'summary');
+  assert.deepEqual([s.step, s.part], ['summary', 2]);
   assert.deepEqual(shop.basket.map((i) => [i.productId, i.qty]), [['riz25', 2]]);
   assert.equal(shop.orders.length, 0); // nothing ordered before the read-back
-  for (const k of ['addedAsk', 'readBackIntro', 'delivery', 'cod', 'confirm']) assert.ok(keys(spoken).includes(k), k);
+  for (const k of ['addedShort', 'isRight', 'delivery', 'cod', 'sendIt']) assert.ok(keys(spoken).includes(k), k);
   const done = converse(['ɔwɔ'], s);
   assert.equal(done.s.step, 'ordered');
   assert.deepEqual([shop.orders.length, shop.orders[0].phone, shop.orders[0].quartier], [1, '70123456', 'Kalaban, sugu kɛrɛfɛ']);
@@ -216,7 +220,7 @@ test('v5 only ɔwɔ places the order: weak yes, repeats and noise never do', () 
 });
 
 test('v5 several products in one order, total read from the basket', () => {
-  const { s, spoken } = converse(['n bɛ malo ɲini', 'kelen', 'kelen', 'fɛn wɛrɛ', 'n bɛ sukaro fila ɲini', 'ɔwɔ', 'san', '70123456', 'ɔwɔ', 'Kalaban']);
+  const { s, spoken } = converse(['n bɛ malo ɲini', 'kelen', 'kelen', 'fɛn wɛrɛ', 'n bɛ sukaro fila ɲini', 'ɔwɔ', 'san', '70123456', 'ɔwɔ', 'Kalaban', 'ɔwɔ', 'ɔwɔ']);
   assert.equal(s.step, 'summary');
   assert.deepEqual(shop.basket.map((i) => i.qty), [1, 2]);
   assert.match(says(spoken), /Riz 25/); assert.match(says(spoken), /Sucre/);
@@ -264,7 +268,7 @@ test('v5 corrections at the read-back: quantity, phone, place, then read again',
   const base = converse(TO_SUMMARY).s;
   const q = converse(['hakɛ saba'], base);
   assert.equal(shop.basket[0].qty, 3); assert.equal(q.s.step, 'summary');
-  assert.ok(keys(q.spoken).includes('corrected') && keys(q.spoken).includes('readBackIntro'));
+  assert.ok(keys(q.spoken).includes('corrected') && q.s.part === 0);
   const add = converse(['faran kelen'], q.s);
   assert.equal(shop.basket[0].qty, 4); assert.equal(add.s.step, 'summary');
   const ph = converse(['nimɔrɔ yɛlɛma 76 98 76 54', 'ɔwɔ'], base);
@@ -272,7 +276,7 @@ test('v5 corrections at the read-back: quantity, phone, place, then read again',
   const qa = converse(['karche yɛlɛma Magnambougou'], base);
   assert.deepEqual([qa.s.quartier, qa.s.step], ['Magnambougou', 'summary']);
   const no = converse(['ayi'], base);
-  assert.equal(no.s.step, 'summary'); assert.match(says(no.spoken), /yɛlɛma/);
+  assert.equal(no.s.step, 'summary'); assert.ok(keys(no.spoken).includes('changeOne'));
   assert.equal(shop.orders.length, 0);
 });
 
@@ -281,8 +285,8 @@ test('v5 returning customer: phone and place already known are not asked again',
   const r = converse(['n bɛ sukaro fila ɲini', 'ɔwɔ', 'san'], s0);
   assert.equal(r.s.step, 'summary');
   assert.ok(!keys(r.spoken).includes('phone') && !keys(r.spoken).includes('quartier'));
-  assert.match(says(r.spoken), /Karche: Kalaban/); // but still read back
-  const again = converse(['ɔwɔ', 'tuguni'], r.s); // « the same again »
+  assert.match(says(converse(['ɔwɔ'], r.s).spoken), /Karche: Kalaban/); // but still read back
+  const again = converse(['ɔwɔ', 'ɔwɔ', 'ɔwɔ', 'tuguni'], r.s); // « the same again »
   assert.deepEqual(shop.basket.map((i) => [i.productId, i.qty]), [['sukaro', 2]]);
   assert.equal(again.s.step, 'basket');
 });
@@ -347,7 +351,7 @@ test('v5 human help at every step; phone rules; misses never loop', () => {
 test('v5 thousands of random conversations: never an order without ɔwɔ at the read-back, never a dead end', () => {
   const words = ['n bɛ malo ɲini', 'n bɛ bazin ɲini', 'n bɛ chemise ɲini', 'kelen', 'fila', 'saba', 'san', 'fɛn wɛrɛ', 'ɔwɔ', 'ayi', 'oui',
     'ban', 'panier', 'a bɔ', 'malo a bɔ', 'hakɛ fila', 'faran kelen', '70123456', 'Kalaban', 'tuguni', 'merci', 'segin', 'sɔngɔ ka gelen',
-    'nimɔrɔ yɛlɛma', 'livraison', 'zzz', 'aide', 'autre chose', 'c est tout', 'retire'];
+    'ɔwɔ', 'ɔwɔ', 'san', 'ayi, saba', 'fila tɛ, saba don', 'mot de passe 1234', 'nimɔrɔ yɛlɛma', 'livraison', 'zzz', 'aide', 'autre chose', 'c est tout', 'retire'];
   let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   let placed = 0;
   for (let c = 0; c < 4000; c++) {
@@ -355,14 +359,16 @@ test('v5 thousands of random conversations: never an order without ɔwɔ at the 
     // Every other customer is a returning one, so many reach the read-back.
     let s = createSession({ step: 'seek', greeted: true, ...(c % 2 ? { phone: '70123456', quartier: 'Kalaban' } : {}) });
     for (let i = 0; i < 25; i++) {
-      const u = words[Math.floor(rnd() * words.length)];
+      // Half of the time a sensible answer, half of the time anything.
+      const fits = { seek: 'n bɛ malo ɲini', results: 'kelen', qty: 'fila', basket: 'san', basketReview: 'san', suggest: 'ayi', phone: '70123456', phoneCheck: 'ɔwɔ', quartier: 'Kalaban', summary: 'ɔwɔ' }[s.step];
+      const u = fits && rnd() < 0.5 ? fits : words[Math.floor(rnd() * words.length)];
       const before = s; const had = shop.orders.length;
       s = converse([u], s).s;
       assert.notEqual(s.step, 'acting');
       assert.deepEqual(s.basket.map((x) => [x.key, x.qty]), shop.basket.map((x) => [x.key, x.qty]), `basket out of step after ${u}`);
       if (shop.orders.length > had) {
         placed += 1;
-        assert.equal(before.step, 'summary'); assert.equal(u, 'ɔwɔ');
+        assert.deepEqual([before.step, before.part], ['summary', 2]); assert.equal(u, 'ɔwɔ');
         assert.ok(before.phone.length === 8 && before.quartier.length >= 3);
       }
       if (['human', 'stuck', 'bye', 'cancelled', 'done'].includes(s.step)) break;
@@ -391,7 +397,7 @@ test('v5 ɔwɔ must be the whole answer; a changed basket is read again before o
   shop = fakeShop({ fail: { placeOrder: { error: 'BASKET_CHANGED', once: true } } });
   const again = converse(TO_SUMMARY).s;
   const r = converse(['ɔwɔ'], again);
-  assert.equal(r.s.step, 'summary'); assert.ok(keys(r.spoken).includes('readBackIntro'));
+  assert.deepEqual([r.s.step, r.s.part], ['summary', 0]); // everything is read again
   assert.equal(shop.orders.length, 0);
 });
 
@@ -404,7 +410,7 @@ test('v5 anticipates: proposes what goes with it, accepts yes / no / another wis
   const acting = createSession({ step: 'acting', from: 'qty', greeted: true });
   const add = (over, companion = huile) => applyActionResult({ ...acting, ...over }, { act: 'addToCart', qty: 1 }, { ok: true, basket: [line], companion }).session;
   const s = add({});
-  assert.equal(s.step, 'suggest'); assert.match(says(promptFor(s)), /Huile 5 L fana fɛ wa/);
+  assert.equal(s.step, 'suggest'); assert.match(says(promptFor(s)), /Huile 5 L\. A sɔngɔ ye/);
   assert.equal(handleUtterance(s, 'ɔwɔ').session.product.id, 'huile');
   const no = handleUtterance(s, 'ayi').session;
   assert.equal(no.step, 'basket');

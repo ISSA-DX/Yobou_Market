@@ -1,16 +1,21 @@
 // The whole assistant sits the exam: each sentence is said at a real moment of
 // a purchase and we look at what Kan DOES, not at what it guessed.
 //   node training/brain/school.mjs --new        the second, unseen exam
+//   node training/brain/school.mjs --accents    spellings, accents, short answers
+//   node training/brain/school.mjs --real       what real testers said (learn.mjs)
 //   node training/brain/school.mjs [folder of another version of dialogue.js]
 //   node training/brain/school.mjs --chatter sentences.txt   ordinary Bambara,
 //     one sentence per line: nothing may be ordered, cancelled or emptied
 import fs from 'node:fs';
 import { EXAM as FIRST } from './exam.mjs';
 import { EXAM as SECOND } from './exam2.mjs';
+import { EXAM as THIRD } from './exam3.mjs';
 import { noise } from './noise.mjs';
 
 const arg = process.argv.slice(2);
-const EXAM = arg.includes('--new') ? SECOND : FIRST;
+// Real people, once learn.mjs has labelled sentences: --real
+const REAL = JSON.parse(fs.readFileSync(new URL('heard.json', import.meta.url), 'utf8')).exam;
+const EXAM = arg.includes('--new') ? SECOND : arg.includes('--accents') ? THIRD : arg.includes('--real') ? REAL : FIRST;
 const chatter = arg.includes('--chatter') ? arg[arg.indexOf('--chatter') + 1] : null;
 const dir = arg.find((a) => !a.startsWith('--') && a !== chatter);
 const D = await import(dir ? new URL(`file://${dir}/dialogue.js`) : new URL('../../APP_shopper_and_buyer/src/pages/voice/dialogue.js', import.meta.url));

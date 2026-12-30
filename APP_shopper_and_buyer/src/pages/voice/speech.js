@@ -12,11 +12,12 @@
 // `onLevel(0…1, shape)` follows the sound in real time; the drum and the lips
 // draw it. shape: -1 rounded mouth (o, u) … 1 wide mouth (i, e).
 import { spoken } from './phrases.js';
-import { utteranceFor, hear, saysOwo, norm, stockState } from './dialogue.js';
+import { createVad, createInterrupt, patienceFor } from './vad.js';
+import { utteranceFor, hear, saysOwo, SECRET, correction, norm, stockState } from './dialogue.js';
 
 const BASE = import.meta.env?.BASE_URL || '/';
 const API = import.meta.env?.VITE_API_BASE || '';
-const LISTEN_MS = 12000; const SILENCE_MS = 1100; const NO_SPEECH_MS = 7000;
+const LISTEN_MS = 12000;
 const recognition = () => window.SpeechRecognition || window.webkitSpeechRecognition;
 const isNative = () => Boolean(window.Capacitor?.isNativePlatform?.());
 
@@ -265,36 +266,68 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
     try { navigator.vibrate?.({ turn: 35, done: [40, 60, 90], trouble: [90, 50, 90], drop: 20 }[kind] || 0); } catch { /* noop */ }
   }
 
-  // Record until the customer stops talking. null = no microphone, '' = silence.
-  async function record() {
-    let stream; soundMode('play-and-record');
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { return null; }
+  // --- The ear -------------------------------------------------------------
+  // On Android it stays open during the conversation, so the customer can cut
+  // Kan by talking. iPhones play softly through the ear piece while the
+  // microphone is open, so there it opens only for each turn.
+  const iphone = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let ear = null; let floor = 0; let echo = 0; let learned = 0; let warm = null; let falseCuts = 0;
+  async function openEar() {
+    if (ear?.stream.active) return ear;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+    const ac = audioContext(); const source = ac.createMediaStreamSource(stream);
+    // Only the band of the voice: engines and wind are lower, hiss is higher.
+    const low = ac.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 180;
+    const high = ac.createBiquadFilter(); high.type = 'lowpass'; high.frequency.value = 3400;
+    const meter = ac.createAnalyser(); meter.fftSize = 1024; source.connect(low).connect(high).connect(meter);
+    const buf = new Float32Array(meter.fftSize);
+    ear = { stream, rms() { meter.getFloatTimeDomainData(buf); let sum = 0; for (const v of buf) sum += v * v; return Math.sqrt(sum / buf.length); }, close() { stream.getTracks().forEach((t) => t.stop()); source.disconnect(); } };
+    return ear;
+  }
+  const rest = () => { warm?.drop(); warm = null; ear?.close(); ear = null; };
+  function recorder(stream) {
     const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'].find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
     const rec = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
     const chunks = []; rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    const ac = audioContext(); const source = ac.createMediaStreamSource(stream);
-    const meter = ac.createAnalyser(); meter.fftSize = 512; source.connect(meter);
-    const buf = new Uint8Array(meter.fftSize);
-    let floor = 0.01; let loudAt = 0; const t0 = performance.now(); let finish;
+    rec.start(250);
+    return {
+      drop() { rec.ondataavailable = null; if (rec.state !== 'inactive') rec.stop(); },
+      end: () => new Promise((r) => { rec.onstop = () => r(new Blob(chunks, { type: (type || rec.mimeType || 'audio/webm').split(';')[0] })); if (rec.state === 'inactive') r(null); else rec.stop(); }),
+    };
+  }
+  /** While she talks: is somebody talking over her? Their first word is kept. */
+  function watch() {
+    if (!ear?.stream.active || iphone || falseCuts >= 2 || warm) return () => {};
+    const ears = createInterrupt(echo); let taking = null;
+    const id = setInterval(() => {
+      const v = ears.push(ear?.rms() || 0);
+      if (v === 'maybe') taking ||= recorder(ear.stream);
+      else if (v === 'no' && taking) { taking.drop(); taking = null; }
+      else if (v === 'cut') { warm = taking; taking = null; clearInterval(id); stopCurrent?.(); }
+    }, 60);
+    return () => { clearInterval(id); echo = ears.echo; taking?.drop(); };
+  }
+
+  // Record until the customer stops talking. null = no microphone, '' = silence.
+  async function record(session) {
+    soundMode('play-and-record');
+    try { await openEar(); } catch { return null; }
+    const cut = Boolean(warm); const rec = warm || recorder(ear.stream); warm = null;
+    const vad = createVad({ floor, talking: cut, patience: patienceFor(session?.step, learned, session?.slow) });
     const heard = await interruptible((done) => {
-      finish = () => done(Boolean(loudAt));
       const id = setInterval(() => {
-        meter.getByteTimeDomainData(buf);
-        const rms = Math.sqrt(buf.reduce((s, v) => s + ((v - 128) / 128) ** 2, 0) / buf.length);
-        const now = performance.now();
-        if (!loudAt) floor = Math.min(0.05, floor * 0.95 + rms * 0.05); // the market around them
-        if (rms > Math.max(0.02, floor * 2.5)) loudAt = now;
-        onLevel(Math.min(1, rms * 7));
-        if ((loudAt && now - loudAt > SILENCE_MS) || (!loudAt && now - t0 > NO_SPEECH_MS) || now - t0 > LISTEN_MS) finish();
+        const rms = ear?.rms() || 0; onLevel(Math.min(1, rms * 9));
+        const v = vad.push(rms, performance.now());
+        if (v === 'end' || v === 'silence') done(v === 'end');
       }, 60);
-      rec.start(250);
-      finishEarly = finish;
+      finishEarly = () => done(vad.started);
       return () => { clearInterval(id); finishEarly = null; };
     });
-    const blob = await new Promise((r) => { rec.onstop = () => r(new Blob(chunks, { type: (type || rec.mimeType || 'audio/webm').split(';')[0] })); if (rec.state === 'inactive') r(null); else rec.stop(); });
-    stream.getTracks().forEach((t) => t.stop()); source.disconnect();
+    floor = vad.floor; learned = Math.max(learned * 0.8, vad.pause);
+    const blob = heard ? await rec.end() : (rec.drop(), null);
+    if (iphone) rest();
     if (heard === undefined) return undefined; // interrupted
-    return heard && blob?.size ? blob : '';
+    return { blob: heard && blob?.size ? blob : '', noise: floor, cut };
   }
   let finishEarly = null;
 
@@ -325,19 +358,24 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
     if (!services.listen || !window.MediaRecorder) {
       const text = await browserListen();
       if (text === null || text === undefined) return text;
-      return text ? interpret({ bm: text }, session, context) : { text: '' };
+      return text ? { ...await interpret({ bm: text }, session, context), raw: text } : { text: '' };
     }
-    const blob = await record();
-    if (blob === null || blob === undefined) return blob;
-    if (!blob) return { text: '' };
-    onThinking();
+    const took = await record(session);
+    if (!took) return took;
+    const { blob, noise, cut } = took;
+    // Cut her and then said nothing: it was the street. Twice → stop trying.
+    if (!blob) { if (cut) falseCuts += 1; return { text: '', noise, cut }; }
+    onThinking(); const t0 = performance.now();
     try {
       const body = new FormData(); body.append('audio', blob, 'turn');
       const said = await apiForm('/api/voice/listen', { body });
-      onHeard(said.bm || said.fr || '');
-      if (!said.bm && !said.fr) return { text: '' };
-      return interpret(said, session, context);
-    } catch { return { text: '', trouble: true }; }
+      const raw = said.bm || said.fr || '';
+      onHeard(raw);
+      const more = { raw, blob, noise, cut, thinkMs: Math.round(performance.now() - t0) };
+      if (!raw) { if (cut) falseCuts += 1; return { text: '', ...more }; }
+      if (cut) falseCuts = 0;
+      return { ...await interpret(said, session, context), ...more };
+    } catch { return { text: '', trouble: true, blob, noise, cut }; }
   }
 
   // The local rules know the assistant's own words; the AI reads the rest.
@@ -346,6 +384,8 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
     const t = norm(raw);
     const names = new Set(products.flatMap((p) => norm(p.name).split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !/^\d+$/.test(w))));
     const own = () => ({ text: hear(raw, session, names), hint: fr ? { fr } : undefined });
+    // A secret never leaves the phone, and never reaches the AI.
+    if (SECRET.test(t) || correction(raw)) return { text: raw };
     const strict = ['summary', 'cancelOrderAsk'].includes(session.step);
     if ((strict && saysOwo(t)) || /^(ban|ayi|owo|awo|san|mogo|segin)$/.test(t) || !services.understand) {
       return own();
@@ -365,7 +405,9 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
   }
 
   return {
-    say, listen, chime, prepare,
+    /** 'stopped' while nobody touched the screen = cut by a voice. */
+    async say(l) { const off = watch(); try { return await say(l); } finally { off(); } },
+    listen, chime, prepare, rest, services: () => services,
     stop() { stopCurrent?.(); },
     /** The customer tapped while talking: take what was said so far. */
     finishTurn() { finishEarly?.(); },

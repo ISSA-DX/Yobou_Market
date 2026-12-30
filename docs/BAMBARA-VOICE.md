@@ -136,3 +136,19 @@ Files: `dialogue.js` (decides), `speech.js` (hears and speaks), `shop.js` (real 
 - **Services**: `DJELIA_API_KEY` is the short way; see BAMBARA-MODEL.md.
 - City is sent as Bamako for voice orders until the launch cities are decided.
 - The 17 new lines (audio 53 and up, plus the proposals in `promptEffects`) are drafts: Issa corrects them.
+
+## v8 — for real people (2026-12-30)
+- **Final read-back in three short questions**: the goods and total → the place and phone → cash on delivery, "send it?".
+  Only « ɔwɔ » at the last one orders, and only when she said it to the end.
+- **Corrections in one breath**: « ayi, saba » · « fila tɛ, saba don » · « n ko tulu, sukaro tɛ » (wrong product out, right one searched).
+- **Not understood**: she takes the blame and asks more simply → proposes the pictures → proposes a person. Nearly understood: « sabara wa? ».
+- **Hearing** (`vad.js`): follows the noise of the place, waits longer for slow speakers and for phone and place, and on Android the
+  customer can talk over her. After two false alarms she stops listening while she talks. iPhones: touch her to cut.
+- **Passwords**: never listened to, kept or sent to the AI; she says to type it.
+- **Memory** (`memory.js`): two hours, on the phone; prices always come from today's catalogue.
+
+### Test with ten people
+Open `…/assistant-vocal/?test` on the phone. It checks sound and microphone, gives ten tasks, writes a diary, and makes one file per person.
+Nothing is ordered. No phone number or password is written; voices are kept only if the person agrees.
+`node training/brain/learn.mjs <folder>` → scoreboard and `to-label.csv`; a Bambara speaker fills « really_said » and « wanted »;
+`learn.mjs <folder> --learn`, then `train.mjs`, then `school.mjs --real`. Every fifth person is kept for the exam, never for learning.

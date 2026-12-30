@@ -104,6 +104,25 @@ export const PHRASES = {
   quietPhone: { bm: "Nimɔrɔ fɔ fila fila. Misali: bi wolonwula, tan ni fila.", fr: "Dites le numéro deux par deux. Exemple : 70, 12.", audio: "85_quiet_phone.mp3", confidence: "low" },
   quietPlace: { bm: "Mun bɛ i ka so kɛrɛfɛ? Misiri wa, lekɔli wa, walima sugu?", fr: "Qu'y a-t-il près de chez vous ? Une mosquée, une école, un marché ?", audio: "86_quiet_place.mp3", confidence: "low" },
   quietSummary: { bm: "I tɛ wari sara sisan. I bɛ minɛn lajɛ fɔlɔ. Ni i sɔnna, a fɔ ɔwɔ.", fr: "Vous ne payez rien maintenant. Vous regardez d'abord. Si vous êtes d'accord, dites ɔwɔ.", audio: "87_quiet_summary.mp3", confidence: "low" },
+  // v8 (2026-12-30): one short question at a time; the longer help comes only
+  // when they stay silent. ALL composed, ALL low.
+  whichOne: { bm: "I bɛ jumɛn fɛ?", fr: "Lequel voulez-vous ?", audio: "88_which_one.mp3", confidence: "low" },
+  howManyShort: { bm: "I bɛ joli fɛ?", fr: "Combien en voulez-vous ?", audio: "89_how_many_short.mp3", confidence: "low" },
+  buyNow: { bm: "I b'a fɛ ka san sisan wa?", fr: "Acheter maintenant ?", audio: "90_buy_now.mp3", confidence: "low" },
+  phoneAsk: { bm: "I ka telefɔni nimɔrɔ fɔ.", fr: "Dites votre numéro de téléphone.", audio: "91_phone_ask.mp3", confidence: "low" },
+  placeAsk: { bm: "An bɛ na ni minɛn ye karche jumɛn na?", fr: "Dans quel quartier livrer ?", audio: "92_place_ask.mp3", confidence: "low" },
+  isRight: { bm: "O ka ɲi wa?", fr: "C'est bien ça ?", audio: "93_is_right.mp3", confidence: "low" },
+  sendIt: { bm: "N ka komandi ci wa? A fɔ ɔwɔ.", fr: "J'envoie la commande ? Dites ɔwɔ.", audio: "94_send_it.mp3", confidence: "low" },
+  changeOne: { bm: "I b'a fɛ ka mun yɛlɛma?", fr: "Que voulez-vous changer ?", audio: "95_change_one.mp3", confidence: "low" },
+  notHeard: { bm: "Hakɛto, n ma i kan mɛn ka ɲɛ.", fr: "Pardon, je vous ai mal entendu.", audio: "96_not_heard.mp3", confidence: "low" },
+  touchPicture: { bm: "I bɛ se ka ja dɔ digi ekran kan.", fr: "Vous pouvez aussi toucher une image.", audio: "97_touch_picture.mp3", confidence: "low" },
+  callPerson: { bm: "N ka mɔgɔ dɔ wele i ye wa?", fr: "Voulez-vous parler à une personne ?", audio: "98_call_person.mp3", confidence: "low" },
+  noisy: { bm: "Mankan ka ca. Telefɔni surunya i da la.", fr: "Il y a du bruit. Approchez le téléphone de votre bouche.", audio: "99_noisy.mp3", confidence: "low" },
+  neverSecret: { bm: "I ka mot de passe kana fɔ kan na. A sɛbɛn ekran kan dɔrɔn.", fr: "Ne dites jamais votre mot de passe. Écrivez-le seulement à l'écran.", audio: "100_never_secret.mp3", confidence: "low" },
+  inBasket: { bm: "N y'a don i ka panier kɔnɔ.", fr: "C'est dans votre panier.", audio: "101_in_basket.mp3", confidence: "low" },
+  wantAgain: { bm: "I b'a fɛ tuguni wa?", fr: "Encore ?", audio: "102_want_again.mp3", confidence: "low" },
+  wantAlso: { bm: "I bɛ o fana fɛ wa?", fr: "Vous le voulez aussi ?", audio: "103_want_also.mp3", confidence: "low" },
+  wantThis: { bm: "I b'a fɛ wa?", fr: "Vous le voulez ?", audio: "104_want_this.mp3", confidence: "low" },
   sameAddress: { bm: "N bɛ i ka nimɔrɔ ni i ka karche dɔn kaban.", fr: "Je connais déjà votre numéro et votre quartier.", audio: "68_same_address.mp3", confidence: "low" },
 };
 export const ASR_NOTE = "Bamanankan fɔlɔ : kan bɛɛ bamanankan na (voix IA échantillon gratuite, à corriger par les enregistrements d'Issa). Français à l'écran seulement.";

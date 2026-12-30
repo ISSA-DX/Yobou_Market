@@ -6,7 +6,7 @@ import { createSession, handleUtterance, applySearchResults, applyActionResult, 
 
 import { opening, silenceHelp, comingLines } from './foresee.js';
 
-const TERMINAL = ['done', 'cancelled', 'human', 'bye', 'stuck'];
+const TERMINAL = ['done', 'cancelled', 'human', 'bye'];
 const SPECIAL = ['search', 'present', 'navigate', 'act'];
 
 /**
@@ -14,7 +14,7 @@ const SPECIAL = ['search', 'present', 'navigate', 'act'];
  * @param shop     createApiShop() or createDemoShop()
  * @param catalogue { find(words[]) → products, list() → products }
  */
-export function useVoiceShop({ speech, shop, catalogue, navigate, session: initial }) {
+export function useVoiceShop({ speech, shop, catalogue, navigate, session: initial, diary = null, onSession = () => {} }) {
   const [session, setSession] = useState(() => createSession(initial));
   const sess = useRef(session);
   const [phase, setPhase] = useState('idle');
@@ -29,16 +29,18 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
   const toured = useRef(false);
   const talk = useRef([]); // last exchanges, so follow-up questions make sense
   const known = useRef(null); // habits of this customer
+  const cut = useRef(false); // the customer talked over her: stop and listen
+  const noisyTold = useRef(false);
   const alive = (g) => gen.current === g;
 
-  const sync = useCallback((s) => { sess.current = s; setSession(s); }, []);
+  const sync = useCallback((s) => { sess.current = s; setSession(s); onSession(s); }, [onSession]);
   const halt = useCallback(() => { gen.current += 1; speech.stop(); return gen.current; }, [speech]);
-  useEffect(() => () => { gen.current += 1; speech.stop(); }, [speech]);
+  useEffect(() => () => { gen.current += 1; speech.stop(); speech.rest?.(); }, [speech]);
 
   async function speak(g, effects) {
     const lines = (effects || []).map((e) => [e, e.type === 'speak' ? PHRASES[e.key] : e.type === 'say' ? e : null]).filter(([, p]) => p);
     for (const [i, [e, p]] of lines.entries()) {
-      if (!alive(g)) return;
+      if (!alive(g) || cut.current) return;
       // The next lines are fetched while this one is heard, so she never
       // stops to think in the middle of an answer; then she takes a breath.
       if (!muted.current) speech.prepare?.(lines.slice(i, i + 3).map(([, x]) => x));
@@ -48,7 +50,8 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
         .find((x) => p.bm.includes(x.name));
       setSpoken(about?.id || null); setLine({ bm: p.bm, fr: p.fr }); setPhase('speaking');
       if (muted.current) { await new Promise((r) => setTimeout(r, 350)); continue; }
-      const ok = await speech.say({ bm: p.bm, audio: p.audio, rate: e.rate });
+      const ok = await speech.say({ bm: p.bm, audio: p.audio, rate: e.rate || (s.slow > 1 ? 0.76 : undefined) });
+      if (ok === 'stopped' && alive(g)) { cut.current = true; setSpoken(null); return; }
       if (ok === 'blocked') { gen.current += 1; setPhase('idle'); return; } // needs a first tap
     }
     if (alive(g)) setSpoken(null);
@@ -64,6 +67,9 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
       { type: 'speak', key: 'cod' }, { type: 'speak', key: 'whatSeek' }]);
     toured.current = true;
   }
+
+  /** Cut before the end of the read-back: « ɔwɔ » must not order yet. */
+  const unheard = () => { if (cut.current && sess.current.step === 'summary') sync({ ...sess.current, readDone: false }); };
 
   async function prompt(g) {
     if (sess.current.step === 'seek' && !toured.current) {
@@ -81,7 +87,9 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
       return tour(g);
     }
     if (sess.current.step === 'seek' && toured.current === 'usual') return tour(g);
-    return speak(g, promptFor(sess.current));
+    await speak(g, promptFor(sess.current));
+    unheard();
+    return undefined;
   }
 
   async function search(raw, hint) {
@@ -105,7 +113,9 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
     return true;
   }
 
+  const watchActs = useRef([]);
   async function act(g, action) {
+    watchActs.current.push(action.act === 'addToCart' ? `add ${action.qty} ${action.product.name}` : action.act === 'setQty' ? `set ${action.qty} ${action.item.name}` : action.act === 'removeItem' ? `remove ${action.item.name}` : action.act);
     setPhase('acting');
     const result = await shop.perform(action);
     if (result.ok && action.act === 'addToCart') result.companion = companionFor(action.product, result.basket, await catalogue.list().catch(() => []), known.current?.with?.(action.product.id));
@@ -116,6 +126,8 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
     speech.chime(!result.ok ? 'trouble' : action.act === 'placeOrder' ? 'done' : good ? 'drop' : '');
     if (!result.ok || good) { setPhase(result.ok ? 'success' : 'trouble'); await new Promise((r) => setTimeout(r, action.act === 'placeOrder' ? 1200 : 450)); }
     await speak(g, next.effects);
+    // The wrong product is out: now look for the one they meant.
+    if (next.then && alive(g)) return process(g, next.then);
     return next.reprompt;
   }
 
@@ -149,13 +161,18 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
       if (muted.current) { setPhase('idle'); return; }
       // While they think, load what she will probably say next.
       speech.prepare?.(comingLines(sess.current).map((k) => PHRASES[k]).filter(Boolean));
-      setHeard(''); setPhase('listening'); speech.chime('turn');
+      setHeard(''); setPhase('listening'); if (!cut.current) speech.chime('turn');
+      cut.current = false; const before = sess.current;
       const said = await speech.listen(sess.current, { talk: talk.current, products: await catalogue.list().catch(() => []), onThinking: () => alive(g) && setPhase('thinking') });
       if (!alive(g)) return;
       if (said === null) { setMicOff(true); setPhase('idle'); return; }
       if (!said) return;
-      if (said.trouble) { speech.chime('trouble'); await speak(g, [{ type: 'speak', key: 'notUnderstood' }]); silent += 1; if (silent >= 3) { setPhase('idle'); return; } continue; }
+      const note = (after, extra) => diary?.turn({ before, after, heard: said.raw || '', understood: said.text, blob: said.blob, cut: said.cut || undefined, noise: said.noise ? Number(said.noise.toFixed(3)) : undefined, thinkMs: said.thinkMs, ...extra });
+      if (said.trouble) { note(sess.current, { trouble: true }); speech.chime('trouble'); await speak(g, [{ type: 'speak', key: 'notUnderstood' }]); silent += 1; if (silent >= 3) { setPhase('idle'); return; } continue; }
       if (!said.text.trim()) {
+        if (said.raw || diary) note(sess.current, said.raw ? {} : { silent: true });
+        // Too loud around them: say so once, instead of guessing.
+        if (said.noise > 0.03 && !noisyTold.current) { noisyTold.current = true; await speak(g, [{ type: 'speak', key: 'noisy' }]); continue; }
         // Silence is not a mistake: ask once more, then wait for a touch.
         // On the first one, help them along with an idea.
         silent += 1;
@@ -171,6 +188,7 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
       }
       silent = 0; setHeard(said.text);
       if (said.reply) {
+        note(sess.current, { act: 'reply' });
         // A real question: answer it, then come back to where we were.
         talk.current = [...talk.current, { customer: said.text, assistant: said.reply.bm }].slice(-4);
         await speak(g, [{ type: 'say', bm: said.reply.bm, fr: said.reply.fr }]);
@@ -178,10 +196,14 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
         continue;
       }
       talk.current = [...talk.current, { customer: said.text }].slice(-4);
+      const acted = []; watchActs.current = acted;
       ask = await process(g, said.text, said.hint);
+      note(sess.current, { act: acted.join(' ') || undefined });
     }
     if (!alive(g)) return;
     await speak(g, promptFor(sess.current));
+    if (!alive(g)) return;
+    diary?.finish({ step: sess.current.step }); speech.rest?.();
     if (alive(g)) setPhase(['done', 'bye'].includes(sess.current.step) ? 'success' : 'idle');
   }
 
@@ -189,8 +211,10 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
   /** A tap answers exactly like the voice would. */
   const answer = async (text) => {
     if (busy()) return;
-    speech.unlock(); const g = halt(); setHeard('');
-    run(g, await process(g, text));
+    speech.unlock(); const g = halt(); setHeard(''); cut.current = false;
+    const before = sess.current; const next = await process(g, text);
+    diary?.turn({ before, after: sess.current, heard: text, understood: text, touched: true });
+    run(g, next);
   };
   /** Choose a product straight from its photo. */
   const pick = async (product) => {
@@ -212,7 +236,7 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
     speech.unlock();
     if (busy() || phase === 'thinking') return;
     if (phase === 'listening') { speech.finishTurn(); return; }
-    const g = halt();
+    const g = halt(); cut.current = phase === 'speaking'; unheard(); cut.current = false;
     if (TERMINAL.includes(sess.current.step)) { sync({ ...sess.current, step: 'seek', product: null, results: [], misses: 0 }); run(g, true); return; }
     run(g, phase !== 'speaking');
   };
