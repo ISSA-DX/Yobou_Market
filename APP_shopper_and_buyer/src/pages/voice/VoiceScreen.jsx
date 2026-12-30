@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import Icon from '../../components/Icon';
 import KanVoice from '../../components/kan/KanVoice';
+import KanFace from '../../components/kan/KanFace';
+import { sellerVoice, setSellerVoice } from './voiceFirst';
 import { productImage } from '../../lib/productImage';
 import { formatFCFA } from '../../lib/currency';
 import { t as translate } from '../../i18n/core';
@@ -237,6 +239,9 @@ function Stage({ v }) {
 
 export default function VoiceScreen({ speech, shop, catalogue, navigate, session, drum, heardRef, onLeave, soundOff = false, diary = null, onSession, bar = null }) {
   const v = useVoiceShop({ speech, shop, catalogue, navigate, session, diary, onSession });
+  const [man, setMan] = useState(sellerVoice() === 'man');
+  /** The other seller goes on with the same conversation. */
+  const swap = async () => { const next = man ? 'woman' : 'man'; setMan(!man); setSellerVoice(next); speech.unlock(); v.pause(); await speech.setVoice?.(next); v.start(); };
   v.go = (to) => { speech.stop(); navigate(to); };
   heardRef.current = v.setHeard;
   const s = v.session;
@@ -256,12 +261,13 @@ export default function VoiceScreen({ speech, shop, catalogue, navigate, session
       {bar}
       <div className="flex justify-between px-3 pt-2">
         <button type="button" onClick={onLeave} className="w-12 h-12 grid place-items-center rounded-full" aria-label={translate('Shop without the voice')}><Icon name="grid_view" className="text-[26px]" /></button>
+        <button type="button" onClick={swap} className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-[#c9a24b] shrink-0" aria-label={translate(man ? 'Talk with the woman' : 'Talk with the man')}><KanFace state="idle" man={!man} /></button>
         <button type="button" onClick={v.toggleMute} className="w-12 h-12 grid place-items-center rounded-full" aria-pressed={v.mute} aria-label={translate('Mute the voice')}><Icon name={v.mute ? 'volume_off' : 'volume_up'} className="text-[26px]" /></button>
       </div>
 
       <div className="flex-1 w-full max-w-5xl mx-auto px-4 pb-28 lg:grid lg:grid-cols-[360px_1fr] lg:gap-10 lg:items-start">
         <section className={`text-center ${alone ? 'pt-[6vh] lg:col-span-2' : 'pt-1 lg:sticky lg:top-6'}`}>
-          <KanVoice ref={drum} face state={v.phase} size={alone ? 'hero' : 'stage'} progress={PROGRESS[s.step] || 0} onClick={v.touch}
+          <KanVoice ref={drum} face man={man} state={v.phase} size={alone ? 'hero' : 'stage'} progress={PROGRESS[s.step] || 0} onClick={v.touch}
             label={v.phase === 'listening' ? translate('Listening — touch when you have finished') : v.phase === 'speaking' ? translate('Speaking — touch to answer') : translate('Touch to speak')} />
           <div className="min-h-[5.5rem] mt-3 max-w-md mx-auto">
             {v.heard && v.phase !== 'speaking'

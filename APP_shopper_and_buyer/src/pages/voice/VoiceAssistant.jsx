@@ -4,7 +4,7 @@ import { useStore } from '../../store';
 import { api, apiForm, getAccessToken } from '../../api';
 import { createSpeech } from './speech';
 import { createApiShop, createDemoShop } from './shop';
-import { setVoiceFirst } from './voiceFirst';
+import { setVoiceFirst, sellerVoice } from './voiceFirst';
 import VoiceScreen from './VoiceScreen';
 import { remember, recall } from './memory';
 import { createDiary } from './diary';
@@ -53,7 +53,7 @@ export default function VoiceAssistant() {
   const [ready, setReady] = useState(null); // { shop, contact }
 
   const speech = useMemo(() => createSpeech({
-    api, apiForm, getToken: getAccessToken,
+    api, apiForm, getToken: getAccessToken, voice: sellerVoice(),
     onLevel: (v, shape) => drum.current?.setLevel(v, shape), onHeard: (t) => heardRef.current(t), onSound: (ok) => setSoundOff(!ok),
   }), []);
   const catalogue = useMemo(createCatalogue, []);

@@ -24,13 +24,22 @@ const words = [...new Map([['A sɔngɔ ye dɔrɔmɛ', 'Son prix est de … (la s
   ...numbers.map((n) => [bmNumber(n), String(n)]), ['kilo', 'kilo'], ['litiri', 'litre'], ['Sugandi', 'Choix'], ...inline].map(([bm, fr]) => [slug(bm), { file: `w-${slug(bm).slice(0, 50)}`, bm, fr }])).values()];
 
 if (process.argv.includes('--lines')) { // for sample.py
-  console.log(JSON.stringify([...kan, ...words.map((w) => ({ ...w, joined: true }))]));
+  // --man: the man's stand-in voice
+  const voice = process.argv.includes('--man') ? { voice: 'am_michael' } : {};
+  console.log(JSON.stringify([...kan, ...words.map((w) => ({ ...w, joined: true }))].map((l) => ({ ...l, ...voice }))));
   process.exit();
 }
 const rows = fs.readFileSync(here('../bambara/sentences.csv'), 'utf8').trim().split('\n').slice(1).map((l) => [...l.matchAll(/("([^"]*)"|[^,]*)(,|$)/g)].map((m) => m[2] ?? m[1]));
 const customers = rows.map(([id, , bm, fr]) => ({ file: id, bm, fr }));
 // The stand-in voice's word list (sample.py makes its files).
-fs.writeFileSync(here(`${APP}public/voice-prompts-sample/words.json`), JSON.stringify(Object.fromEntries(words.map((w) => [w.bm, `${w.file}.mp3`])), null, 1));
+for (const d of ['voice-prompts-sample', 'voice-prompts-man-sample']) fs.writeFileSync(here(`${APP}public/${d}/words.json`), JSON.stringify(Object.fromEntries(words.map((w) => [w.bm, `${w.file}.mp3`])), null, 1));
 const data = JSON.stringify([{ name: 'Kan parle', folder: 'kan', items: kan }, { name: 'Nombres', folder: 'words', items: words }, { name: 'Clients', folder: 'customers', items: customers }]).replace(/</g, '\\u003c');
 fs.writeFileSync(here(`${APP}public/voix.html`), fs.readFileSync(here('studio.src.html'), 'utf8').replace('/*DATA*/[]', () => data));
 console.log(`voix.html: ${kan.length} sentences, ${words.length} words, ${customers.length} customer sentences`);
+
+// The accent page: anybody teaches Kan how THEY say it.
+const { WORDS, SENTENCES } = await import('./accent.mjs');
+const safe = (x) => JSON.stringify(x).replace(/</g, '\\u003c');
+const ear = fs.readFileSync(here(`${APP}src/pages/voice/wordear.js`), 'utf8').replace(/^export /gm, '');
+fs.writeFileSync(here(`${APP}public/accent.html`), fs.readFileSync(here('accent.src.html'), 'utf8').replace('/*EAR*/', () => ear).replace('/*WORDS*/[]', () => safe(WORDS)).replace('/*SENTENCES*/[]', () => safe(SENTENCES)).replace('/*KAN*/[]', () => safe(kan)).replace('/*PARTS*/[]', () => safe(words)));
+console.log(`accent.html: ${WORDS.length} words, ${SENTENCES.length} sentences`);

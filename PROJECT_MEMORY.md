@@ -623,3 +623,45 @@ partly practised). NOT tested: a real phone, a real voice, Djelia.
 - NS-031 [P0] Add the Djelia key on the server: without it only French words are heard.
 - NS-032 [P0] Phone check on a real Android and a real iPhone, report sent.
 - NS-033 [P1] Ten real testers, then label, learn and publish the --real score.
+
+---
+
+## Entry 012 — 2026-12-30 — A man's voice, and a page to give one's voice
+- Commit(s): the commit adding this entry · Branch: feat/teach-kan
+- Type: feature
+- Areas: shopper, training
+- Author: Claude (AI assistant), for Issa
+
+### What changed
+- Second seller: a drawn man with his own voice folder and a stand-in computer
+  voice. The small face at the top of the assistant changes seller; the
+  conversation goes on and the choice is remembered.
+- `public/accent.html`: records words, customer situations and the seller's
+  lines, tests word recognition on the phone, and makes one file.
+- `training/voice/install.py` sorts that file into speaking and listening.
+- The server's Bambara voice is a man's, so the woman now uses it last.
+
+### Why
+The owner speaks Bambara, is away from Mali, and wants to teach the seller with
+his own voice while his sister's recording is prepared.
+
+### Key files
+`src/pages/voice/{wordear,speech,VoiceScreen}.js*`, `components/kan/KanFace.jsx`,
+`training/voice/{accent.mjs,accent.src.html,install.py}`.
+
+### Verification
+97 unit tests, browser: 24 words recorded and 8 of 8 found again (computer
+voice with noise), page closed and reopened, file installed; purchase by voice
+and touch. NOT tested: a real person, a real phone.
+
+### Decisions and notes
+- Voices of real people are never committed as training clips; only the
+  seller's lines go into the app.
+- One voice teaches one voice: more people are needed before customers use it.
+
+### Status of earlier next steps
+- NS-027 to NS-033: open.
+
+### Next steps
+- NS-034 [P0] Issa records accent.html; install, correct the lines, publish his voice as the man.
+- NS-035 [P1] When he has recorded, let the word ear help inside the assistant for short words.
