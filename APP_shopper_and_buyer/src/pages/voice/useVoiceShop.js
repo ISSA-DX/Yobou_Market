@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { PHRASES, bmPrice } from './phrases.js';
 import { createSession, handleUtterance, applySearchResults, applyActionResult, promptFor, expandQuery, norm, companionFor, propose, stockState } from './dialogue.js';
 
+import { createImproviser } from './improvise.js';
 import { opening, silenceHelp, comingLines } from './foresee.js';
 
 const TERMINAL = ['done', 'cancelled', 'human', 'bye'];
@@ -29,6 +30,7 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
   const toured = useRef(false);
   const talk = useRef([]); // last exchanges, so follow-up questions make sense
   const known = useRef(null); // habits of this customer
+  const own = useRef(null); own.current ||= createImproviser(); // her own way of saying things
   const cut = useRef(false); // the customer talked over her: stop and listen
   const noisyTold = useRef(false);
   const alive = (g) => gen.current === g;
@@ -38,7 +40,7 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
   useEffect(() => () => { gen.current += 1; speech.stop(); speech.rest?.(); }, [speech]);
 
   async function speak(g, effects) {
-    const lines = (effects || []).map((e) => [e, e.type === 'speak' ? PHRASES[e.key] : e.type === 'say' ? e : null]).filter(([, p]) => p);
+    const lines = (effects || []).map((e) => [e, e.type === 'speak' ? (!e.same && own.current.say(e.key)) || PHRASES[e.key] : e.type === 'say' ? e : null]).filter(([, p]) => p);
     for (const [i, [e, p]] of lines.entries()) {
       if (!alive(g) || cut.current) return;
       // The next lines are fetched while this one is heard, so she never
@@ -167,7 +169,13 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
       if (!alive(g)) return;
       if (said === null) { setMicOff(true); setPhase('idle'); return; }
       if (!said) return;
-      const note = (after, extra) => diary?.turn({ before, after, heard: said.raw || '', understood: said.text, blob: said.blob, cut: said.cut || undefined, noise: said.noise ? Number(said.noise.toFixed(3)) : undefined, thinkMs: said.thinkMs, ...extra });
+      const note = (after, extra) => {
+        // Did they follow her? « Say it again » or no sense = no. Noise and a
+        // broken network say nothing about her sentence.
+        const lost = after.misses > before.misses || after.step === 'stuck' || (after.slow || 0) > (before.slow || 0);
+        const ways = extra.trouble || extra.silent ? undefined : own.current.learn(!lost);
+        diary?.turn({ ways: ways?.length ? ways : undefined, before, after, heard: said.raw || '', understood: said.text, blob: said.blob, cut: said.cut || undefined, noise: said.noise ? Number(said.noise.toFixed(3)) : undefined, thinkMs: said.thinkMs, ...extra });
+      };
       if (said.trouble) { note(sess.current, { trouble: true }); speech.chime('trouble'); await speak(g, [{ type: 'speak', key: 'notUnderstood' }]); silent += 1; if (silent >= 3) { setPhase('idle'); return; } continue; }
       if (!said.text.trim()) {
         if (said.raw || diary) note(sess.current, said.raw ? {} : { silent: true });

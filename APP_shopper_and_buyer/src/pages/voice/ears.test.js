@@ -54,3 +54,17 @@ test('the word ear knows a taught word again, faster and softer, and mixes nothi
   const own = examine(taught); assert.deepEqual([own.right, own.of], [6, 6]);
   assert.equal(whichWord(shape(say(250, 500, 0.4, 0.5)), []).word, null);
 });
+
+test('Kan varies her words, learns which ones work, and never changes a price or the last question', async () => {
+  const { createImproviser } = await import('./improvise.js'); const { WAYS } = await import('./ways.js'); const { PHRASES } = await import('./phrases.js');
+  let seed = 3; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const mem = {}; const store = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
+  const ways = { ask: ['a', 'b', 'c', 'd'].map((id) => ({ id, bm: id })) };
+  const kan = createImproviser({ ways, store, rnd }); const count = { a: 0, b: 0, c: 0, d: 0 }; let before = null;
+  // Customers understand « c » nearly always, the others half of the time.
+  for (let i = 0; i < 600; i++) { const w = kan.say('ask'); assert.notEqual(w.id, before, 'the same sentence twice in a row'); before = w.id; if (i > 300) count[w.id] += 1; kan.learn(w.id === 'c' ? rnd() < 0.95 : rnd() < 0.5); }
+  assert.ok(count.c > 120, JSON.stringify(count)); // half is the most, as she never repeats herself
+  assert.deepEqual(createImproviser({ ways, store }).score('c'), kan.score('c')); // remembered
+  for (const k of ['sendIt', 'cod', 'delivery', 'neverSecret', 'ordered', 'cancelOrderAsk']) assert.equal(createImproviser().say(k), null, k);
+  for (const [k, list] of Object.entries(WAYS)) { assert.ok(PHRASES[k], k); for (const w of list) { assert.ok((w.bm.match(/\?/g) || []).length <= 1, w.bm); assert.ok(!/dɔrɔmɛ|\d/.test(w.bm), w.bm); } }
+});

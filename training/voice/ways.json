@@ -1,0 +1,12 @@
+{
+ "whatSeek": { "en": "Ask what they are looking for", "fr": "Demandez ce qu’il cherche", "keep": "mun", "ways": [["I bɛ mun ɲini bi?", "draft"], ["I mako bɛ mun na?", "draft"], ["I b'a fɛ ka mun san?", "draft"], ["N bɛ mun di i ma bi?", "draft"]] },
+ "whichOne": { "en": "Ask which one they want", "fr": "Demandez lequel il veut", "keep": "jumɛn", "ways": [["I bɛ jumɛn fɛ?", "draft"], ["Jumɛn ka di i ye?", "draft"], ["N bɛ jumɛn di i ma?", "draft"]] },
+ "howManyShort": { "en": "Ask how many they want", "fr": "Demandez combien il en veut", "keep": "joli", "ways": [["I bɛ joli fɛ?", "draft"], ["N bɛ joli di i ma?", "draft"], ["I b'a fɛ ka joli san?", "draft"]] },
+ "wantAlso": { "en": "Ask if they want this too", "fr": "Demandez s’il veut aussi celui-ci", "keep": "fana", "ways": [["I bɛ o fana fɛ wa?", "draft"], ["O fana ka di i ye wa?", "draft"], ["N ka o fana di i ma wa?", "draft"]] },
+ "buyNow": { "en": "Ask if they want to buy now", "fr": "Demandez s’il veut acheter maintenant", "keep": "sisan", "ways": [["I b'a fɛ ka san sisan wa?", "draft"], ["I bɛna a san sisan wa?", "draft"]] },
+ "searching": { "en": "Tell them you are looking for it", "fr": "Dites que vous cherchez", "keep": "", "ways": [["N bɛ ɲini i ye, dɔɔnin.", "draft"], ["I ka n makɔnɔ dɔɔnin, n bɛ a ɲini.", "draft"], ["N bɛ a ɲini i ye sisan.", "draft"]] },
+ "notHeard": { "en": "Say sorry, you did not hear well", "fr": "Dites pardon, vous avez mal entendu", "keep": "Hakɛto", "ways": [["Hakɛto, n ma i kan mɛn ka ɲɛ.", "draft"], ["Hakɛto, n ma a mɛn ka ɲɛ.", "draft"], ["Hakɛto, i ka segin k'a fɔ.", "draft"]] },
+ "phoneAsk": { "en": "Ask for their phone number", "fr": "Demandez son numéro de téléphone", "keep": "nimɔrɔ", "ways": [["I ka telefɔni nimɔrɔ fɔ.", "draft"], ["I ka telefɔni nimɔrɔ ye joli ye?", "draft"]] },
+ "isRight": { "en": "Ask if it is right", "fr": "Demandez si c’est juste", "keep": "", "ways": [["O ka ɲi wa?", "draft"], ["Tiɲɛ don wa?", "draft"]] },
+ "changeOne": { "en": "Ask what they want to change", "fr": "Demandez ce qu’il veut changer", "keep": "mun", "ways": [["I b'a fɛ ka mun yɛlɛma?", "draft"], ["N ka mun yɛlɛma i ye?", "draft"]] }
+}
