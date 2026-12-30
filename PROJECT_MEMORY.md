@@ -665,3 +665,28 @@ and touch. NOT tested: a real person, a real phone.
 ### Next steps
 - NS-034 [P0] Issa records accent.html; install, correct the lines, publish his voice as the man.
 - NS-035 [P1] When he has recorded, let the word ear help inside the assistant for short words.
+
+---
+
+## Entry 013 — 2026-12-30 — Voice training dashboard
+- Commit(s): the commit adding this entry · Branch: feat/teach-kan
+- Type: feature
+- Areas: training
+- Author: Claude (AI assistant), for Issa
+
+### What changed
+- `training/brain/report.mjs <folder>` counts recordings, test scores, skills
+  and mistakes for the private "Bambara voice training" dashboard.
+- `school.mjs --json` gives every answer of the three tests.
+
+### Why
+The owner asked for a dashboard of the training data.
+
+### Verification
+Run on the current state: 0 recordings, 77 % on new sentences.
+
+### Status of earlier next steps
+- NS-027 to NS-035: open.
+
+### Next steps
+- NS-036 [P1] After each file received: install.py, train.mjs, report.mjs, then replace the dashboard's files.
