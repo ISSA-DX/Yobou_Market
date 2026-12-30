@@ -33,7 +33,7 @@ def main(path):
                 subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-af", "highpass=f=70,loudnorm=I=-17:TP=-1.5:LRA=7", "-ar", "24000", "-ac", "1", "-b:a", "48k", str(OUT / f"{name}.mp3")], check=True)
                 if folder == "words": words[info.get("corrected", {}).get(f"words/{name}") or lists["words"][name]] = f"{name}.mp3"
             n[folder] += 1
-        if words: table.write_text(json.dumps(words, ensure_ascii=False, indent=1), encoding="utf-8")
+        table.write_text(json.dumps(words, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{who}: {n['kan']} sentences, {n['words']} words, {n['customers']} customer sentences")
     for k, t in info.get("corrected", {}).items(): print(f"corrected {k}: {t}")
 

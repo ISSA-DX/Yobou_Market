@@ -1,2 +1,4 @@
-# AI voice SAMPLE (free)
-13 MP3s generated 2026-12-22 with gTTS (free, no paid service/card): French AI voice reading Issa's Bambara ASR transcripts. Sample only — pronunciation/spelling unconfirmed. Issa clean recordings in ../voice-prompts/ take priority and replace these.
+# Kan's stand-in voice
+Made by `training/voice/sample.py` with Kokoro (Apache-2.0), voice ff_siwis (SIWIS recordings, CC-BY-4.0): a French
+woman's voice given Bambara sounds. An approximation until a real woman is recorded: her files go in `../voice-prompts/`
+and are used first. After changing `phrases.js`, make the missing files again.
