@@ -497,3 +497,42 @@ draft marked "low": a native speaker must correct it.
 ### Next steps
 - NS-027 [P1] A Bambara-speaking woman records `voix.html`; install the file.
 - NS-028 [P1] Ten real customers try Kan; what she gets wrong goes into `training/brain/exam.mjs`.
+
+---
+
+## Entry 009 — 2026-12-30 — Kan can be heard on every phone
+- Commit(s): the commit adding this entry · Branch: fix/kan-voice-sound (after PR #55 was merged)
+- Type: fix, feature
+- Areas: shopper, training, docs
+- Author: Claude (AI assistant), for Issa
+
+### What changed
+- 130 sound files of a stand-in woman's voice ship with the app: every fixed
+  sentence, numbers, prices, phone numbers.
+- One audio player, started by the first touch and kept: iPhones block a new
+  one each time. Sound no longer passes through the lip-sync engine.
+- When the phone cannot say a product name, only the name is skipped.
+- Removed the build step that took audio from Google Translate.
+
+### Why
+The owner heard nothing. No sound file was in the app; everything relied on
+a build-time download and on the phone's own voice.
+
+### Key files
+`src/pages/voice/speech.js`, `training/voice/sample.py`, `public/voice-prompts-sample/`.
+
+### Verification
+Chrome with its real autoplay rules and no phone voice: every clip started
+after one touch and played to the end. Purchase by voice and by touch passes;
+unit tests 73/73; build passes. Not tested: a real iPhone or Android phone;
+nobody has judged the pronunciation yet.
+
+### Decisions and notes
+- The stand-in has no Bambara tones; a recorded woman replaces it (NS-027).
+- One touch is needed before the first sound: browsers require it.
+
+### Status of earlier next steps
+- Unchanged.
+
+### Next steps
+- NS-029 [P1] Listen on a real iPhone and a real low-cost Android phone.

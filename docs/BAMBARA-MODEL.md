@@ -22,6 +22,8 @@ To teach her: put sentences she got wrong in `training/brain/exam.mjs`, similar 
 Djelia has one voice, `moussa`, a man; Kan is a woman. So a woman records her: `/voix.html` in the app (or the file itself,
 opened in Chrome) shows each sentence, records, and saves one file. `python training/voice/install.py <file>` puts it in the
 app; prices and phone numbers are then assembled from her recorded numbers. Product names still use the computer voice.
+Until she is recorded, Kan speaks with a stand-in shipped in `public/voice-prompts-sample` (Kokoro, a French woman's voice given
+Bambara sounds, no tones): `training/voice/sample.py`. It needs no key, no network service and no voice on the phone.
 After changing `phrases.js` run `node training/voice/build.mjs`.
 
 ## Short way for the ears
