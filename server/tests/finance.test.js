@@ -106,6 +106,7 @@ test('ledger — pending earnings show before delivery; refund reverses earnings
 
 test('payouts — request reserves funds; reject returns them; pay records the reference', async () => {
   await resetTestDb();
+  await prisma.platformSetting.create({ data: { key: 'payoutHoldDays', value: '0' } }); // hold period: admin-control tests
   const s = await seed();
   await deliverByCourier(s);
   const t = signAccessFor(s.a);

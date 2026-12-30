@@ -18,6 +18,7 @@ const { notify, audit } = require('../lib/notifications');
 const { formatFCFA } = require('../lib/currency');
 const { fleet, STALE_MS } = require('../lib/tracking');
 const { codeFields } = require('../lib/deliveryCode');
+const { getRules } = require('../lib/platformRules');
 
 const router = express.Router();
 router.use(requireAuth, requireRole('ADMIN'));
@@ -212,6 +213,26 @@ router.post('/orders/:id/assign-driver', async (req, res, next) => {
     if (order.delivery?.status === 'PICKED_UP') return res.status(409).json({ error: 'ALREADY_PICKED_UP' });
 
     const codAmountCents = order.paymentMethod === 'COD' ? order.totalCents : 0;
+    // Cap the cash one courier can be carrying: what they already hold,
+    // plus what their current jobs will collect, plus this order.
+    if (codAmountCents > 0) {
+      const { courierCashLimitFcfa: limitCents } = await getRules();
+      const mine = await prisma.delivery.findMany({
+        where: {
+          driverId,
+          orderId: { not: order.id },
+          OR: [
+            { status: { in: ['ASSIGNED', 'PICKED_UP'] } },
+            { status: 'DELIVERED', cashSettledAt: null, codCollectedCents: { gt: 0 } },
+          ],
+        },
+        select: { status: true, codAmountCents: true, codCollectedCents: true },
+      });
+      const carrying = mine.reduce((s, d) => s + (d.status === 'DELIVERED' ? d.codCollectedCents : d.codAmountCents), 0);
+      if (carrying + codAmountCents > limitCents) {
+        return res.status(409).json({ error: 'COURIER_CASH_LIMIT', carryingCents: carrying, orderCents: codAmountCents, limitCents });
+      }
+    }
     const delivery = await prisma.$transaction(async (tx) => {
       // Re-check inside the transaction: a pickup/cancel that landed
       // after the reads above must not be overwritten by re-assignment.

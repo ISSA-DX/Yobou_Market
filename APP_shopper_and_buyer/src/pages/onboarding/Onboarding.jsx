@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { useStore } from '../../store';
 
 import Icon from '../../components/Icon';
+import KanVoice from '../../components/kan/KanVoice';
+import { isVoiceFirst, setVoiceFirst } from '../voice/voiceFirst';
 import { t as translate } from '../../i18n/core';
 import { LanguageSettings } from '../../i18n/react.jsx';
 
@@ -45,7 +47,9 @@ export default function Onboarding() {
   const slide = SLIDES[i];
 
   useEffect(() => {
-    if (user) navigate('/home', { replace: true });
+    // Chose to speak last time: the app opens on the voice, nothing to read.
+    if (isVoiceFirst()) navigate('/assistant-vocal', { replace: true });
+    else if (user) navigate('/home', { replace: true });
   }, [user, navigate]);
 
   function next() {
@@ -62,6 +66,14 @@ export default function Onboarding() {
       </div>
 
       <div className="px-4"><LanguageSettings className="[&_button]:bg-white/15 [&_button]:text-white [&_button]:border-white/30" /></div>
+
+      {/* First choice of all, for people who do not read: the voice. */}
+      <button type="button" onClick={() => { setVoiceFirst(true); navigate('/assistant-vocal'); }} aria-label={translate('Speak Bambara with Yobou')}
+        className="press mx-4 mt-4 rounded-2xl bg-navy-deep text-white ring-1 ring-gold flex items-center gap-4 p-4 text-left">
+        <KanVoice size="stage" face className="!w-24 !h-24" />
+        <span className="flex-1"><span className="block text-2xl font-extrabold text-gold-light" lang="bm">Bamanankan</span><span className="block text-body-lg" lang="bm">Digi yan, i ka kuma.</span></span>
+        <Icon name="volume_up" fill className="text-[36px] text-gold-light" />
+      </button>
 
       {/* Keyed by slide so each slide replays its entrance animations. */}
       <div key={i} className="flex-1 flex flex-col items-center justify-center text-center px-8">

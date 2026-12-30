@@ -4,7 +4,8 @@ const bcrypt = require('bcrypt');
 const { prisma } = require('../prisma');
 const { vendorRegister, adminVendorCreate, vendorSelfUpdate } = require('../lib/validators');
 const { requireAuth, requireRole, requireApprovedVendor } = require('../auth/middleware');
-const { notify, audit } = require('../lib/notifications');
+const { notify, notifyMany, audit, pushPublic } = require('../lib/notifications');
+const { getRules } = require('../lib/platformRules');
 const { rateLimit } = require('../lib/rateLimit');
 
 const router = express.Router();
@@ -28,6 +29,9 @@ const registerLimiter = rateLimit({ name: 'vendor-register', windowMs: 60 * 60 *
 router.post('/register', registerLimiter, async (req, res, next) => {
   try {
     const raw = vendorRegister.parse(req.body);
+    if (!(await getRules()).acceptingPartnerApplications) {
+      return res.status(403).json({ error: 'APPLICATIONS_CLOSED', message: 'Partner applications are closed for now.' });
+    }
     const data = { ...raw, email: normalizeEmail(raw.email) };
     const existing = await prisma.user.findUnique({ where: { email: data.email } });
     if (existing) return res.status(409).json({ error: 'EMAIL_TAKEN' });
@@ -52,6 +56,15 @@ router.post('/register', registerLimiter, async (req, res, next) => {
       },
       include: { vendor: true },
     });
+    // Without this the application waits until an admin happens to look.
+    const admins = await prisma.user.findMany({ where: { role: 'ADMIN', disabledAt: null }, select: { id: true } });
+    await notifyMany(admins.map((a) => a.id), {
+      kind: 'vendor_applied',
+      title: 'New partner application',
+      body: `${user.vendor.businessName} applied to sell on Yobou.`,
+      link: '/vendors',
+      meta: { vendorId: user.vendor.id },
+    }).catch(() => {});
     res.status(201).json({
       vendor: parseVendor({
         id: user.vendor.id,
@@ -178,6 +191,12 @@ router.post('/', requireAuth, requireRole('ADMIN'), async (req, res, next) => {
       },
       include: { vendor: true },
     });
+    await audit(req.user.id, {
+      action: 'vendor.create',
+      entityType: 'vendor',
+      entityId: user.vendor.id,
+      meta: { businessName: user.vendor.businessName, email: user.email },
+    });
     res.status(201).json({
       vendor: parseVendor({
         ...user.vendor,
@@ -197,6 +216,7 @@ router.patch('/:id/status', requireAuth, requireRole('ADMIN'), async (req, res, 
     if (!['APPROVED', 'REJECTED', 'PENDING', 'SUSPENDED'].includes(status)) {
       return res.status(400).json({ error: 'INVALID_STATUS' });
     }
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 300) : '';
     const before = await prisma.vendor.findUnique({ where: { id: req.params.id } });
     if (!before) return res.status(404).json({ error: 'NOT_FOUND' });
 
@@ -228,7 +248,7 @@ router.patch('/:id/status', requireAuth, requireRole('ADMIN'), async (req, res, 
                status === 'REJECTED' ? 'Your vendor application was rejected' :
                status === 'SUSPENDED' ? 'Your vendor account is suspended' :
                'Your vendor account status changed',
-        body: `Your account status is now ${status}.`,
+        body: reason ? `Reason: ${reason}` : `Your account status is now ${status}.`,
         link: '/vendor/dashboard',
         meta: { vendorId: vendor.id, status },
       });
@@ -240,8 +260,13 @@ router.patch('/:id/status', requireAuth, requireRole('ADMIN'), async (req, res, 
               status === 'SUSPENDED' ? 'vendor.suspend' : 'vendor.status',
       entityType: 'vendor',
       entityId: vendor.id,
-      meta: { from: before.status, to: status },
+      meta: { from: before.status, to: status, ...(reason ? { reason } : {}) },
     });
+    // Opening or closing a store changes what shoppers can see: refresh
+    // every open page.
+    if ((before.status === 'APPROVED') !== (status === 'APPROVED')) {
+      pushPublic('catalog', { event: 'product_updated', vendorId: vendor.id, reason: 'store_status' });
+    }
 
     res.json({ vendor: parseVendor(vendor) });
   } catch (err) {

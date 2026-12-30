@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { Outlet, NavLink, Link, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, Link } from 'react-router-dom';
 import { replayAnimation } from '../lib/motion';
 import { useStore } from '../store';
 import Icon from './Icon';
+import KanVoice from './kan/KanVoice';
 import NetworkStatus from './NetworkStatus';
 import DesktopHeader from './DesktopHeader';
 import SiteFooter from './SiteFooter';
@@ -23,7 +24,6 @@ const NAV = [
 // `tabs={false}` hides the tab bar on phones (full-screen pages such as
 // Search) while keeping the desktop header.
 export default function MobileShell({ tabs = true }) {
-  const location = useLocation();
   const isDesktop = useIsDesktop();
   const user = useStore((s) => s.user);
   const cartCount = useStore((s) => s.cartCount);
@@ -59,10 +59,9 @@ export default function MobileShell({ tabs = true }) {
       <main className="flex-1 w-full max-w-screen-md mx-auto lg:max-w-screen-xl lg:px-2 xl:px-4">
         <Outlet />
       </main>
-      {location.pathname !== '/assistant-vocal' && (
-        <Link to="/assistant-vocal" aria-label="Assistant vocal Bambara"
-          className="fixed right-4 bottom-24 lg:bottom-6 z-40 bg-gradient-to-br from-primary-container via-primary to-[#7c2d12] text-gold-light ring-1 ring-gold/60 rounded-full px-5 py-4 text-lg font-bold shadow-float">🎤 Bambara</Link>
-      )}
+      <Link to="/assistant-vocal" aria-label={translate('Speak Bambara with Yobou')} className="kan-entry press fixed right-4 bottom-24 lg:bottom-6 z-40">
+        <KanVoice size="mini" /><span lang="bm">Bamanankan</span>
+      </Link>
       {isDesktop && <SiteFooter />}
       {tabs && (
       <nav

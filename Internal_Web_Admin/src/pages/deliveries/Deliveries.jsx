@@ -174,7 +174,7 @@ function Queue({ drivers, onAssigned }) {
       refetch();
       onAssigned();
     } catch (e) {
-      setMsg({ ok: false, text: translate('Could not assign courier.') });
+      setMsg({ ok: false, text: e?.data?.error === 'COURIER_CASH_LIMIT' ? translate('This courier would be carrying too much cash ({amount} now). Settle their cash first or pick another courier.', { amount: formatPrice(e.data.carryingCents, 'XOF') }) : translate('Could not assign courier.') });
     } finally {
       setBusyId(null);
     }

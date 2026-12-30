@@ -19,6 +19,8 @@ const { recordLocation, setDuty } = require('../lib/tracking');
 const { recordEarnings } = require('../lib/ledger');
 const { codeFor, verifyCode, recordFailedAttempt } = require('../lib/deliveryCode');
 
+const { claimOrder, sendOrderChanged } = require('../lib/orderClaim');
+
 const router = express.Router();
 router.use(requireAuth, requireRole('DRIVER'));
 
@@ -201,6 +203,7 @@ router.post('/deliveries/:id/pickup', async (req, res, next) => {
         err.code = 'INVALID_DELIVERY_STATE';
         throw err;
       }
+      await claimOrder(tx, order, 'SHIPPED');
       const updated = await tx.order.update({
         where: { id: d.orderId },
         data: {
@@ -240,6 +243,7 @@ router.post('/deliveries/:id/pickup', async (req, res, next) => {
     }
     res.json({ delivery: await reload(d.id) });
   } catch (err) {
+    if (err.code === 'ORDER_CHANGED') return sendOrderChanged(res);
     if (err.code === 'INVALID_DELIVERY_STATE') return res.status(409).json({ error: 'INVALID_DELIVERY_STATE' });
     next(err);
   }

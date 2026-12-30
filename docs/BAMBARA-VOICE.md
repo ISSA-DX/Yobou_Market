@@ -120,3 +120,19 @@ greeting/wellbeing medium (his wording, spelling to confirm/record).
 Honest limits unchanged: fr-FR ASR keyword/garble matching, French TTS
 reading Bambara sample, catalogue empty/demo, no invented price/stock/
 delivery, explicit ɔwɔ only. Not yet a trained Bambara LLM/ASR.
+
+## v5 — it acts, asks and answers (2026-12-30)
+Files: `dialogue.js` (decides), `speech.js` (hears and speaks), `shop.js` (real basket and orders),
+`useVoiceShop.js` (runs it), `VoiceScreen.jsx` + `components/kan` (what you see, see DESIGN-KAN.md).
+- **Acts**: add, change, remove, read the basket, send the order, cancel it. No account: a silent guest
+  session, phone and place are enough. This replaces the v4 rule "must be connected".
+- **Order**: only « ɔwɔ » as the whole answer (or the green button) at the read-back. "oui" is not enough. If a price
+  changed since the read-back, it reads the basket again. A lost connection never creates two orders.
+- **Cancel** (« ban »): before the order, undoes what the voice added; after it, asks once more, then cancels.
+- **Asks first**: the product bought last time, what goes with a product (`TOGETHER` in dialogue.js), an idea after a silence.
+  At most three proposals, none after a « ayi ».
+- **Answers free questions** in Bambara (needs ANTHROPIC_API_KEY). An answer containing an amount is thrown away:
+  prices come only from the database.
+- **Services**: `DJELIA_API_KEY` is the short way; see BAMBARA-MODEL.md.
+- City is sent as Bamako for voice orders until the launch cities are decided.
+- The 17 new lines (audio 53 and up, plus the proposals in `promptEffects`) are drafts: Issa corrects them.

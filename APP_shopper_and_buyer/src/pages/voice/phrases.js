@@ -66,22 +66,67 @@ export const PHRASES = {
   openAccountGuide: { bm: "Ɔwɔ. N bɛna i bila compte kura da yɔrɔ la. I ka i tɔgɔ, nimɔrɔ ani mot de passe don ekran kan. A kana fɔ kan na.", fr: "Je vous guide pour ouvrir un compte. Entrez nom, numéro et mot de passe à l'écran, jamais à voix haute.", audio: "51_open_account.mp3", confidence: "low" },
   knowYobou: { bm: "N bɛ Yobou sugu ani minɛn minnu bɛ yan bi dɔn. I ka ɲininkali fɔ, n bɛna jaabi di ni min bɛ yan ye.", fr: "Je connais le marché Yobou et les produits présents aujourd'hui. Posez votre question, je réponds avec ce qui est réellement présent.", audio: "52_know_yobou.mp3", confidence: "low" },
   confirmStrict: { bm: "Ka komandi dafa, a fɔ ɔwɔ dɔrɔn. Ni i ma sɔn, a fɔ ayi.", fr: "Pour confirmer, dites seulement ɔwɔ. Sinon, dites ayi.", audio: "41_confirm_owo.mp3", confidence: "low" },
+  // v5 (2026-12-30): the assistant acts — basket, real order, cancel.
+  // ALL composed, ALL low confidence: Issa corrects and records them.
+  addedAsk: { bm: "N y'a don i ka panier kɔnɔ. I bɛ fɛn wɛrɛ fɛ wa, walima i b'a fɛ ka san sisan? A fɔ: fɛn wɛrɛ, walima: san.", fr: "C'est dans votre panier. Autre chose, ou acheter maintenant ? Dites « fɛn wɛrɛ » ou « san ».", audio: "53_added_ask.mp3", confidence: "low" },
+  basketIntro: { bm: "Fɛn minnu bɛ i ka panier kɔnɔ, olu filɛ nin ye.", fr: "Voici ce qu'il y a dans votre panier.", audio: "54_basket_intro.mp3", confidence: "low" },
+  basketEmpty: { bm: "Foyi tɛ i ka panier kɔnɔ fɔlɔ. I bɛ mun ɲini?", fr: "Votre panier est vide. Que cherchez-vous ?", audio: "55_basket_empty.mp3", confidence: "low" },
+  basketAsk: { bm: "I b'a fɛ ka san sisan wa? A fɔ: san. Walima a fɔ: fɛn wɛrɛ. Ka fɛn dɔ bɔ, a fɔ: a bɔ.", fr: "Acheter maintenant ? Dites « san », « fɛn wɛrɛ » (autre chose) ou « a bɔ » (enlever).", audio: "56_basket_ask.mp3", confidence: "low" },
+  removed: { bm: "N y'a bɔ i ka panier kɔnɔ.", fr: "Je l'ai enlevé de votre panier.", audio: "57_removed.mp3", confidence: "low" },
+  whichRemove: { bm: "I bɛ jumɛn bɔ? A tɔgɔ fɔ.", fr: "Lequel enlever ? Dites son nom.", audio: "58_which_remove.mp3", confidence: "low" },
+  chooseVariant: { bm: "Suguya caman bɛ yan. I bɛ jumɛn fɛ? A nimɔrɔ fɔ.", fr: "Il existe plusieurs modèles. Lequel ? Dites le numéro.", audio: "59_choose_variant.mp3", confidence: "low" },
+  notEnough: { bm: "Hakɛto, o hakɛ tɛ yan. Min bɛ yan, o ye nin ye:", fr: "Pardon, il n'y en a pas autant. Il reste :", audio: "60_not_enough.mp3", confidence: "low" },
+  placing: { bm: "Dɔɔnin, n bɛ komandi ci.", fr: "Un instant, j'envoie la commande.", audio: "61_placing.mp3", confidence: "low" },
+  ordered: { bm: "I ka komandi tara. Yobou bɛna i wele telefɔni na. Wari bɛ sara ni minɛn sera i ma dɔrɔn.", fr: "Votre commande est envoyée. Yobou va vous appeler. Vous payez seulement à la réception.", audio: "62_ordered.mp3", confidence: "low" },
+  afterOrder: { bm: "Ni i bɛ komandi ban, a fɔ: ban. Ni i bɛ fɛn wɛrɛ ɲini, a fɔ: fɛn wɛrɛ.", fr: "Pour annuler dites « ban ». Pour autre chose dites « fɛn wɛrɛ ».", audio: "63_after_order.mp3", confidence: "low" },
+  cancelOrderAsk: { bm: "I b'a fɛ ka komandi ban tiɲɛ na wa? A fɔ ɔwɔ walima ayi.", fr: "Voulez-vous vraiment annuler la commande ? ɔwɔ ou ayi.", audio: "64_cancel_order_ask.mp3", confidence: "low" },
+  keptOrder: { bm: "Basi tɛ. I ka komandi bɛ yen hali bi.", fr: "D'accord, votre commande est conservée.", audio: "65_kept_order.mp3", confidence: "low" },
+  problem: { bm: "Hakɛto, gɛlɛya dɔ bɛ yen. Foyi ma san, wari ma sara.", fr: "Pardon, il y a un problème. Rien n'a été acheté ni payé.", audio: "66_problem.mp3", confidence: "low" },
+  ordersPaused: { bm: "Hakɛto, Yobou tɛ komandi ta sisan. I segin kɔfɛ.", fr: "Pardon, Yobou ne prend pas de commandes en ce moment. Revenez plus tard.", audio: "67_orders_paused.mp3", confidence: "low" },
+  // v6 (2026-12-30): needs customers really have. ALL composed, ALL low.
+  ackOk: { bm: "Ayiwa.", fr: "D'accord.", audio: "69_ack_ok.mp3", confidence: "low" },
+  ackFine: { bm: "Basi tɛ.", fr: "Pas de problème.", audio: "70_ack_fine.mp3", confidence: "low" },
+  addedShort: { bm: "A donna panier kɔnɔ. Fɛn wɛrɛ, walima san?", fr: "C'est ajouté. Autre chose, ou acheter ?", audio: "71_added_short.mp3", confidence: "low" },
+  lookFirst: { bm: "Ɔwɔ. I bɛ minɛn lajɛ fɔlɔ. Ni a diyara i ye, i bɛ wari sara o kɔfɛ.", fr: "Oui. Vous regardez d'abord le produit. S'il vous plaît, vous payez ensuite.", audio: "72_look_first.mp3", confidence: "low" },
+  askQuality: { bm: "I bɛna a lajɛ i yɛrɛ ye sani i ka sara. Ni i bɛ ɲininkali wɛrɛ kɛ, a fɔ: mɔgɔ.", fr: "Vous le vérifiez vous-même avant de payer. Pour une question précise, dites « mɔgɔ » (une personne).", audio: "73_ask_quality.mp3", confidence: "low" },
+  overBudget: { bm: "Hakɛto, foyi tɛ yan o wari la. Min da ka nɔgɔn, o filɛ.", fr: "Pardon, rien à ce prix aujourd'hui. Voici le moins cher.", audio: "74_over_budget.mp3", confidence: "low" },
+  statusPlaced: { bm: "An ye i ka komandi sɔrɔ. An b'a labɛn.", fr: "Nous avons reçu votre commande. Nous la préparons.", audio: "75_status_placed.mp3", confidence: "low" },
+  statusShipped: { bm: "I ka komandi bɛ sira kan. A bɛ na i ma.", fr: "Votre commande est en route.", audio: "76_status_shipped.mp3", confidence: "low" },
+  statusDelivered: { bm: "I ka komandi sera i ma kaban.", fr: "Votre commande a déjà été livrée.", audio: "77_status_delivered.mp3", confidence: "low" },
+  statusCancelled: { bm: "O komandi banna. A tɛ na.", fr: "Cette commande a été annulée.", audio: "78_status_cancelled.mp3", confidence: "low" },
+  noOrder: { bm: "Komandi tɛ i tɔgɔ la fɔlɔ.", fr: "Vous n'avez pas encore de commande.", audio: "79_no_order.mp3", confidence: "low" },
+  sameAddress: { bm: "N bɛ i ka nimɔrɔ ni i ka karche dɔn kaban.", fr: "Je connais déjà votre numéro et votre quartier.", audio: "68_same_address.mp3", confidence: "low" },
 };
 export const ASR_NOTE = "Bamanankan fɔlɔ : kan bɛɛ bamanankan na (voix IA échantillon gratuite, à corriger par les enregistrements d'Issa). Français à l'écran seulement.";
 
 // Bambara <-> French product synonyms for search + intent (market words).
+// Keys are written folded (ɔ→o, ɛ→e, ɲ→ny), as norm() returns them.
 export const SYNONYMS = {
-  malo: 'riz', sukaro: 'sucre', tulu: 'huile', jaba: 'oignon', fini: 'tissu',
-  finiw: 'vêtements', sabara: 'chaussures', sogo: 'viande', jege: 'poisson',
-  nono: 'lait', buru: 'pain', kafe: 'café', te: 'thé', safune: 'savon',
-  telefoni: 'téléphone', mobili: 'téléphone', moto: 'moto', velo: 'vélo',
-  sigareti: 'cigarette', nene: 'climatiseur', ventilateur: 'ventilateur',
-  frigo: 'réfrigérateur', tele: 'télévision', ordinater: 'ordinateur',
-  sac: 'sac', montre: 'montre', lunettes: 'lunettes', parfum: 'parfum',
-  riz: 'riz', bazin: 'bazin', huile: 'huile', sucre: 'sucre',
+  malo: 'riz', sukaro: 'sucre', tulu: 'huile', jaba: 'oignon', kogo: 'sel', buru: 'pain', kafe: 'café', te: 'thé', nono: 'lait',
+  sogo: 'viande', jege: 'poisson', kaba: 'maïs', nyo: 'mil', tiga: 'arachide', sho: 'haricot', ku: 'igname', woso: 'patate',
+  tamati: 'tomate', foronto: 'piment', mangoro: 'mangue', namasa: 'banane', lemuru: 'orange', sefan: 'oeuf', shefan: 'oeuf', gan: 'gombo',
+  fini: 'tissu', finiw: 'vêtements', bogolan: 'bogolan', duloki: 'chemise', doloki: 'chemise', kulusi: 'pantalon', kurusi: 'pantalon',
+  taafe: 'pagne', musoro: 'foulard', fugula: 'chapeau', sabara: 'chaussures', boro: 'sac', monturu: 'montre',
+  safune: 'savon', safine: 'savon', situlu: 'karité', latikolon: 'parfum', daga: 'marmite', barama: 'marmite', tasa: 'bassine', muru: 'couteau',
+  dilan: 'lit', tabali: 'table', sigilan: 'chaise', lanpan: 'lampe', telefoni: 'téléphone', portable: 'téléphone', arajo: 'radio',
+  telewison: 'télévision', tele: 'télévision', mobili: 'voiture', moto: 'moto', neegeso: 'vélo', negeso: 'vélo', velo: 'vélo',
+  sigareti: 'cigarette', climatiseur: 'climatiseur', ventilateur: 'ventilateur', frigo: 'réfrigérateur', ordinater: 'ordinateur',
+  sac: 'sac', montre: 'montre', lunettes: 'lunettes', parfum: 'parfum', riz: 'riz', bazin: 'bazin', huile: 'huile', huiles: 'huile', sucre: 'sucre',
+  savon: 'savon', pagne: 'pagne', chaussure: 'chaussures', chaussures: 'chaussures', chemise: 'chemise', pantalon: 'pantalon', telephone: 'téléphone',
 };
 
-const ONES = ['', 'kelen', 'fila', 'saba', 'naani', 'duuru', 'wɔɔrɔ', 'wolonfila', 'segin', 'kɔnɔntɔn'];
+// Products are registered in French or English: when the French word finds
+// nothing, the English one is tried.
+export const FR_TO_EN = {
+  riz: 'rice', sucre: 'sugar', huile: 'oil', oignon: 'onion', tissu: 'fabric', 'vêtements': 'clothes',
+  chaussures: 'shoes', viande: 'meat', poisson: 'fish', lait: 'milk', pain: 'bread', 'café': 'coffee',
+  'thé': 'tea', savon: 'soap', 'téléphone': 'phone', 'vélo': 'bike', climatiseur: 'air conditioner',
+  ventilateur: 'fan', 'réfrigérateur': 'fridge', 'télévision': 'tv', ordinateur: 'laptop', sac: 'bag',
+  montre: 'watch', lunettes: 'glasses', parfum: 'perfume', sel: 'salt', oeuf: 'egg', tomate: 'tomato', pagne: 'wrapper', chapeau: 'hat', foulard: 'scarf', marmite: 'pot', table: 'table', chaise: 'chair', lit: 'bed', radio: 'radio', lampe: 'lamp', voiture: 'car', chemise: 'shirt', pantalon: 'trousers',
+  'crème': 'cream', oreiller: 'pillow', 'écouteurs': 'earbuds',
+};
+
+const ONES = ['', 'kelen', 'fila', 'saba', 'naani', 'duuru', 'wɔɔrɔ', 'wolonwula', 'segin', 'kɔnɔntɔn'];
 export function bmNumber(n) {
   n = Math.round(Math.abs(n));
   if (n === 0) return 'fu';
@@ -104,4 +149,14 @@ export function bmNumber(n) {
 }
 export const bmPrice = (fcfa) => `A sɔngɔ ye dɔrɔmɛ ${bmNumber(Math.round(fcfa / 5))} ye.`;
 export const bmTotal = (fcfa) => `I ka minɛn sanen bɛɛ lajɛlen ye dɔrɔmɛ ${bmNumber(Math.round(fcfa / 5))} ye.`;
-export const bmDigits = (s) => String(s).split('').map((d) => (d === '0' ? 'fu' : ONES[Number(d)])).join(', ');
+const UNITS = { kg: 'kilo', kilos: 'kilo', kilo: 'kilo', l: 'litiri', litres: 'litiri', litre: 'litiri', g: 'garamu', cm: 'santimɛtɛrɛ', m: 'mɛtɛrɛ' };
+/** « Riz 25 kg » → « Riz kilo mugan ni duuru »: what a Bambara voice must read. */
+export const spoken = (text) => String(text || '')
+  .replace(/\((démo|orthographe|formulation)[^)]*\)/gi, '')
+  .replace(/(\d+)\s*(kilos?|kg|litres?|cm|l|g|m)\b/gi, (_, n, u) => `${UNITS[u.toLowerCase()]} ${bmNumber(n)}`)
+  .replace(/\d+/g, (n) => (n.length > 6 ? bmDigits(n) : bmNumber(n)))
+  .replace(/\s+/g, ' ').trim();
+
+// A phone number is said two by two: 76 12 → « bi wolonwula ni wɔɔrɔ, tan ni fila ».
+export const bmDigits = (s) => (String(s).match(/..?/g) || [])
+  .map((d) => (d[0] === '0' ? [...d].map((x) => bmNumber(+x)).join(' ') : bmNumber(+d))).join(', ');

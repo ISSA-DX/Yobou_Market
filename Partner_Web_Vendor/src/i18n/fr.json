@@ -1094,6 +1094,21 @@
     "Request withdrawn": "Demande retirée",
     "Could not withdraw this request. It may already have been reviewed.": "Impossible de retirer cette demande. Elle a peut-être déjà été examinée.",
     "Your shop, rising.": "Ta boutique grandit.",
-    "Your shop, rising — one order at a time.": "Ta boutique grandit, commande après commande."
+    "Your shop, rising — one order at a time.": "Ta boutique grandit, commande après commande.",
+    "You already have {limit} requests waiting. Yobou must review some of them first.": "Vous avez déjà {limit} demandes en attente. Yobou doit d'abord en traiter quelques-unes.",
+    "Your store has reached its limit of {limit} products. Remove one or contact Yobou.": "Votre boutique a atteint sa limite de {limit} produits. Supprimez-en un ou contactez Yobou.",
+    "The discount cannot be more than {limit}%.": "La remise ne peut pas dépasser {limit} %.",
+    "Yobou couriers deliver all orders. Prepare the order; a courier will collect it.": "Les livreurs Yobou livrent toutes les commandes. Préparez la commande ; un livreur viendra la chercher.",
+    "Your store owes Yobou {amount} in commission. Pay it to deliver by yourself again, or let a Yobou courier deliver.": "Votre boutique doit {amount} de commission à Yobou. Réglez-la pour livrer vous-même à nouveau, ou laissez un livreur Yobou livrer.",
+    "This order was just updated by someone else. Refresh and try again.": "Cette commande vient d'être modifiée par quelqu'un d'autre. Actualisez et réessayez.",
+    "Stock updated — customers see it now": "Stock mis à jour — les clients le voient maintenant",
+    "Units sold while this waits are kept: we apply the difference you enter.": "Les ventes faites pendant l'attente sont conservées : nous appliquons la différence que vous saisissez.",
+    "Nothing changed yet.": "Rien n'a encore été modifié.",
+    "You can withdraw them {days} days after delivery.": "Vous pouvez les retirer {days} jours après la livraison.",
+    "Your store owes Yobou {amount} in commission on orders you delivered yourself.": "Votre boutique doit {amount} de commission à Yobou pour les commandes que vous avez livrées vous-même.",
+    "On hold": "Bloqué",
+    "Next release {date}": "Prochain déblocage le {date}",
+    "Part of this money is still on hold.": "Une partie de cet argent est encore bloquée.",
+    "{count} stock(s) updated": "{count} stock(s) mis à jour"
   }
 }

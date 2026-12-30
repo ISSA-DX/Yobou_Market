@@ -170,6 +170,7 @@ test('notifications — French by default, English kept for en users', async () 
 
 test('finance — concurrent payout requests cannot overdraw the vendor balance', async () => {
   await resetTestDb();
+  await prisma.platformSetting.create({ data: { key: 'payoutHoldDays', value: '0' } });
   const app = getApp();
   const vendorUser = await makeUser('VENDOR', {
     vendor: { create: { businessName: 'V Co', phone: '555', status: 'APPROVED' } },

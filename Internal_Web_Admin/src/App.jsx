@@ -9,7 +9,7 @@ import {
   AdminShell, Dashboard, Products, ProductNew, Vendors, VendorNew, Orders,
   OrderDetail, Changes, Deliveries, Finance, Promotions, CategoriesAdmin,
   HomeSections, Campaigns, Refunds, Users, Broadcast, AuditLog,
-  NotificationPrefs, Appearance,
+  NotificationPrefs, Appearance, PlatformRules, Team,
 } from './routes';
 
 export function PageSkeleton({ message }) {
@@ -88,6 +88,8 @@ export default function App() {
           <Route path="/users" element={<ErrorBoundary><Suspense fallback={<PageSkeleton />}><Users /></Suspense></ErrorBoundary>} />
           <Route path="/broadcast" element={<ErrorBoundary><Suspense fallback={<PageSkeleton />}><Broadcast /></Suspense></ErrorBoundary>} />
           <Route path="/audit" element={<ErrorBoundary><Suspense fallback={<PageSkeleton />}><AuditLog /></Suspense></ErrorBoundary>} />
+          <Route path="/rules" element={<ErrorBoundary><Suspense fallback={<PageSkeleton />}><PlatformRules /></Suspense></ErrorBoundary>} />
+          <Route path="/team" element={<ErrorBoundary><Suspense fallback={<PageSkeleton />}><Team /></Suspense></ErrorBoundary>} />
           <Route path="/preferences/notifications" element={<ErrorBoundary><Suspense fallback={<PageSkeleton />}><NotificationPrefs /></Suspense></ErrorBoundary>} />
           <Route path="/preferences/appearance" element={<ErrorBoundary><Suspense fallback={<PageSkeleton />}><Appearance /></Suspense></ErrorBoundary>} />
         </Route>

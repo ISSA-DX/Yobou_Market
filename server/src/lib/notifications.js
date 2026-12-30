@@ -155,6 +155,8 @@ const FR_EXACT = {
   'Commission rate updated': 'Taux de commission mis à jour',
   'Payout sent': 'Retrait envoyé',
   'Payout rejected': 'Retrait rejeté',
+  'Refund requested': 'Remboursement demandé',
+  'New partner application': 'Nouvelle demande partenaire',
   'Refund approved': 'Remboursement approuvé',
   'Refund request rejected': 'Demande de remboursement rejetée',
   'Your vendor account is approved': 'Votre compte vendeur est approuvé',
@@ -184,6 +186,8 @@ const FR_PATTERNS = [
   [/^Order (#\S+) has shipped\.$/, (m) => `La commande ${m[1]} a été expédiée.`],
   [/^Order (#\S+) was cancelled\.$/, (m) => `La commande ${m[1]} a été annulée.`],
   [/^Order (#\S+) status: (\S+)$/, (m) => `Commande ${m[1]} : statut ${frStatus(m[2])}`],
+  [/^Order (#\S+): ([\d\s\u00a0\u202f.,]+\s?(?:FCFA|F CFA))\.$/, (m) => `Commande ${m[1]} : ${m[2]}.`],
+  [/^([\s\S]+) applied to sell on Yobou\.$/, (m) => `${m[1]} souhaite vendre sur Yobou.`],
   [/^Order status: (\S+)$/, (m) => `Statut de la commande : ${frStatus(m[1])}`],
   [/^Order (#\S+) was rated\.$/, (m) => `La commande ${m[1]} a été notée.`],
   [/^Order (#\S+) → ([\s\S]*)$/, (m) => `Commande ${m[1]} → ${m[2]}`],
@@ -481,13 +485,34 @@ async function notifyProductChange({ action, product, title, body, link, tx }) {
   const b = body || `Catalog changed: ${action} on "${product.name}".`;
   const l = link || defaultLink;
 
+  pushProductFrame(kind, product);
+
+  // 2. Inbox rows for admins (so the bell increments and they can audit).
+  const admins = await db.user.findMany({ where: { role: 'ADMIN' }, select: { id: true } });
+  for (const a of admins) {
+    await notify(a.id, { kind, title: t, body: b, link: l, meta }, db);
+  }
+
+  // 3. Vendor owner — only when the product belongs to a vendor (i.e.
+  //    the change was approved from a vendor's submission). Admins
+  //    writing a Yobou-Direct product have no vendor to ping.
+  if (product.vendor?.userId) {
+    await notify(product.vendor.userId, { kind, title: t, body: b, link: l, meta }, db);
+  }
+}
+
+/**
+ * Tell every open app that a product changed, without writing inbox rows.
+ * Used directly for frequent, low-interest changes (stock).
+ */
+function pushProductFrame(kind, product) {
   // 1. Catalog event to every connected client (customer + admin + partner).
   //    No DB row, just an SSE frame. The placement flags are included
   //    so client pages can filter the event without refetching the
   //    full list — a product_created with showOnHome=false shouldn't
   //    trigger a Home-page refetch.
   const catalogPayload = {
-    action,
+    action: { product_created: 'create', product_updated: 'update', product_deleted: 'delete' }[kind],
     productId: product.id,
     productName: product.name,
     category: product.category,
@@ -512,6 +537,12 @@ async function notifyProductChange({ action, product, title, body, link, tx }) {
     showOnRecentDeals: product.showOnRecentDeals != null ? product.showOnRecentDeals : false,
     showOnNewArrivals: product.showOnNewArrivals != null ? product.showOnNewArrivals : true,
   };
+  // Every visitor receives this channel. A draft or hidden product is only
+  // a reason to refresh — its name and price are not public yet.
+  if (product.status && product.status !== 'LIVE') {
+    pushCatalog('catalog', { event: kind, action: catalogPayload.action, productId: product.id, category: product.category, status: product.status });
+    return;
+  }
   pushCatalog('catalog', { event: kind, ...catalogPayload });
 
   // 1b. When the product carries a variant list, also fire a dedicated
@@ -530,18 +561,21 @@ async function notifyProductChange({ action, product, title, body, link, tx }) {
       })),
     });
   }
+}
 
-  // 2. Inbox rows for admins (so the bell increments and they can audit).
-  const admins = await db.user.findMany({ where: { role: 'ADMIN' }, select: { id: true } });
-  for (const a of admins) {
-    await notify(a.id, { kind, title: t, body: b, link: l, meta }, db);
-  }
-
-  // 3. Vendor owner — only when the product belongs to a vendor (i.e.
-  //    the change was approved from a vendor's submission). Admins
-  //    writing a Yobou-Direct product have no vendor to ping.
-  if (product.vendor?.userId) {
-    await notify(product.vendor.userId, { kind, title: t, body: b, link: l, meta }, db);
+/**
+ * After an order or a cancellation: products that just sold out, or came
+ * back, refresh on every open app. Other stock movements are not pushed —
+ * one frame per sale would make every connected phone refetch its pages.
+ */
+async function pushAvailability(items, direction) {
+  const qty = new Map();
+  for (const i of items || []) qty.set(i.productId, (qty.get(i.productId) || 0) + i.quantity);
+  if (qty.size === 0) return;
+  const rows = await prisma.product.findMany({ where: { id: { in: [...qty.keys()] } } });
+  for (const p of rows) {
+    const flipped = direction === 'sold' ? p.stock === 0 : p.stock > 0 && p.stock - qty.get(p.id) <= 0;
+    if (flipped) pushProductFrame('product_updated', p);
   }
 }
 
@@ -626,6 +660,8 @@ module.exports = {
   pushEvent,
   pushCatalog,
   pushPublic,
+  pushProductFrame,
+  pushAvailability,
   notifyOrderAudience,
   notifyProductChange,
   notifyAdminsProductChangeSubmitted,

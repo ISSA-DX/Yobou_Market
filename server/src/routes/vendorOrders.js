@@ -16,10 +16,12 @@ const { z } = require('zod');
 const { prisma } = require('../prisma');
 const { requireAuth, requireApprovedVendor } = require('../auth/middleware');
 const { orderShip, orderCancel } = require('../lib/validators');
-const { notifyOrderAudience, audit } = require('../lib/notifications');
+const { notifyOrderAudience, audit, pushAvailability } = require('../lib/notifications');
 const { scopeOrderToVendor } = require('../lib/vendorScope');
 const { recordEarnings } = require('../lib/ledger');
 const { releaseCoupon } = require('../lib/coupons');
+const { claimOrder, sendOrderChanged } = require('../lib/orderClaim');
+const { PartnerLimitError, sendLimit, assertCanSelfDeliver } = require('../lib/partnerLimits');
 
 const TERMINAL_STATUSES = ['DELIVERED', 'CANCELLED', 'REFUNDED'];
 // Vendors may only cancel orders that haven't shipped yet. Once an order
@@ -146,7 +148,9 @@ router.post('/:id/ship', async (req, res, next) => {
     if (estimatedDelivery && Number.isNaN(estimatedDelivery.getTime())) {
       return res.status(400).json({ error: 'INVALID_INPUT', issues: [{ path: ['estimatedDelivery'], message: 'Invalid date' }] });
     }
+    await assertCanSelfDeliver(vendorId);
     const updated = await prisma.$transaction(async (tx) => {
+      await claimOrder(tx, order, 'SHIPPED');
       return tx.order.update({
         where: { id: order.id },
         data: {
@@ -180,6 +184,8 @@ router.post('/:id/ship', async (req, res, next) => {
       order: vendorView(updated, vendorId),
     });
   } catch (err) {
+    if (err.code === 'ORDER_CHANGED') return sendOrderChanged(res);
+    if (err instanceof PartnerLimitError) return sendLimit(res, err);
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     next(err);
   }
@@ -207,6 +213,7 @@ router.post('/:id/deliver', async (req, res, next) => {
     if (isMixedOrder(order, vendorId)) return res.status(409).json({ error: 'MIXED_VENDOR_ORDER' });
 
     const updated = await prisma.$transaction(async (tx) => {
+      await claimOrder(tx, order, 'DELIVERED');
       const result = await tx.order.update({
         where: { id: order.id },
         data: {
@@ -238,7 +245,11 @@ router.post('/:id/deliver', async (req, res, next) => {
     res.json({
       order: vendorView(updated, vendorId),
     });
-  } catch (err) { next(err); }
+  } catch (err) {
+    if (err.code === 'ORDER_CHANGED') return sendOrderChanged(res);
+    if (err instanceof PartnerLimitError) return sendLimit(res, err);
+    next(err);
+  }
 });
 
 // Vendor-initiated cancel: only allowed while the order is still PAID or
@@ -329,6 +340,7 @@ router.post('/:id/cancel', async (req, res, next) => {
       }, tx);
       return orderUpdate;
     });
+    if (data.restoreStock) pushAvailability(order.items, 'returned').catch(() => {});
 
     await audit(req.user.id, {
       action: 'order.cancel',
@@ -345,6 +357,8 @@ router.post('/:id/cancel', async (req, res, next) => {
       order: vendorView(updated, vendorId),
     });
   } catch (err) {
+    if (err.code === 'ORDER_CHANGED') return sendOrderChanged(res);
+    if (err instanceof PartnerLimitError) return sendLimit(res, err);
     if (err instanceof z.ZodError) return res.status(400).json({ error: 'INVALID_INPUT', issues: err.issues });
     if (err.code === 'ORDER_ALREADY_FINAL') return res.status(409).json({ error: 'ORDER_ALREADY_FINAL' });
     next(err);

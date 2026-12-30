@@ -10,13 +10,17 @@
 // category pages stay in sync after admin/vendor CRUD without a manual
 // page refresh).
 import { useEffect, useRef } from 'react';
-import { getAccessToken, onAuthChange } from '../api';
+import { api, getAccessToken, onAuthChange } from '../api';
 
 const notificationSubscribers = new Set();
 const catalogSubscribers = new Set();
 const courierSubscribers = new Set();
 let eventSource = null;
 let reconnectTimer = null;
+let retryMs = 3000;
+// True once a stream has been open: a later `hello` means we were away
+// (phone locked, tunnel, server restart) and may have missed changes.
+let wasConnected = false;
 
 function close() {
   if (eventSource) {
@@ -36,11 +40,13 @@ function dispatch(set, payload) {
 }
 
 function connect() {
+  // No account yet: visitors get the public catalogue channel.
   const token = getAccessToken();
-  if (!token) return;
   close();
   const base = import.meta.env.VITE_API_BASE || '';
-  const url = `${base}/api/events?t=${encodeURIComponent(token)}`;
+  const url = token
+    ? `${base}/api/events?t=${encodeURIComponent(token)}`
+    : `${base}/api/events/public`;
   let es;
   try {
     es = new EventSource(url, { withCredentials: true });
@@ -61,7 +67,13 @@ function connect() {
   es.addEventListener('courier', (ev) => {
     try { dispatch(courierSubscribers, JSON.parse(ev.data)); } catch { /* malformed frame */ }
   });
-  es.addEventListener('hello', () => { /* connection confirmed */ });
+  es.addEventListener('hello', () => {
+    retryMs = 3000;
+    // Frames sent while we were offline are gone, so ask every open
+    // product page to reload once.
+    if (wasConnected) dispatch(catalogSubscribers, { event: 'product_updated', resync: true });
+    wasConnected = true;
+  });
   es.onerror = () => {
     if (es.readyState === EventSource.CLOSED) {
       scheduleReconnect();
@@ -72,17 +84,25 @@ function connect() {
 function scheduleReconnect() {
   close();
   if (reconnectTimer) return;
-  reconnectTimer = setTimeout(() => {
+  reconnectTimer = setTimeout(async () => {
     reconnectTimer = null;
+    // The usual reason a stream is refused is an expired 15-minute token.
+    // Any API call renews it; reconnecting with the old one would fail
+    // forever and live updates would silently stop.
+    if (getAccessToken()) {
+      try { await api('/api/notifications?limit=1'); } catch { /* offline: retried below */ }
+    }
     connect();
-  }, 3000);
+  }, retryMs);
+  retryMs = Math.min(retryMs * 2, 60000);
 }
 
 let authListener = null;
 function ensureAuthListener() {
   if (authListener) return;
   authListener = onAuthChange(({ user }) => {
-    if (user) connect();
+    // Signed out: fall back to the public channel instead of going quiet.
+    if (user || catalogSubscribers.size > 0) connect();
     else close();
   });
 }
@@ -114,7 +134,7 @@ export function useCatalogStream(onCatalog) {
       try { ref.current?.(frame); } catch { /* ignore */ }
     };
     catalogSubscribers.add(wrapper);
-    if (!eventSource && getAccessToken()) connect();
+    if (!eventSource) connect();
     return () => {
       catalogSubscribers.delete(wrapper);
     };

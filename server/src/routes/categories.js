@@ -20,6 +20,7 @@
 const express = require('express');
 const { z } = require('zod');
 const { prisma } = require('../prisma');
+const { SELLABLE } = require('../lib/sellable');
 const { requireAuth, requireRole } = require('../auth/middleware');
 const { categoryCreate, categoryUpdate, subcategoryCreate, subcategoryUpdate } = require('../lib/validators');
 const { audit, pushPublic } = require('../lib/notifications');
@@ -184,7 +185,7 @@ function serializeCategory(c, counts = {}, subCounts = {}, { includeInactiveSubs
 async function getSubcategoryCounts() {
   const groups = await prisma.product.groupBy({
     by: ['category', 'subcategory'],
-    where: { status: 'LIVE', subcategory: { not: null } },
+    where: { ...SELLABLE, subcategory: { not: null } },
     _count: { _all: true },
   });
   const out = {};
@@ -209,7 +210,7 @@ async function getCategoryCounts(activeOnly = true) {
   // Counts per category name for LIVE products. Done in one query.
   const groups = await prisma.product.groupBy({
     by: ['category'],
-    where: { status: 'LIVE', ...(activeOnly ? {} : {}) },
+    where: SELLABLE,
     _count: { _all: true },
   });
   const out = {};
@@ -227,7 +228,7 @@ async function getCategoryCounts(activeOnly = true) {
 // counts can skip pins that duplicate it. Pilot-scale: one small query.
 function livePins() {
   return prisma.categoryExtra.findMany({
-    where: { product: { status: 'LIVE' } },
+    where: { product: SELLABLE },
     select: { name: true, subcategory: true, product: { select: { category: true, subcategory: true } } },
   });
 }

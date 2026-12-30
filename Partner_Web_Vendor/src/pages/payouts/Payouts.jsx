@@ -37,26 +37,28 @@ export default function Payouts() {
 
   if (error && !data) return <RetryError message="Couldn't load your payouts." onRetry={refetch} />;
   if (loading && !data) return <div className="p-8 text-center text-on-surface-variant">{translate("Loading…")}</div>;
-  const f = { balanceCents: 0, pendingCents: 0, commissionBps: 0, minPayoutCents: 0, lifetime: { grossCents: 0, commissionCents: 0 }, ...(data || {}), lifetime: { grossCents: 0, commissionCents: 0, ...(data?.lifetime || {}) }, ledger: Array.isArray(data?.ledger) ? data.ledger : [], payouts: Array.isArray(data?.payouts) ? data.payouts : [] };
+  const f = { balanceCents: 0, availableCents: 0, heldCents: 0, payoutHoldDays: 0, pendingCents: 0, commissionBps: 0, minPayoutCents: 0, lifetime: { grossCents: 0, commissionCents: 0 }, ...(data || {}), lifetime: { grossCents: 0, commissionCents: 0, ...(data?.lifetime || {}) }, ledger: Array.isArray(data?.ledger) ? data.ledger : [], payouts: Array.isArray(data?.payouts) ? data.payouts : [] };
 
   return (
     <div className="space-y-5 max-w-5xl">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-headline-lg font-bold">{translate("Payouts")}</h1>
-          <p className="text-on-surface-variant text-sm"> {translate("Earnings are credited when an order is delivered, minus Yobou's")} {(f.commissionBps / 100).toFixed(1)}{translate("% commission.")} </p>
+          <p className="text-on-surface-variant text-sm"> {translate("Earnings are credited when an order is delivered, minus Yobou's")} {(f.commissionBps / 100).toFixed(1)}{translate("% commission.")} {f.payoutHoldDays > 0 && translate('You can withdraw them {days} days after delivery.', { days: f.payoutHoldDays })} </p>
+          {f.balanceCents < 0 && <p className="text-error text-sm font-semibold mt-1">{translate('Your store owes Yobou {amount} in commission on orders you delivered yourself.', { amount: fmt(-f.balanceCents) })}</p>}
         </div>
         <button
           onClick={() => setOpen(true)}
-          disabled={f.balanceCents < f.minPayoutCents}
+          disabled={f.availableCents < f.minPayoutCents}
           className="btn-primary disabled:opacity-60"
-          title={f.balanceCents < f.minPayoutCents ? translate('Minimum payout is {amount}', { amount: fmt(f.minPayoutCents) }) : ''}
+          title={f.availableCents < f.minPayoutCents ? translate('Minimum payout is {amount}', { amount: fmt(f.minPayoutCents) }) : ''}
         >
           <Icon name="account_balance" /> {translate("Request payout")} </button>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <KPICard label={translate("Available balance")} value={fmt(f.balanceCents)} icon="account_balance_wallet" />
+        <KPICard label={translate("Available balance")} value={fmt(f.balanceCents < 0 ? f.balanceCents : f.availableCents)} icon="account_balance_wallet" />
+        {f.heldCents > 0 && <KPICard label={translate("On hold")} value={fmt(f.heldCents)} icon="lock_clock" hint={f.nextReleaseAt ? translate('Next release {date}', { date: new Date(f.nextReleaseAt).toLocaleDateString(getLocale()) }) : ''} />}
         <KPICard label={translate("Pending delivery")} value={fmt(f.pendingCents)} icon="schedule" />
         <KPICard label={translate("Lifetime sales")} value={fmt(f.lifetime.grossCents)} icon="payments" />
         <KPICard label={translate("Commission paid")} value={fmt(f.lifetime.commissionCents)} icon="percent" />
@@ -153,7 +155,7 @@ function RequestModal({ open, finance, fmt, onClose, onDone }) {
   if (!open) return null;
 
   const cents = Math.round(Number(String(amount).replace(/[\s\u00a0]/g, '').replace(',', '.'))); // whole FCFA
-  const valid = Number.isFinite(cents) && amount.trim() !== '' && destination.trim().length >= 5 && cents >= finance.minPayoutCents && cents <= finance.balanceCents;
+  const valid = Number.isFinite(cents) && amount.trim() !== '' && destination.trim().length >= 5 && cents >= finance.minPayoutCents && cents <= finance.availableCents;
 
   async function submit() {
     if (busy) return;
@@ -165,7 +167,7 @@ function RequestModal({ open, finance, fmt, onClose, onDone }) {
       setAmount('');
       onDone();
     } catch (e) {
-      setErr(e.data?.error === 'INSUFFICIENT_BALANCE' ? translate('That is more than your available balance.') : translate('Could not request the payout.'));
+      setErr(e.data?.error === 'FUNDS_ON_HOLD' ? translate('Part of this money is still on hold.') : e.data?.error === 'INSUFFICIENT_BALANCE' ? translate('That is more than your available balance.') : translate('Could not request the payout.'));
     } finally {
       setBusy(false);
     }
@@ -186,8 +188,8 @@ function RequestModal({ open, finance, fmt, onClose, onDone }) {
       <div className="space-y-3 text-sm">
         <div className="flex justify-between">
           <span className="text-on-surface-variant">{translate("Available")}</span>
-          <button type="button" className="font-semibold text-primary min-h-[44px] px-2" onClick={() => setAmount(String(finance.balanceCents))}>
-            {fmt(finance.balanceCents)} {translate("· use all")} </button>
+          <button type="button" className="font-semibold text-primary min-h-[44px] px-2" onClick={() => setAmount(String(finance.availableCents))}>
+            {fmt(finance.availableCents)} {translate("· use all")} </button>
         </div>
         <label className="block">
           <span className="text-label-md text-on-surface-variant">{translate("Amount")}</span>

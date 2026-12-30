@@ -47,7 +47,13 @@ export default function Changes() {
       }));
       refetch();
     } catch (e) {
-      setErr(translate('Could not approve change.'));
+      const code = e?.data?.error;
+      setErr(code === 'ALREADY_REVIEWED' ? translate('Someone already reviewed this request.')
+        : code === 'VENDOR_NOT_APPROVED' ? translate('This store is not approved, so its requests cannot be applied.')
+          : code === 'INVALID_COMPARE_AT' ? translate('The compare-at price is no longer higher than the current price. Reject it and ask the partner to resubmit.')
+            : code === 'PERMISSION_DENIED' ? translate('Your access does not include this action.')
+              : translate('Could not approve change.'));
+      if (code === 'ALREADY_REVIEWED') refetch();
     } finally {
       setBusyId(null);
     }
@@ -188,21 +194,41 @@ function ChangeDiff({ change }) {
     );
   }
 
+  // On an edit, show what it is now next to what the partner wants. Only
+  // while pending: afterwards the live product already has the new values.
+  const now = change.action === 'UPDATE' && change.status === 'PENDING' ? change.product : null;
+  const was = (key, format = (v) => v) => (now && now[key] !== undefined && now[key] !== null && now[key] !== '' ? format(now[key]) : null);
+  const fcfa = (v) => formatPrice(v, 'XOF');
+  const onOff = (v) => translate(v ? 'On' : 'Off');
+  const clears = Array.isArray(change.proposedClears) ? change.proposedClears : [];
+
   const fields = [];
-  if (change.proposedName !== null) fields.push({ label: translate("Name"), value: change.proposedName });
+  if (change.proposedName !== null) fields.push({ label: translate("Name"), value: change.proposedName, from: was('name') });
   if (change.proposedDescription !== null && change.action === 'CREATE') {
     fields.push({ label: translate("Description"), value: change.proposedDescription || translate('(empty)') });
   }
   if (change.proposedDescription !== null && change.action === 'UPDATE' && change.proposedDescription) {
-    fields.push({ label: translate("Description"), value: change.proposedDescription });
+    fields.push({ label: translate("Description"), value: change.proposedDescription, from: was('description') });
   }
   if (change.proposedPriceCents !== null) {
-    fields.push({ label: translate("Price"), value: formatPrice(change.proposedPriceCents, 'XOF') });
+    fields.push({ label: translate("Price"), value: fcfa(change.proposedPriceCents), from: was('priceCents', fcfa) });
   }
-  if (change.proposedCategory !== null) fields.push({ label: translate("Category"), value: change.proposedCategory });
-  if (change.proposedSubcategory != null) fields.push({ label: translate("Subcategory"), value: change.proposedSubcategory || translate('— (cleared)') });
-  if (change.proposedStock !== null) fields.push({ label: translate("Stock"), value: change.proposedStock });
-  if (change.proposedStatus !== null) fields.push({ label: translate("Visibility"), value: statusLabel(change.proposedStatus) });
+  if (change.proposedCompareAtPriceCents != null) {
+    fields.push({ label: translate("Compare-at price"), value: fcfa(change.proposedCompareAtPriceCents), from: was('compareAtPriceCents', fcfa) });
+  } else if (clears.includes('compareAtPriceCents')) {
+    fields.push({ label: translate("Compare-at price"), value: translate('Removed — the deal ends'), from: was('compareAtPriceCents', fcfa) });
+  }
+  if (change.proposedCategory !== null) fields.push({ label: translate("Category"), value: change.proposedCategory, from: was('category') });
+  if (change.proposedSubcategory != null) fields.push({ label: translate("Subcategory"), value: change.proposedSubcategory || translate('— (cleared)'), from: was('subcategory') });
+  if (change.proposedStock !== null) fields.push({ label: translate("Stock"), value: change.proposedStock, from: change.status === 'PENDING' ? change.baseStock : null });
+  if (change.proposedStatus !== null) fields.push({ label: translate("Visibility"), value: statusLabel(change.proposedStatus), from: was('status', statusLabel) });
+  if (Array.isArray(change.proposedVariants)) {
+    fields.push({
+      label: translate("Variants"),
+      value: change.proposedVariants.length === 0 ? translate('Remove all') : change.proposedVariants.map((v) => `${[v.color, v.size, v.material, v.quality].filter(Boolean).join(' / ')} × ${v.stock}${v.priceCents ? ` (${fcfa(v.priceCents)})` : ''}`).join(', '),
+      from: now?.variants?.length ? now.variants.map((v) => `${[v.color, v.size, v.material, v.quality].filter(Boolean).join(' / ')} × ${v.stock}${v.priceCents ? ` (${fcfa(v.priceCents)})` : ''}`).join(', ') : null,
+    });
+  }
   // Placements — only show the row when the vendor touched the flag
   // (null = "leave the existing Product column alone" on UPDATE, the
   // standard proposed* convention). On CREATE any non-null value
@@ -235,6 +261,7 @@ function ChangeDiff({ change }) {
         {fields.map((f) => (
           <div key={f.label}>
             <span className="text-on-surface-variant">{f.label}: </span>
+            {f.from !== null && f.from !== undefined && <><del className="text-on-surface-variant">{f.from}</del> <span aria-hidden="true">→</span> </>}
             <span className="font-semibold">{f.value}</span>
           </div>
         ))}

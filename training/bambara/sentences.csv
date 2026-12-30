@@ -1,0 +1,54 @@
+id,intent,bambara,french,expected
+001,search,N bɛ malo ɲini,Je cherche riz,riz
+002,search,I bɛ malo feere wa?,Vendez-vous riz ?,riz
+003,price,Malo sɔngɔ ye joli ye?,Combien coûte riz ?,riz
+004,search,N bɛ sukaro ɲini,Je cherche sucre,sucre
+005,search,N bɛ tulu ɲini,Je cherche huile,huile
+006,search,I bɛ tulu feere wa?,Vendez-vous huile ?,huile
+007,search,N bɛ safunɛ ɲini,Je cherche savon,savon
+008,price,Safunɛ sɔngɔ ye joli ye?,Combien coûte savon ?,savon
+009,search,N bɛ jaba ɲini,Je cherche oignon,oignon
+010,search,I bɛ jaba feere wa?,Vendez-vous oignon ?,oignon
+011,search,N bɛ bazin ɲini,Je cherche bazin,bazin
+012,search,N bɛ fini ɲini,Je cherche tissu,tissu
+013,search,I bɛ fini feere wa?,Vendez-vous tissu ?,tissu
+014,price,Fini sɔngɔ ye joli ye?,Combien coûte tissu ?,tissu
+015,search,N bɛ sabara ɲini,Je cherche chaussures,chaussures
+016,search,N bɛ telefɔni ɲini,Je cherche téléphone,téléphone
+017,search,I bɛ telefɔni feere wa?,Vendez-vous téléphone ?,téléphone
+018,search,N bɛ nɔnɔ ɲini,Je cherche lait,lait
+019,price,Nɔnɔ sɔngɔ ye joli ye?,Combien coûte lait ?,lait
+020,search,N bɛ te ɲini,Je cherche thé,thé
+021,search,I bɛ te feere wa?,Vendez-vous thé ?,thé
+022,search,N bɛ jɛgɛ ɲini,Je cherche poisson,poisson
+023,quantity,Kelen,1,1
+024,quantity,Fila,2,2
+025,quantity,Saba,3,3
+026,quantity,Naani,4,4
+027,quantity,Duuru,5,5
+028,quantity,Wɔɔrɔ,6,6
+029,quantity,Wolonwula,7,7
+030,quantity,Segin,8,8
+031,quantity,Kɔnɔntɔn,9,9
+032,quantity,Tan,10,10
+033,yes,Ɔwɔ,oui,yes
+034,yes,Ɔwɔ,oui,yes
+035,yes,Ɔwɔ,oui,yes
+036,yes,Ɔwɔ,oui,yes
+037,no,Ayi,non,no
+038,no,Ayi,non,no
+039,no,Ayi,non,no
+040,no,Ayi,non,no
+041,cancel,Ban,annuler,cancel
+042,cancel,N t'a fɛ tugun,je n'en veux plus,cancel
+043,more,Fɛn wɛrɛ,autre chose,more
+044,buy,N b'a fɛ ka san sisan,je veux acheter maintenant,buy
+045,remove,A bɔ,enlève-le,remove
+046,too_expensive,Sɔngɔ ka gelen,c'est cher,too_expensive
+047,repeat,Segin k'a fɔ,répète,repeat
+048,human,N bɛ mɔgɔ dɔ fɛ,je veux une personne,human
+049,delivery,A bɛ na tuma jumɛn?,ça arrive quand ?,delivery
+050,payment,N bɛ sara cogo di?,comment je paie ?,payment
+051,place,"Kalaban, sugu kɛrɛfɛ","Kalaban, sugu kɛrɛfɛ",place
+052,place,"Badalabugu, misiri kɛrɛfɛ","Badalabugu, misiri kɛrɛfɛ",place
+053,place,"Lafiabugu, lekɔli ɲɛfɛ","Lafiabugu, lekɔli ɲɛfɛ",place

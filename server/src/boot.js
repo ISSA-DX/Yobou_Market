@@ -116,14 +116,28 @@ try {
   process.exit(1);
 }
 
-// Seed if empty
-console.log('[boot] Running seedIfEmpty...');
-require('./seedIfEmpty.js');
+async function start() {
+  if (IS_POSTGRES) {
+    // Additive columns/tables this version needs (lib/schemaUpgrade.js).
+    const { prisma } = require('./prisma');
+    await require('./lib/schemaUpgrade').upgradeSchema((sql) => prisma.$executeRawUnsafe(sql));
+    console.log('[boot] Schema additions checked');
+  }
 
-// Boot the API
-console.log('[boot] Starting API...');
-const app = require('./index.js');
-const port = Number(process.env.PORT || 4000);
-app.listen(port, () => {
-  console.log(`[yobou] api listening on http://localhost:${port}`);
+  // Seed if empty
+  console.log('[boot] Running seedIfEmpty...');
+  require('./seedIfEmpty.js');
+
+  // Boot the API
+  console.log('[boot] Starting API...');
+  const app = require('./index.js');
+  const port = Number(process.env.PORT || 4000);
+  app.listen(port, () => {
+    console.log(`[yobou] api listening on http://localhost:${port}`);
+  });
+}
+
+start().catch((err) => {
+  console.error('[boot] start failed:', err.message);
+  process.exit(1);
 });

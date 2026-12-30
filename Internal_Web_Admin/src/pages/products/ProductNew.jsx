@@ -24,6 +24,7 @@ import ProductPublishedSuccess from '../../components/ProductPublishedSuccess';
 import DirtyGuardModal from '../../components/DirtyGuardModal';
 import { useApi, RetryError } from '../../useApi.jsx';
 import { useFormDraft } from '../../lib/useFormDraft';
+import { changedFields } from '../../lib/changedFields';
 import { t as translate, getLocale } from '../../i18n/core';
 
 const EMPTY_FORM = {
@@ -271,7 +272,7 @@ export default function ProductNew() {
 
   async function submit({ statusOverride } = {}) {
     const next = statusOverride ? { ...form, status: statusOverride } : form;
-    const normalized = {
+    const normalize = (next) => ({
       ...next,
       stock: Array.isArray(next.variants) && next.variants.length > 0 ? sumVariantStock(next.variants) : Number(next.stock) || 0,
       compareAtPriceCents: next.compareAtPriceCents ?? null,
@@ -292,7 +293,8 @@ export default function ProductNew() {
       dealEndsAt: next.dealEndsAt || null,
       homePinOrder: next.homePinOrder === '' || next.homePinOrder == null
         ? null : Math.max(0, Math.trunc(Number(next.homePinOrder) || 0)),
-    };
+    });
+    const normalized = normalize(next);
     const fieldErrors = validate(normalized);
     if (Object.keys(fieldErrors).length) {
       setErrors(fieldErrors);
@@ -322,7 +324,10 @@ export default function ProductNew() {
     setErr('');
     try {
       const result = isEdit
-        ? await api(`/api/products/${id}`, { method: 'PATCH', body: normalized })
+        ? await api(`/api/products/${id}`, {
+          method: 'PATCH',
+          body: changedFields(normalize({ ...EMPTY_FORM, ...JSON.parse(initialFormRef.current || '{}') }), normalized),
+        })
         : await api('/api/products/admin', { method: 'POST', body: normalized });
       const saved = result?.product || { ...normalized, id, name: normalized.name };
       clearDraft();
