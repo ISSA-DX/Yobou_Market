@@ -450,3 +450,50 @@ Not run: the real models, a GPU, Google Colab, a real face, Bambara lips.
 ### Next steps
 - NS-025 [P1] Ask MuseTalk's authors and the HDTF owners about business use before the clips go to customers.
 - NS-026 [P2] Find why the Cloudflare "Workers Builds" check fails, or disconnect it if unused.
+
+---
+
+## Entry 008 — 2026-12-30 — Kan understands customers better and can get a real voice
+- Commit(s): the commit adding this entry · PR: #55 (open) · Branch: feat/admin-control-partner-limits
+- Type: feature, fix, docs
+- Areas: shopper, docs, training
+- Author: Claude (AI assistant), for Issa
+
+### What changed
+- `brain.js` + `training/brain`: a small trained model that understands free
+  sentences on the phone, without a network or a key; an exam to measure it.
+- New answers: the cheapest first or within a budget, "where is my order",
+  "can I look first", quality, naming the next product directly.
+- Numbers: « wolonwula » (7), prices in thousands, phone numbers said two by
+  two in Bambara or French; misheard product words are recognised.
+- `public/voix.html` + `training/voice`: recording studio for Kan's voice and
+  for customer sentences. Next sentences are fetched early.
+- Removed: the MuseTalk kit and the filmed-person option.
+
+### Why
+The owner chose the drawn seller as the only face and asked for a better
+voice and better answers to customers' needs.
+
+### Key files
+`src/pages/voice/{brain,dialogue,speech,phrases}.js`, `training/brain`, `training/voice`, `docs/BAMBARA-MODEL.md`.
+
+### Verification
+Unit tests 73/73, both web builds, browser purchase by voice and by touch.
+Exam of 66 unseen sentences: 32 % before, 79 % after. 3,569 real Bambara
+sentences: no accidental order. Studio tested with a simulated microphone,
+from recording to the app playing the files.
+Not tested: real customers, real speech, a real phone. All new Bambara is a
+draft marked "low": a native speaker must correct it.
+
+### Decisions and notes
+- Fixed: « everyday » uses of mɔgɔ/ban no longer call a person or empty the
+  basket; "last time you took…" was said about the wrong product.
+- mobili means car, not telephone: corrected in the product words.
+
+### Status of earlier next steps
+- NS-024, NS-025: dropped, no filmed person.
+- Others: unchanged.
+
+### Next steps
+- NS-027 [P1] A Bambara-speaking woman records `voix.html`; install the file.
+- NS-028 [P1] Ten real customers try Kan; what she gets wrong goes into `training/brain/exam.mjs`.

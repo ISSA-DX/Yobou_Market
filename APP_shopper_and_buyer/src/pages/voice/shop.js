@@ -96,6 +96,8 @@ export function createApiShop({ api, ensureSession, onBasketChange = () => {} })
       }
       return { ok: true, order: await send() };
     },
+    /** Where the latest order is, from the server — never guessed. */
+    async orderStatus() { return { ok: true, status: (await api('/api/orders?limit=1')).orders?.[0]?.status || null }; },
     async cancelOrder({ orderId }) { await api(`/api/orders/${orderId}/cancel`, { method: 'POST', body: {} }); },
   };
 
@@ -152,6 +154,7 @@ export function createDemoShop({ delay = 0 } = {}) {
     clearBasket: () => { lines = []; },
     placeOrder: () => { lines = []; return { ok: true, demo: true }; },
     cancelOrder: () => null,
+    orderStatus: () => ({ status: null }),
   };
   return {
     basket: async () => lines,

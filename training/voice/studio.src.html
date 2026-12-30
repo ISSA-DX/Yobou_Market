@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>La voix de Kan</title>
+<style>
+:root{--ink:#f7f3ea;--quiet:#b9c3d9;--bg:#0a1f44;--card:#13305f;--gold:#e0b95a;--go:#c2410c;--ok:#34d399}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px 16px 32px}
+main{width:100%;max-width:520px;flex:1;display:flex;flex-direction:column}h1{font-size:26px;margin:8px 0;line-height:1.2}p{margin:8px 0}.quiet{color:var(--quiet)}
+button{font:700 17px system-ui;border:0;border-radius:14px;padding:14px 18px;min-height:52px;background:var(--card);color:var(--ink);cursor:pointer}button:disabled{opacity:.35}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.main{background:var(--go);width:100%}input[type=text],textarea{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #6f83ad;background:#0d2650;color:var(--ink)}label{display:block;margin:14px 0}
+.check{display:flex;gap:12px;align-items:flex-start}.check input{width:24px;height:24px;flex:none;margin-top:2px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tabs button{padding:10px 4px;font-size:15px;line-height:1.25}.tabs [aria-pressed=true]{background:var(--gold);color:#1b1405}.tabs small{display:block;font-weight:500}
+.bar{height:8px;border-radius:9px;background:var(--card);margin:14px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.card{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:18px 0;min-height:230px}.bm{font-size:30px;line-height:1.3;font-weight:800;margin:0}.fr{color:var(--quiet);margin-top:12px}
+.rec{width:104px;height:104px;border-radius:50%;background:var(--go);margin:8px auto;display:grid;place-items:center;padding:0;font-size:16px;box-shadow:0 0 0 calc(var(--l,0)*26px) #c2410c55}.rec.on{background:#dc2626}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.msg{min-height:26px;text-align:center;color:var(--gold)}[hidden]{display:none!important}
+</style></head><body><main>
+<section id="intro"><h1>Prêtez votre voix à Kan</h1>
+<p>Kan est la vendeuse qui parle bambara dans l'application Yobou. Vous lisez de courtes phrases, une par une. Vous pouvez vous arrêter et reprendre plus tard.</p>
+<p class="quiet">Lieu calme, téléphone à une main de la bouche, voix souriante, comme au marché. Si une phrase est mal écrite, corrigez-la puis dites la bonne.</p>
+<label>Votre prénom<input type="text" id="who" autocomplete="given-name" maxlength="40"></label>
+<label class="check"><input type="checkbox" id="agree"><span>J'ai 18 ans ou plus. J'accepte que Yobou utilise ma voix dans l'application et pour entraîner la reconnaissance du bambara. Je peux demander qu'on l'efface.</span></label>
+<button class="main" id="begin" disabled>Commencer</button><p class="msg" id="err"></p></section>
+<section id="studio" hidden style="display:flex;flex-direction:column;flex:1">
+<div class="tabs" id="tabs"></div><div class="bar"><i id="done"></i></div>
+<div class="card"><p class="bm" id="bm" lang="bm"></p><textarea id="edit" lang="bm" rows="3" hidden aria-label="Corriger la phrase"></textarea><p class="fr" id="fr"></p></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<button class="rec" id="rec">Parler</button>
+<div class="row"><button id="prev">Retour</button><button id="hear">Écouter</button><button id="next">Suivant</button></div>
+<div class="row" style="grid-template-columns:1fr 1fr"><button id="fix">Corriger le texte</button><button id="save">Enregistrer le fichier</button></div>
+<p class="quiet" style="text-align:center;font-size:15px">Tout reste sur ce téléphone. Envoyez ensuite le fichier à Issa.</p></section>
+</main><script>
+const LISTS=/*DATA*/[];
+const $=(id)=>document.getElementById(id);let tab=0,at=0,stream,ctx,recorder,recording=false,player;const have=new Set();const texts={};
+// Clips are kept on the phone, so closing the page loses nothing.
+const db=new Promise((ok,no)=>{const r=indexedDB.open('kan-voice',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const store=async(mode,f)=>{const t=(await db).transaction('clips',mode);const q=f(t.objectStore('clips'));return new Promise((ok,no)=>{t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)})};
+const item=()=>LISTS[tab].items[at],key=(i=item(),t=tab)=>LISTS[t].folder+'/'+i.file;
+const say=(t)=>{$('msg').textContent=t};
+function draw(){const i=item();$('bm').textContent=texts[key()]||i.bm;$('fr').textContent=i.fr;const n=LISTS[tab].items.filter((x)=>have.has(key(x))).length;$('done').style.width=100*n/LISTS[tab].items.length+'%';
+ $('tabs').innerHTML='';LISTS.forEach((l,k)=>{const b=document.createElement('button');b.setAttribute('aria-pressed',k===tab);b.append(l.name);const s=document.createElement('small');s.textContent=l.items.filter((x)=>have.has(key(x,k))).length+' / '+l.items.length;b.append(s);b.onclick=()=>{tab=k;first();};$('tabs').append(b)});
+ $('hear').disabled=!have.has(key());$('prev').disabled=at===0;$('rec').textContent=recording?'Fini':have.has(key())?'Refaire':'Parler';$('rec').classList.toggle('on',recording);$('save').disabled=!have.size;$('edit').hidden=true;$('bm').hidden=false;$('fix').textContent='Corriger le texte'}
+function first(){const k=LISTS[tab].items.findIndex((x)=>!have.has(key(x)));at=k<0?0:k;say('');draw()}
+const go=(d)=>{if(recording)return;at=Math.max(0,Math.min(LISTS[tab].items.length-1,at+d));say('');draw()};
+// Sound → 24 kHz mono, silence cut at both ends, even loudness → WAV.
+async function clean(blob){const a=await ctx.decodeAudioData(await blob.arrayBuffer());const off=new OfflineAudioContext(1,Math.max(1,Math.ceil(a.duration*24000)),24000);const s=off.createBufferSource();s.buffer=a;s.connect(off.destination);s.start();const d=(await off.startRendering()).getChannelData(0);
+ let peak=0;for(const v of d)peak=Math.max(peak,Math.abs(v));if(peak<.02)return null;const lim=peak*.06;let b=0,e=d.length-1;while(b<e&&Math.abs(d[b])<lim)b++;while(e>b&&Math.abs(d[e])<lim)e--;b=Math.max(0,b-1900);e=Math.min(d.length,e+3400);const n=e-b;if(n<4800)return null;
+ const g=.89/peak,v=new DataView(new ArrayBuffer(44+n*2)),w=(o,x)=>[...x].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,24000,true);v.setUint32(28,48000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[b+i]*g))*32767,true);return new Uint8Array(v.buffer)}
+async function toggle(){if(recording){recorder.stop();return}
+ player?.pause();const chunks=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=(e)=>chunks.push(e.data);const k=key();
+ recorder.onstop=async()=>{recording=false;clearTimeout(limit);try{const wav=await clean(new Blob(chunks,{type:recorder.mimeType}));if(!wav){say('Trop bas ou trop court. Encore une fois.');draw();return}
+  await store('readwrite',(s)=>s.put(wav,k));have.add(k);say('');if(at<LISTS[tab].items.length-1)at++;else say('Cette partie est finie. Merci !');draw()}catch(e){say("L'enregistrement n'a pas marché. Encore une fois.");draw()}};
+ const limit=setTimeout(()=>recorder.state==='recording'&&recorder.stop(),20000);recorder.start();recording=true;say('Parlez, puis touchez « Fini ».');draw()}
+const crcT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});const crc=(b)=>{let c=~0;for(const x of b)c=crcT[(c^x)&255]^(c>>>8);return~c>>>0};
+function zip(files){const out=[],dir=[];let pos=0;const enc=new TextEncoder();for(const[name,data]of files){const n=enc.encode(name),c=crc(data);const h=(sig,extra)=>{const len=(sig===0x04034b50?30:46),v=new DataView(new ArrayBuffer(len));let o=0;const u4=(x)=>{v.setUint32(o,x,true);o+=4},u2=(x)=>{v.setUint16(o,x,true);o+=2};u4(sig);if(len===46)u2(20);u2(20);u2(0x800);u2(0);u2(0);u2(33);u4(c);u4(data.length);u4(data.length);u2(n.length);u2(0);if(len===46){u2(0);u2(0);u2(0);u4(0);u4(extra)}return new Uint8Array(v.buffer)};
+  out.push(h(0x04034b50),n,data);dir.push(h(0x02014b50,pos),n);pos+=30+n.length+data.length}
+ const size=dir.reduce((s,x)=>s+x.length,0),v=new DataView(new ArrayBuffer(22));v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,size,true);v.setUint32(16,pos,true);return new Blob([...out,...dir,new Uint8Array(v.buffer)],{type:'application/zip'})}
+async function save(){const files=[];for(const k of[...have].sort())files.push([k+'.wav',await store('readonly',(s)=>s.get(k))]);
+ files.push(['texts.json',new TextEncoder().encode(JSON.stringify({speaker:$('who').value.trim(),agreed:true,date:new Date().toISOString().slice(0,10),corrected:texts},null,1))]);
+ const a=document.createElement('a');a.href=URL.createObjectURL(zip(files));a.download='voix-kan-'+($('who').value.trim().normalize('NFD').replace(/[^a-zA-Z0-9]+/g,'')||'x')+'.zip';a.click();say(files.length-1+' phrases dans le fichier.')}
+const ready=()=>{$('begin').disabled=!($('who').value.trim()&&$('agree').checked)};$('who').oninput=$('agree').onchange=ready;
+const keep=()=>{try{localStorage.setItem('kan-texts',JSON.stringify(texts));localStorage.setItem('kan-who',$('who').value.trim())}catch{}};
+$('begin').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}});ctx=new AudioContext();const an=ctx.createAnalyser();an.fftSize=512;ctx.createMediaStreamSource(stream).connect(an);const b=new Uint8Array(512);setInterval(()=>{an.getByteTimeDomainData(b);let m=0;for(const x of b)m=Math.max(m,Math.abs(x-128)/128);$('rec').style.setProperty('--l',recording?m.toFixed(2):0)},60);
+ for(const k of await store('readonly',(s)=>s.getAllKeys()))have.add(k);keep();$('intro').hidden=true;$('studio').hidden=false;first()}catch(e){$('err').textContent="Autorisez le micro pour continuer. Sur téléphone, ouvrez la page avec Chrome."}};
+$('rec').onclick=toggle;$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('save').onclick=save;
+$('hear').onclick=async()=>{if(recording)return;player=new Audio(URL.createObjectURL(new Blob([await store('readonly',(s)=>s.get(key()))],{type:'audio/wav'})));player.play()};
+$('fix').onclick=()=>{const e=$('edit');if(e.hidden){e.value=$('bm').textContent;e.hidden=false;$('bm').hidden=true;$('fix').textContent='Garder ce texte';e.focus()}else{const t=e.value.trim();if(t&&t!==item().bm)texts[key()]=t;else delete texts[key()];keep();draw()}};
+try{Object.assign(texts,JSON.parse(localStorage.getItem('kan-texts')||'{}'));$('who').value=localStorage.getItem('kan-who')||'';}catch{}
+</script></body></html>

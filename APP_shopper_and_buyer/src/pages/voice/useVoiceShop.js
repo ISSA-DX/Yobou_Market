@@ -33,10 +33,13 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
   useEffect(() => () => { gen.current += 1; speech.stop(); }, [speech]);
 
   async function speak(g, effects) {
-    for (const e of effects || []) {
+    const lines = (effects || []).map((e) => [e, e.type === 'speak' ? PHRASES[e.key] : e.type === 'say' ? e : null]).filter(([, p]) => p);
+    for (const [i, [e, p]] of lines.entries()) {
       if (!alive(g)) return;
-      const p = e.type === 'speak' ? PHRASES[e.key] : e.type === 'say' ? e : null;
-      if (!p) continue;
+      // The next lines are fetched while this one is heard, so she never
+      // stops to think in the middle of an answer; then she takes a breath.
+      if (!muted.current) speech.prepare?.(lines.slice(i, i + 3).map(([, x]) => x));
+      if (i && !muted.current) { await new Promise((r) => setTimeout(r, 160)); if (!alive(g)) return; }
       const s = sess.current;
       const about = [...s.results, ...s.basket.map((i) => i.product).filter(Boolean), ...(s.suggestion ? [s.suggestion.product] : []), ...(e.product ? [e.product] : [])]
         .find((x) => p.bm.includes(x.name));
@@ -85,6 +88,14 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
     return true;
   }
 
+  /** « Something cheap »: what is on sale now, the smallest prices first. */
+  async function cheapest() {
+    const all = (await catalogue.list().catch(() => [])).filter((p) => stockState(p) !== 'out');
+    const s = applySearchResults(sess.current, all, false, '');
+    sync({ ...s, results: s.results.slice(0, 3) });
+    return true;
+  }
+
   async function act(g, action) {
     setPhase('acting');
     const result = await shop.perform(action);
@@ -113,6 +124,7 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
     if (special('navigate')) { navigate(special('navigate').to); gen.current += 1; return false; }
     if (special('search')) {
       setPhase('thinking');
+      if (special('search').cheapest) return cheapest();
       if (!(await search(special('search').query, hint)) && alive(g)) { speech.chime('trouble'); await speak(g, [{ type: 'speak', key: 'problem' }]); }
       return true;
     }

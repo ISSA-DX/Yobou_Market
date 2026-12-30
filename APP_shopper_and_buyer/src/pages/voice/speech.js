@@ -5,11 +5,13 @@
 //             3. nothing → the screen's pictures and buttons still work
 // Speaking    1. Issa's recordings  2. server Bambara voice  3. AI sample
 //             4. the phone's own French voice reading Bambara
+// Prices, numbers and phone numbers are put together from recorded words when
+// voice-prompts/words.json exists (training/voice): a real voice there too.
 //
 // `onLevel(0…1, shape)` follows the sound in real time; the drum and the lips
 // draw it. shape: -1 rounded mouth (o, u) … 1 wide mouth (i, e).
-// `filmed(name)` plays the real person saying a fixed line, when filmed.
-import { utteranceFor, saysOwo, norm, stockState } from './dialogue.js';
+import { spoken } from './phrases.js';
+import { utteranceFor, hear, saysOwo, norm, stockState } from './dialogue.js';
 
 const BASE = import.meta.env?.BASE_URL || '/';
 const API = import.meta.env?.VITE_API_BASE || '';
@@ -20,7 +22,7 @@ const isNative = () => Boolean(window.Capacitor?.isNativePlatform?.());
 // The phone's French voice says Bambara letters it knows.
 export const sayable = (t) => String(t || '').replace(/ɛ/g, 'è').replace(/Ɛ/g, 'È').replace(/ɔ/g, 'o').replace(/Ɔ/g, 'O').replace(/ɲ/gi, 'gn').replace(/ŋ/gi, 'ng');
 
-export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHeard = () => {}, filmed = () => null }) {
+export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHeard = () => {} }) {
   let services = { listen: false, speak: false, understand: false };
   let stopCurrent = null; let ctx = null;
   const missing = new Set(); // recordings that do not exist: ask only once
@@ -109,18 +111,47 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
     });
   }
 
+  // One request per sentence, shared by whoever asks first.
+  function serverClip(bm) {
+    const text = spoken(bm);
+    if (!clips.has(text)) {
+      const clip = fetch(`${API}/api/voice/speak`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` }, body: JSON.stringify({ text }),
+      }).then((res) => (res.ok ? res.blob() : Promise.reject(new Error(String(res.status))))).then((b) => URL.createObjectURL(b));
+      clips.set(text, clip);
+      clip.catch(() => clips.delete(text));
+    }
+    return clips.get(text);
+  }
   async function serverVoice(text, rate) {
     if (!services.speak) return false;
+    try { return await play(await serverClip(text), rate ? rate / 0.88 : 1); } catch { return false; }
+  }
+
+  // --- Recorded words, put together: « a sɔngɔ ye dɔrɔmɛ » + « kɛmɛ » + … ---
+  let words = null; // Map: folded words → file
+  async function loadWords() {
     try {
-      if (!clips.has(text)) {
-        const res = await fetch(`${API}/api/voice/speak`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` }, body: JSON.stringify({ text }),
-        });
-        if (!res.ok) return false;
-        clips.set(text, URL.createObjectURL(await res.blob()));
-      }
-      return await play(clips.get(text), rate ? rate / 0.88 : 1);
-    } catch { return false; }
+      const res = await fetch(`${BASE}voice-prompts/words.json`);
+      if (res.ok && /json/.test(res.headers.get('content-type') || '')) words = new Map(Object.entries(await res.json()).map(([w, f]) => [norm(w), f]));
+    } catch { /* not recorded yet */ }
+  }
+  /** Files that say this whole sentence, longest pieces first, or null. */
+  function pieces(sentence) {
+    const w = norm(sentence).split(/[^a-z0-9]+/).filter(Boolean); const out = [];
+    for (let i = 0; i < w.length;) {
+      let n = Math.min(8, w.length - i);
+      while (n && !words.has(w.slice(i, i + n).join(' '))) n -= 1;
+      if (!n) return null;
+      out.push(words.get(w.slice(i, i + n).join(' '))); i += n;
+    }
+    return out.length ? out : null;
+  }
+  async function recorded(bm, rate) {
+    const files = words && pieces(spoken(bm));
+    if (!files) return false;
+    for (const f of files) { const ok = await play(`${BASE}voice-prompts/${f}`, rate ? rate / 0.88 : 1); if (ok !== true) return ok; }
+    return true;
   }
 
   /** Say one line. `blocked` = the browser wants a tap first. */
@@ -132,16 +163,25 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
       if (ok === false) missing.add(src);
       return ok;
     };
-    const film = () => {
-      const f = audio && filmed(audio.replace(/\.\w+$/, ''), rate ? rate / 0.88 : 1);
-      if (!f) return false;
-      return interruptible((done) => { const quiet = speakingLevel(); f.done.then(done); return () => { quiet(); f.stop(); }; });
-    };
-    for (const attempt of [film, () => clip('voice-prompts'), () => serverVoice(bm, rate), () => clip('voice-prompts-sample'), () => deviceVoice(bm, rate)]) {
+    // « Riz 25 kg. A sɔngɔ ye … »: the name by the computer voice, the price
+    // by the recorded one.
+    if (words && !audio) {
+      const parts = bm.match(/[^.?!]+[.?!]*/g) || [bm];
+      if (parts.length > 1 && parts.some((p) => pieces(spoken(p)))) {
+        for (const p of parts) { const ok = p.trim() ? await say({ bm: p.trim(), rate }) : true; if (ok !== true) return ok; }
+        return true;
+      }
+    }
+    for (const attempt of [() => clip('voice-prompts'), () => recorded(bm, rate), () => serverVoice(bm, rate), () => clip('voice-prompts-sample'), () => deviceVoice(bm, rate)]) {
       const ok = await attempt();
       if (ok !== false) return ok === undefined ? 'stopped' : ok;
     }
     return false;
+  }
+  /** Fetch the next lines early (only those the computer voice will say). */
+  function prepare(lines) {
+    if (!services.speak) return;
+    for (const { bm, audio } of lines) if ((!audio || missing.has(`${BASE}voice-prompts/${audio}`)) && !(words && pieces(spoken(bm)))) serverClip(bm).catch(() => {});
   }
 
   /** Short sounds that need no words: your turn · done · trouble. */
@@ -238,9 +278,11 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
   async function interpret({ bm, fr }, session, { onThinking, talk, products }) {
     const raw = bm || fr;
     const t = norm(raw);
+    const names = new Set(products.flatMap((p) => norm(p.name).split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !/^\d+$/.test(w))));
+    const own = () => ({ text: hear(raw, session, names), hint: fr ? { fr } : undefined });
     const strict = ['summary', 'cancelOrderAsk'].includes(session.step);
     if ((strict && saysOwo(t)) || /^(ban|ayi|owo|awo|san|mogo|segin)$/.test(t) || !services.understand) {
-      return { text: raw, hint: fr ? { fr } : undefined };
+      return own();
     }
     onThinking();
     try {
@@ -253,16 +295,16 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
       const u = await api('/api/voice/understand', { method: 'POST', body: { text: raw, french: fr || undefined, step: session.step, options, facts, talk } });
       if (u.intent === 'question' && u.reply) return { text: raw, reply: u.reply };
       return { text: utteranceFor(u, session) || raw, hint: { fr: u.query || fr, en: u.queryEn } };
-    } catch { return { text: raw, hint: fr ? { fr } : undefined }; }
+    } catch { return own(); }
   }
 
   return {
-    say, listen, chime,
+    say, listen, chime, prepare,
     stop() { stopCurrent?.(); },
     /** The customer tapped while talking: take what was said so far. */
     finishTurn() { finishEarly?.(); },
     unlock() { try { audioContext(); } catch { /* noop */ } },
     canHear: () => services.listen || Boolean(recognition()),
-    async connect() { try { services = await api('/api/voice/status'); } catch { /* keep phone services */ } },
+    async connect() { loadWords(); try { services = await api('/api/voice/status'); } catch { /* keep phone services */ } },
   };
 }

@@ -16,7 +16,7 @@ cannot read always knows whose turn it is and what is happening, from movement, 
 
 The outer ring has five parts that light up on the way to the order: product, basket, phone, place, ordered.
 
-**Face.** On the voice screen a person appears on the drum skin (`face`): drawn, or filmed. See VOICE-FACE.md.
+**Face.** On the voice screen a drawn market seller appears on the drum skin (`face`, KanFace.jsx). She is the only face of the assistant (Issa, 2026-12-30).
 She looks up when thinking, raises her brows when listening, smiles when it is done.
 
 **Pieces**

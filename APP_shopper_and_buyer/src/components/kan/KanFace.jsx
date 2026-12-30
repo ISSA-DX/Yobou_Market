@@ -1,13 +1,11 @@
-import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useId, useImperativeHandle, useRef } from 'react';
 
 /**
  * The person inside the drum: an illustrated market seller whose lips follow
- * the sound, or — when public/voice-face/manifest.json exists — a filmed real
- * person (docs/VOICE-FACE.md). She blinks, listens with her head tilted, looks
- * up when thinking, smiles when it is done.
+ * the sound. She blinks, listens with her head tilted, looks up when
+ * thinking, smiles when it is done.
  *
  * ref.setLevel(open 0…1, shape -1 round … 1 wide) moves the mouth, no re-render.
- * ref.playClip(src) plays a filmed sentence with its own sound.
  */
 const r = (n) => n.toFixed(1);
 // Lips from two numbers. Centre 100,119.
@@ -63,56 +61,16 @@ function Drawn({ state, lips, inside }) {
   );
 }
 
-let manifestPromise;
-const BASE = import.meta.env?.BASE_URL || '/';
-/** The filmed person, or null. Asked once; a missing file is the normal case. */
-export function loadPresenter() {
-  manifestPromise ||= fetch(`${BASE}voice-face/manifest.json`)
-    .then((res) => (res.ok && /json/.test(res.headers.get('content-type') || '') ? res.json() : null)).catch(() => null)
-    .then((m) => (m?.idle && m?.talk ? { ...m, sentences: new Set(m.sentences || []) } : null));
-  return manifestPromise;
-}
-
-const KanFace = forwardRef(function KanFace({ state, presenter }, ref) {
-  const lips = useRef(null); const inside = useRef([]); const clip = useRef(null); const loops = useRef({});
-  const [filmed, setFilmed] = useState(false); // a filmed sentence is on screen
-  const [broken, setBroken] = useState(false);
+const KanFace = forwardRef(function KanFace({ state }, ref) {
+  const lips = useRef(null); const inside = useRef([]);
   const smile = SMILE[state] ?? 0.35;
-  const real = presenter && !broken;
-
   useImperativeHandle(ref, () => ({
     setLevel(open, shape = 0) {
       if (!lips.current) return;
       const m = mouth(open, shape, open > 0.05 ? 0.2 : smile);
       lips.current.setAttribute('d', m.lips); inside.current.forEach((el) => el?.setAttribute('d', m.inside));
     },
-    /** → true finished · false cannot play · 'blocked' needs a tap · call stop() to interrupt */
-    playClip(name, rate = 1) {
-      const v = clip.current;
-      if (!real || !v || !presenter.sentences.has(name)) return null;
-      v.src = `${BASE}voice-face/${name}.mp4`; v.playbackRate = rate;
-      let end; let over = false; const done = new Promise((res) => { end = (x) => { if (over) return; over = true; v.onended = v.onerror = v.onplaying = null; v.pause(); setFilmed(false); res(x); }; });
-      v.onplaying = () => setFilmed(true); v.onended = () => end(true); v.onerror = () => end(false);
-      v.play().catch((e) => end(e?.name === 'NotAllowedError' ? 'blocked' : false));
-      return { done, stop: () => end(undefined) };
-    },
-  }), [real, presenter, smile]);
-
-  // Speaking without a filmed sentence (prices, names): the talking loop.
-  const loop = state === 'speaking' ? 'talk' : 'idle';
-  useEffect(() => {
-    for (const [k, v] of Object.entries(loops.current)) { if (!v) continue; if (k === loop && !filmed) v.play().catch(() => {}); else v.pause(); }
-  }, [loop, filmed, real]);
-
-  if (!real) return <Drawn state={state} lips={lips} inside={inside} />;
-  return (
-    <span className="kan-film">
-      {['idle', 'talk'].map((k) => (
-        <video key={k} ref={(el) => { loops.current[k] = el; }} src={`${BASE}voice-face/${presenter[k]}`} muted loop playsInline autoPlay={k === loop} preload="auto"
-          className={k === loop && !filmed ? 'is-on' : ''} onError={() => setBroken(true)} />
-      ))}
-      <video ref={clip} playsInline preload="none" className={filmed ? 'is-on' : ''} />
-    </span>
-  );
+  }), [smile]);
+  return <Drawn state={state} lips={lips} inside={inside} />;
 });
 export default KanFace;

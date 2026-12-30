@@ -211,7 +211,7 @@ function Stage({ v }) {
   }
 }
 
-export default function VoiceScreen({ speech, shop, catalogue, navigate, session, drum, heardRef, onLeave, presenter = null }) {
+export default function VoiceScreen({ speech, shop, catalogue, navigate, session, drum, heardRef, onLeave }) {
   const v = useVoiceShop({ speech, shop, catalogue, navigate, session });
   v.go = (to) => { speech.stop(); navigate(to); };
   heardRef.current = v.setHeard;
@@ -236,7 +236,7 @@ export default function VoiceScreen({ speech, shop, catalogue, navigate, session
 
       <div className="flex-1 w-full max-w-5xl mx-auto px-4 pb-28 lg:grid lg:grid-cols-[360px_1fr] lg:gap-10 lg:items-start">
         <section className={`text-center ${alone ? 'pt-[6vh] lg:col-span-2' : 'pt-1 lg:sticky lg:top-6'}`}>
-          <KanVoice ref={drum} face presenter={presenter} state={v.phase} size={alone ? 'hero' : 'stage'} progress={PROGRESS[s.step] || 0} onClick={v.touch}
+          <KanVoice ref={drum} face state={v.phase} size={alone ? 'hero' : 'stage'} progress={PROGRESS[s.step] || 0} onClick={v.touch}
             label={v.phase === 'listening' ? translate('Listening — touch when you have finished') : v.phase === 'speaking' ? translate('Speaking — touch to answer') : translate('Touch to speak')} />
           <div className="min-h-[5.5rem] mt-3 max-w-md mx-auto">
             {v.heard && v.phase !== 'speaking'

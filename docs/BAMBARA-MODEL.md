@@ -1,7 +1,30 @@
 # Bambara speech: what exists, what we use, how we train ours
 Checked 2026-12-30.
 
-## Short way (use this first)
+## Kan's own brain (understanding)
+A small model we train ourselves (`src/pages/voice/brain.js`, 78 KB): it turns a sentence into one of 27 meanings, on the
+phone, with no network and no key. `dialogue.js` still decides, and only the customer's own « ɔwɔ » places an order.
+
+| Whole assistant, offline | Before | Now |
+|---|---|---|
+| Right action, 66 sentences never used in training (`exam2.mjs`) | 32 % | 79 %, then 80 % after two fixes found there |
+| Same, 10 % / 20 % of the sound misheard | 25 % / 22 % | 66 % / 56 % |
+| 3,569 real Bambara sentences said at the read-back: orders placed by accident | 0 | 0 |
+| … baskets emptied by accident | 29 | 7 |
+
+The exam sentences are drafts written with an AI, not recordings of customers: real shoppers will be harder. The real
+sentences are the test part of Bayelemabaga (RobotsMali, CC-BY-SA-4.0); used for testing only, not shipped or trained on.
+
+To teach her: put sentences she got wrong in `training/brain/exam.mjs`, similar ones in `sentences.mjs`, then
+`node training/brain/train.mjs && node training/brain/school.mjs --wrong`; write new unseen ones in `exam2.mjs`.
+
+## Kan's voice
+Djelia has one voice, `moussa`, a man; Kan is a woman. So a woman records her: `/voix.html` in the app (or the file itself,
+opened in Chrome) shows each sentence, records, and saves one file. `python training/voice/install.py <file>` puts it in the
+app; prices and phone numbers are then assembled from her recorded numbers. Product names still use the computer voice.
+After changing `phrases.js` run `node training/voice/build.mjs`.
+
+## Short way for the ears
 Djelia (https://docs.djelia.cloud) sells a Bambara API: speech → text, text → speech, translation
 Bambara/French/English. Create a key, set `DJELIA_API_KEY` on the API server, done. Its site lists
 $0.07 per minute of listening, $0.06 per 1,000 characters spoken, $0.05 per 1,000 translated.
@@ -51,6 +74,4 @@ Keep Omnilingual ASR as the challenger. What nobody has is *market* speech, and 
 5. `python evaluate.py out/test.jsonl …` for Djelia, soloba and ours. Go live only if ours wins **and FALSE YES is 0**.
 6. `serve.py` puts it online; set `VOICE_ASR_URL`. The app does not change.
 
-**Voice.** Fastest good voice: Issa (or a hired speaker, with a contract) records the 71 fixed phrases in `phrases.js`
-into `public/voice-prompts/`. A trained voice needs 5–10 h of one speaker and a base model whose licence allows business use.
-Check that licence before starting.
+The « Clients » part of the recording studio collects exactly the recordings step 2 needs.

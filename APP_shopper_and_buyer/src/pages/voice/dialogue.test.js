@@ -350,7 +350,7 @@ test('v5 thousands of random conversations: never an order without ɔwɔ at the 
     'nimɔrɔ yɛlɛma', 'livraison', 'zzz', 'aide', 'autre chose', 'c est tout', 'retire'];
   let seed = 7; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   let placed = 0;
-  for (let c = 0; c < 3000; c++) {
+  for (let c = 0; c < 4000; c++) {
     shop = fakeShop();
     // Every other customer is a returning one, so many reach the read-back.
     let s = createSession({ step: 'seek', greeted: true, ...(c % 2 ? { phone: '70123456', quartier: 'Kalaban' } : {}) });

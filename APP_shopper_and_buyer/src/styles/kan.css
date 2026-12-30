@@ -86,9 +86,7 @@ button.kan:focus-visible { outline: 3px solid var(--kan-gold-light); outline-off
 .kan-with-face.kan-hero { width: min(82vw, 350px, 46vh); }
 .kan-with-face.kan-stage { width: 196px; height: 196px; }
 .kan-facehole { position: absolute; inset: 19.5%; border-radius: 50%; overflow: hidden; display: block; background: var(--kan-gold-light); }
-.kan-person, .kan-film, .kan-film video { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
-.kan-film video { object-fit: cover; opacity: 0; transition: opacity .16s linear; }
-.kan-film video.is-on { opacity: 1; }
+.kan-person { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
 .kan-head, .kan-look, .kan-brows { transform-box: view-box; transition: transform .45s var(--ease-out-expo); }
 .kan-head { transform-origin: 100px 140px; animation: kan-sway 6s ease-in-out infinite; }
 .kan-eyes { transform-box: view-box; transform-origin: 100px 94px; animation: kan-blink 4.6s infinite; }
