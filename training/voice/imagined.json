@@ -1,0 +1,185 @@
+{
+ "wait": [
+  {
+   "mean": "whatSeek",
+   "bm": "I mako bɛ mun ɲini bi?",
+   "from": [
+    "I mako bɛ mun na?",
+    "I bɛ mun ɲini bi?"
+   ],
+   "score": -0.96
+  },
+  {
+   "mean": "whatSeek",
+   "bm": "I b'a fɛ ka mun di i ma bi?",
+   "from": [
+    "I b'a fɛ ka mun san?",
+    "N bɛ mun di i ma bi?"
+   ],
+   "score": -0.97
+  },
+  {
+   "mean": "whatSeek",
+   "bm": "I b'a fɛ ka mun ɲini bi?",
+   "from": [
+    "I b'a fɛ ka mun san?",
+    "I bɛ mun ɲini bi?"
+   ],
+   "score": -0.98
+  },
+  {
+   "mean": "whichOne",
+   "bm": "I bɛ jumɛn di i ma?",
+   "from": [
+    "I bɛ jumɛn fɛ?",
+    "N bɛ jumɛn di i ma?"
+   ],
+   "score": -0.87
+  },
+  {
+   "mean": "whichOne",
+   "bm": "N bɛ jumɛn di i ye?",
+   "from": [
+    "N bɛ jumɛn di i ma?",
+    "Jumɛn ka di i ye?"
+   ],
+   "score": -0.94
+  },
+  {
+   "mean": "whichOne",
+   "bm": "N bɛ jumɛn fɛ?",
+   "from": [
+    "N bɛ jumɛn di i ma?",
+    "I bɛ jumɛn fɛ?"
+   ],
+   "score": -1
+  },
+  {
+   "mean": "howManyShort",
+   "bm": "I bɛ joli di i ma?",
+   "from": [
+    "I bɛ joli fɛ?",
+    "N bɛ joli di i ma?"
+   ],
+   "score": -0.92
+  },
+  {
+   "mean": "howManyShort",
+   "bm": "I b'a fɛ ka joli di i ma?",
+   "from": [
+    "I b'a fɛ ka joli san?",
+    "N bɛ joli di i ma?"
+   ],
+   "score": -0.98
+  },
+  {
+   "mean": "howManyShort",
+   "bm": "N bɛ joli fɛ?",
+   "from": [
+    "N bɛ joli di i ma?",
+    "I bɛ joli fɛ?"
+   ],
+   "score": -1.06
+  },
+  {
+   "mean": "wantAlso",
+   "bm": "O fana fɛ wa?",
+   "from": [
+    "O fana ka di i ye wa?",
+    "I bɛ o fana fɛ wa?"
+   ],
+   "score": -1.03
+  },
+  {
+   "mean": "wantAlso",
+   "bm": "O fana di i ma wa?",
+   "from": [
+    "O fana ka di i ye wa?",
+    "N ka o fana di i ma wa?"
+   ],
+   "score": -1.08
+  },
+  {
+   "mean": "wantAlso",
+   "bm": "O fana ka di i ma wa?",
+   "from": [
+    "O fana ka di i ye wa?",
+    "N ka o fana di i ma wa?"
+   ],
+   "score": -1.12
+  },
+  {
+   "mean": "searching",
+   "bm": "I ka n makɔnɔ dɔɔnin.",
+   "from": [
+    "I ka n makɔnɔ dɔɔnin, n bɛ a ɲini.",
+    "N bɛ ɲini i ye, dɔɔnin."
+   ],
+   "score": -1.01
+  },
+  {
+   "mean": "searching",
+   "bm": "N makɔnɔ dɔɔnin, n bɛ a ɲini.",
+   "from": [
+    "N bɛ ɲini i ye, dɔɔnin.",
+    "I ka n makɔnɔ dɔɔnin, n bɛ a ɲini."
+   ],
+   "score": -1.29
+  },
+  {
+   "mean": "searching",
+   "bm": "N bɛ a ɲini.",
+   "from": [
+    "N bɛ ɲini i ye, dɔɔnin.",
+    "I ka n makɔnɔ dɔɔnin, n bɛ a ɲini."
+   ],
+   "score": -1.29
+  },
+  {
+   "mean": "notHeard",
+   "bm": "Hakɛto, n ma i ka segin k'a fɔ.",
+   "from": [
+    "Hakɛto, n ma i kan mɛn ka ɲɛ.",
+    "Hakɛto, i ka segin k'a fɔ."
+   ],
+   "score": -1.26
+  },
+  {
+   "mean": "notHeard",
+   "bm": "Hakɛto, i ka ɲɛ.",
+   "from": [
+    "Hakɛto, i ka segin k'a fɔ.",
+    "Hakɛto, n ma i kan mɛn ka ɲɛ."
+   ],
+   "score": -1.32
+  },
+  {
+   "mean": "notHeard",
+   "bm": "Hakɛto, i kan mɛn ka ɲɛ.",
+   "from": [
+    "Hakɛto, i ka segin k'a fɔ.",
+    "Hakɛto, n ma i kan mɛn ka ɲɛ."
+   ],
+   "score": -1.33
+  },
+  {
+   "mean": "changeOne",
+   "bm": "I b'a fɛ ka mun yɛlɛma i ye?",
+   "from": [
+    "I b'a fɛ ka mun yɛlɛma?",
+    "N ka mun yɛlɛma i ye?"
+   ],
+   "score": -0.87
+  },
+  {
+   "mean": "changeOne",
+   "bm": "N ka mun yɛlɛma?",
+   "from": [
+    "N ka mun yɛlɛma i ye?",
+    "I b'a fɛ ka mun yɛlɛma?"
+   ],
+   "score": -1.31
+  }
+ ],
+ "refused": []
+}

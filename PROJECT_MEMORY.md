@@ -690,3 +690,42 @@ Run on the current state: 0 recordings, 77 % on new sentences.
 
 ### Next steps
 - NS-036 [P1] After each file received: install.py, train.mjs, report.mjs, then replace the dashboard's files.
+
+---
+
+## Entry 014 — 2026-12-30 — Kan makes and learns her own sentences
+- Commit(s): the commit adding this entry · Branch: feat/learning-agent
+- Type: feature
+- Areas: shopper, server, training
+- Author: Claude (AI assistant), for Issa
+
+### What changed
+- Ten things she says have several ways (`ways.json`); `improvise.js` varies
+  them and learns which ones customers follow.
+- `imagine.mjs` makes new sentences from taught ones, checked against real
+  Bambara text; a speaker approves or refuses them in `accent.html`.
+- `install.py` brings approved sentences and the voice into the app.
+- Free answers of the server imitate the taught sentences.
+
+### Why
+The owner wants a learning agent that improvises in Bambara from the training
+data and the recorded voices.
+
+### Key files
+`src/pages/voice/{improvise,ways}.js`, `training/voice/{ways,imagined}.json`,
+`training/brain/imagine.mjs`, `training/voice/{accent.src.html,install.py}`.
+
+### Verification
+98 unit tests, browser purchase by voice and touch, and the whole loop with a
+test file: 2 refused, 2 approved, in the app. NOT tested: a real speaker.
+
+### Decisions and notes
+- Many of her own sentences are wrong at first; none reaches a customer without
+  a speaker's approval. Current ways are drafts by an AI, like the other lines.
+
+### Status of earlier next steps
+- NS-027 to NS-036: open.
+
+### Next steps
+- NS-037 [P0] Issa judges the 20 waiting sentences and teaches his own ways.
+- NS-038 [P2] With 30–60 minutes of his voice and a GPU: a voice that says any sentence.

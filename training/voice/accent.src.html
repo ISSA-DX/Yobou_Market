@@ -8,14 +8,14 @@ main{width:100%;max-width:520px;flex:1;display:flex;flex-direction:column}h1{fon
 button{font:700 17px system-ui;border:0;border-radius:14px;padding:12px 14px;min-height:52px;background:var(--card);color:var(--ink);cursor:pointer}button:disabled{opacity:.35}button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .main{background:var(--go);width:100%}input[type=text]{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid #6f83ad;background:#0d2650;color:var(--ink)}label{display:block;margin:12px 0}
 .check{display:flex;gap:12px;align-items:flex-start}.check input{width:24px;height:24px;flex:none;margin-top:2px}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.tabs button{padding:8px 4px;font-size:15px;line-height:1.25}.tabs [aria-pressed=true]{background:var(--gold);color:#1b1405}.tabs small{display:block;font-weight:500}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.tabs button{padding:8px 2px;font-size:13px;line-height:1.25}.tabs [aria-pressed=true]{background:var(--gold);color:#1b1405}.tabs small{display:block;font-weight:500}
 .bar{height:8px;border-radius:9px;background:var(--card);margin:14px 0;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
 .card{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:10px 0;min-height:190px}.big{font-size:32px;line-height:1.25;font-weight:800;margin:0}.sub{color:var(--quiet);margin:8px 0 0}.how{color:var(--gold);font-weight:700;margin-top:12px}
 .rec{width:112px;height:112px;border-radius:50%;background:var(--go);margin:8px auto;display:grid;place-items:center;padding:0;font-size:16px;box-shadow:0 0 0 calc(var(--l,0)*26px) #c2410c55}.rec.on{background:#dc2626}
 .row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.msg{min-height:52px;text-align:center;color:var(--gold);margin:4px 0}ul{padding-left:20px;margin:6px 0;text-align:left}[hidden]{display:none!important}
 </style></head><body><main>
 <section id="intro"><h1>Give your voice in Bambara</h1>
-<p><b>So the seller understands Bambara</b><br>1. Words: 36 short words, 3 times each.<br>2. Customer: 41 things a customer says, in your own way.<br>3. Test: say a word and see if the seller knows it.</p><p><b>So the seller speaks with your voice</b><br>4. Seller: the seller’s sentences and numbers, read by you.</p>
+<p><b>So the seller understands Bambara</b><br>1. Words: 36 short words, 3 times each.<br>2. Customer: 41 things a customer says, in your own way.<br>3. Test: say a word and see if the seller knows it.</p><p><b>So the seller speaks with your voice</b><br>4. Seller: the seller’s sentences and numbers, read by you.</p><p><b>So the seller makes its own sentences</b><br>5. Improvise: judge the sentences the seller invented, and teach new ones.</p>
 <p class="quiet">Talk as you do at home. Do not read like a book. Do one part a day if you like. You can stop and come back later on the same phone.</p>
 <label>Your first name<input type="text" id="who" autocomplete="given-name" maxlength="40"></label>
 <label>Where your Bambara comes from (town or region)<input type="text" id="from" maxlength="60" placeholder="Bamako, Ségou, Kayes…"></label>
@@ -29,27 +29,29 @@ button{font:700 17px system-ui;border:0;border-radius:14px;padding:12px 14px;min
 <button class="rec" id="rec">Speak</button>
 <label id="mineBox">What I said, if different<input type="text" id="mine" lang="bm" autocapitalize="off" autocomplete="off"></label>
 <div class="row" id="nav"><button id="prev">Back</button><button id="hear">Listen</button><button id="next">Next</button></div>
+<button id="wrong" hidden style="margin-top:12px">Wrong</button>
 <button id="save" style="margin-top:12px">Save my file</button>
 <p class="quiet" style="text-align:center">Everything stays on this phone until you send the file.</p></section>
 </main><script type="module">
 /*EAR*/
-const WORDS=/*WORDS*/[],SENTENCES=/*SENTENCES*/[],KAN=/*KAN*/[],PARTS=/*PARTS*/[];
+const WORDS=/*WORDS*/[],SENTENCES=/*SENTENCES*/[],KAN=/*KAN*/[],PARTS=/*PARTS*/[],WAYS=/*WAYS*/[];
 const HOW=['Say it normally','Say it fast, like in a hurry','Say it loud, like in the market'];
-const LISTS=[{name:'Words',items:WORDS.flatMap(w=>HOW.map((how,n)=>({...w,key:`hear/${w.id}_${n+1}`,how})))},{name:'Customer',items:SENTENCES.map(s=>({...s,key:`hear/${s.id}`,how:'Say it in your own Bambara'}))},{name:'Seller',items:[...KAN.map(x=>({...x,key:`kan/${x.file}`,how:'Friendly, like a good seller'})),...PARTS.map(x=>({...x,key:`words/${x.file}`,how:'Short and clear: it is a piece of a price or a number'}))]},{name:'Test',items:[]}],TEST=3;
+const LISTS=[{name:'Words',items:WORDS.flatMap(w=>HOW.map((how,n)=>({...w,key:`hear/${w.id}_${n+1}`,how})))},{name:'Customer',items:SENTENCES.map(s=>({...s,key:`hear/${s.id}`,how:'Say it in your own Bambara'}))},{name:'Seller',items:[...KAN.map(x=>({...x,key:`kan/${x.file}`,how:'Friendly, like a good seller'})),...PARTS.map(x=>({...x,key:`words/${x.file}`,how:'Short and clear: it is a piece of a price or a number'}))]},{name:'Improvise',items:WAYS.map(x=>({...x,key:`way/${x.id}`,how:x.own?'The seller invented this. Good Bambara? Say it. Not good? Press Wrong.':'Say it another way. Then write what you said.'}))},{name:'Test',items:[]}],TEST=4,FREE=3;
 const $=id=>document.getElementById(id);let tab=0,at=0,stream,ctx,meter,recorder,recording=false,player,wake;const have=new Set(),mine={},shapes=new Map();const tally={right:0,of:0};
 const db=new Promise((ok,no)=>{const r=indexedDB.open('kan-accent',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const store=async(mode,f)=>{const t=(await db).transaction('clips',mode);const q=f(t.objectStore('clips'));return new Promise((ok,no)=>{t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+const refused=new Set(),done=x=>have.has(x.key)||refused.has(x.key);
 const item=()=>LISTS[tab].items[at],say=t=>{$('msg').textContent=t};
 const samples=wav=>{const v=new DataView(wav.buffer,wav.byteOffset),n=(wav.byteLength-44)/2;return Float32Array.from({length:n},(_,i)=>v.getInt16(44+i*2,true)/32768)};
 const taught=()=>[...shapes].map(([k,x])=>({word:WORDS.find(w=>k.startsWith(`hear/${w.id}_`)).bm,shape:x}));
 // « segin » is both « again » and « eight »: the same sound, one word.
-function draw(){const test=tab===TEST;$('tabs').innerHTML='';LISTS.forEach((l,k)=>{const b=document.createElement('button');b.setAttribute('aria-pressed',k===tab);b.append(l.name);const s=document.createElement('small');s.textContent=k===TEST?(tally.of?`${tally.right} / ${tally.of}`:'try it'):`${l.items.filter(i=>have.has(i.key)).length} / ${l.items.length}`;b.append(s);b.disabled=recording;b.onclick=()=>{tab=k;first()};$('tabs').append(b)});
- $('nav').hidden=test;$('mineBox').hidden=tab!==1&&tab!==2;$('rec').textContent=recording?'Done':!test&&have.has(item().key)?'Again':'Speak';$('rec').classList.toggle('on',recording);$('save').disabled=recording||!have.size;
+function draw(){const test=tab===TEST;$('tabs').innerHTML='';LISTS.forEach((l,k)=>{const b=document.createElement('button');b.setAttribute('aria-pressed',k===tab);b.append(l.name);const s=document.createElement('small');s.textContent=k===TEST?(tally.of?`${tally.right} / ${tally.of}`:'try it'):`${l.items.filter(done).length} / ${l.items.length}`;b.append(s);b.disabled=recording;b.onclick=()=>{tab=k;first()};$('tabs').append(b)});
+ $('nav').hidden=test;$('mineBox').hidden=tab===0||test;$('wrong').hidden=!(tab===FREE&&item().own);$('wrong').disabled=recording;$('rec').textContent=recording?'Done':!test&&have.has(item().key)?'Again':'Speak';$('rec').classList.toggle('on',recording);$('save').disabled=recording||!(have.size||refused.size);
  if(test){const n=new Set(taught().map(t=>t.word)).size;$('done').style.width='100%';$('big').textContent='Say one word';$('big').lang='en';$('sub').textContent=n>1?`The seller knows ${n} words from you.`:'First record at least 2 words.';$('how').textContent='';$('rec').disabled=n<2;return}
- const i=item(),n=LISTS[tab].items.filter(x=>have.has(x.key)).length;$('rec').disabled=false;$('done').style.width=100*n/LISTS[tab].items.length+'%';
- if(tab!==1){$('big').textContent=tab===2&&mine[i.key]||i.bm;$('big').lang='bm';$('sub').textContent=i.en?`${i.en} · ${i.fr}`:i.fr;$('mine').value=mine[i.key]||''}else{$('big').textContent=i.en;$('big').lang='en';$('sub').textContent=`${i.fr}. For example: ${i.bm}`;$('mine').value=mine[i.key]||''}
+ const i=item(),n=LISTS[tab].items.filter(done).length;$('rec').disabled=false;$('done').style.width=100*n/LISTS[tab].items.length+'%';
+ if(tab===FREE){$('big').textContent=mine[i.key]||i.bm||i.en;$('big').lang=mine[i.key]||i.bm?'bm':'en';$('sub').textContent=mine[i.key]||i.bm?`${i.en} · ${i.fr}`:i.fr;$('mine').value=mine[i.key]||'';if(refused.has(i.key))$('sub').textContent+=' · marked wrong'}else if(tab!==1){$('big').textContent=tab===2&&mine[i.key]||i.bm;$('big').lang='bm';$('sub').textContent=i.en?`${i.en} · ${i.fr}`:i.fr;$('mine').value=mine[i.key]||''}else{$('big').textContent=i.en;$('big').lang='en';$('sub').textContent=`${i.fr}. For example: ${i.bm}`;$('mine').value=mine[i.key]||''}
  $('how').textContent=i.how;$('hear').disabled=recording||!have.has(i.key);$('prev').disabled=recording||at===0;$('next').disabled=recording||at===LISTS[tab].items.length-1}
-function first(){const l=LISTS[tab].items,k=l.findIndex(x=>!have.has(x.key));at=k<0?0:k;say('');draw()}
+function first(){const l=LISTS[tab].items,k=l.findIndex(x=>!done(x));at=k<0?0:k;say('');draw()}
 const go=d=>{if(!recording){at=Math.max(0,Math.min(LISTS[tab].items.length-1,at+d));say('');draw()}};
 // Sound → 16 kHz mono, silence cut at both ends, even loudness → WAV.
 async function clean(blob,R=16000){const a=await ctx.decodeAudioData(await blob.arrayBuffer());const off=new OfflineAudioContext(1,Math.max(1,Math.ceil(a.duration*R)),R);const s=off.createBufferSource();s.buffer=a;const hp=off.createBiquadFilter();hp.type='highpass';hp.frequency.value=80;s.connect(hp).connect(off.destination);s.start();const d=(await off.startRendering()).getChannelData(0);
@@ -60,12 +62,12 @@ async function clean(blob,R=16000){const a=await ctx.decodeAudioData(await blob.
  for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[b+i]*g))*32767,true);return new Uint8Array(v.buffer)}
 function level(){const b=new Uint8Array(meter.fftSize);meter.getByteTimeDomainData(b);let m=0;for(const x of b)m=Math.max(m,Math.abs(x-128)/128);return m}
 async function toggle(){if(recording){recorder.stop();return}
- player?.pause();await ctx.resume();const target=tab===TEST?null:item(),sentence=tab===1||target?.key.startsWith('kan/'),rate=tab===2?24000:16000,chunks=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ player?.pause();await ctx.resume();const target=tab===TEST?null:item(),sentence=tab===1||tab===FREE||target?.key.startsWith('kan/'),rate=tab===2||tab===FREE?24000:16000,chunks=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>e.data.size&&chunks.push(e.data);
  // The recording stops by itself when you stop talking.
  let floor=.02,spoke=0;const t0=performance.now();const watch=setInterval(()=>{const v=level(),now=performance.now();$('rec').style.setProperty('--l',v.toFixed(2));if(now-t0<250)return;if(v>Math.max(.05,floor*3))spoke=now;else floor=floor*.9+v*.1;if((spoke&&now-spoke>(sentence?1500:750))||now-t0>(sentence?15000:6000))recorder.state==='recording'&&recorder.stop()},50);
  recorder.onstop=async()=>{clearInterval(watch);$('rec').style.setProperty('--l',0);recording=false;try{const wav=await clean(new Blob(chunks,{type:recorder.mimeType}),rate);if(!wav){say('I did not hear you well. Say it again, closer.');draw();return}
    if(!target){guess(shape(samples(wav)));return}
-   await store('readwrite',s=>s.put(wav,target.key));have.add(target.key);if(tab===0)shapes.set(target.key,shape(samples(wav)));say('Saved ✓');if(tab!==1&&at<LISTS[tab].items.length-1)at++;else if(tab!==1)say('This part is finished. Thank you!');draw()}
+   await store('readwrite',s=>s.put(wav,target.key));have.add(target.key);refused.delete(target.key);keep();if(tab===0)shapes.set(target.key,shape(samples(wav)));say('Saved ✓');if(tab===FREE&&!target.own&&!mine[target.key]){say('Saved ✓ Now write what you said.');draw();$('mine').focus();return}if(tab!==1&&at<LISTS[tab].items.length-1)at++;else if(tab!==1)say('This part is finished. Thank you!');draw()}
   catch(e){say(e?.name==='QuotaExceededError'?'This phone is full. Save your file now.':'It did not work. Say it again.');draw()}};
  recorder.start();recording=true;say('Speak now');draw()}
 // The test: it says what it heard; you say if it is right.
@@ -76,16 +78,16 @@ function zip(files){const out=[],dir=[];let pos=0;const enc=new TextEncoder();fo
   out.push(h(0x04034b50),n,data);dir.push(h(0x02014b50,pos),n);pos+=30+n.length+data.length}
  const size=dir.reduce((s,x)=>s+x.length,0),v=new DataView(new ArrayBuffer(22));v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,size,true);v.setUint32(16,pos,true);return new Blob([...out,...dir,new Uint8Array(v.buffer)],{type:'application/zip'})}
 async function save(){const files=[];for(const k of[...have].sort())files.push([k+'.wav',await store('readonly',s=>s.get(k))]);const own=examine(taught());
- files.push(['texts.json',new TextEncoder().encode(JSON.stringify({kind:'accent',voice:voice(),speaker:$('who').value.trim(),from:$('from').value.trim(),agreed:true,date:new Date().toISOString().slice(0,10),corrected:mine,test:tally,own},null,1))]);
+ files.push(['texts.json',new TextEncoder().encode(JSON.stringify({kind:'accent',voice:voice(),speaker:$('who').value.trim(),from:$('from').value.trim(),agreed:true,date:new Date().toISOString().slice(0,10),corrected:mine,refused:[...refused].map(k=>WAYS.find(w=>`way/${w.id}`===k)?.bm).filter(Boolean),test:tally,own},null,1))]);
  const blob=zip(files);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kan-accent-'+($('who').value.trim().normalize('NFD').replace(/[^a-zA-Z0-9]+/g,'')||'x')+'.zip';a.click();
  say(`${files.length-1} recordings, ${(blob.size/1e6).toFixed(1)} MB. ${own.of?`From your own words the seller finds ${Math.round(100*own.right/own.of)} %.`:''} Send this file to Claude in the chat.`)}
 const voice=()=>document.querySelector('[name=v]:checked')?.value||'';const ready=()=>{$('begin').disabled=!($('who').value.trim()&&$('agree').checked&&voice())};$('who').oninput=$('agree').onchange=ready;document.querySelectorAll('[name=v]').forEach(x=>x.onchange=ready);
-const keep=()=>{try{localStorage.setItem('kan-accent',JSON.stringify({mine,voice:voice(),agreed:true,who:$('who').value,from:$('from').value}))}catch{}};
+const keep=()=>{try{localStorage.setItem('kan-accent',JSON.stringify({mine,refused:[...refused],voice:voice(),agreed:true,who:$('who').value,from:$('from').value}))}catch{}};
 $('begin').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});ctx=new(window.AudioContext||window.webkitAudioContext)();meter=ctx.createAnalyser();meter.fftSize=1024;ctx.createMediaStreamSource(stream).connect(meter)}catch{$('err').textContent='Please allow the microphone. On the phone, open this page in Chrome or Safari, not inside another app.';return}
  try{navigator.storage?.persist?.();for(const k of await store('readonly',s=>s.getAllKeys())){have.add(k);if(/^hear\/w/.test(k))shapes.set(k,shape(samples(await store('readonly',s=>s.get(k)))))}}catch{$('err').textContent='This phone cannot keep recordings here. Leave private mode and open the page again.';return}
  keep();try{wake=await navigator.wakeLock?.request('screen')}catch{}$('intro').hidden=true;$('studio').hidden=false;$('studio').style.display='flex';first()};
-$('rec').onclick=toggle;$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('save').onclick=save;
-$('mine').oninput=()=>{const t=$('mine').value.trim();if(t)mine[item().key]=t;else delete mine[item().key];keep();if(tab===2)$('big').textContent=t||item().bm};
+$('rec').onclick=toggle;$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('save').onclick=save;$('wrong').onclick=async()=>{const i=item();refused.add(i.key);have.delete(i.key);await store('readwrite',s=>s.delete(i.key));keep();if(at<LISTS[tab].items.length-1)at++;say('Thank you. The seller will not say that.');draw()};
+$('mine').oninput=()=>{const t=$('mine').value.trim();if(t)mine[item().key]=t;else delete mine[item().key];keep();if(tab===2||tab===FREE)$('big').textContent=t||item().bm};
 $('hear').onclick=async()=>{player=new Audio(URL.createObjectURL(new Blob([await store('readonly',s=>s.get(item().key))],{type:'audio/wav'})));player.play()};
-try{const o=JSON.parse(localStorage.getItem('kan-accent')||'{}');Object.assign(mine,o.mine);$('who').value=o.who||'';$('from').value=o.from||'';const v=document.querySelector(`[name=v][value=${o.voice}]`);if(v)v.checked=true;$('agree').checked=!!o.agreed;ready()}catch{}
+try{const o=JSON.parse(localStorage.getItem('kan-accent')||'{}');Object.assign(mine,o.mine);(o.refused||[]).forEach(k=>refused.add(k));$('who').value=o.who||'';$('from').value=o.from||'';const v=document.querySelector(`[name=v][value=${o.voice}]`);if(v)v.checked=true;$('agree').checked=!!o.agreed;ready()}catch{}
 </script></body></html>

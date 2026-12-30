@@ -160,3 +160,14 @@ on the phone, without a server (`wordear.js`). `python training/voice/install.py
 `public/voice-prompts-man`, a woman's to `public/voice-prompts`, listening clips to `training/bambara/recordings` (never in git).
 One person teaches one voice: with computer voices the word ear found 72 of 72 words of the voice it knew and 10–19 of 72 of another.
 Two people at least are needed to train and check a Bambara listening model, many more for all accents.
+
+## Kan makes her own sentences
+- `training/voice/ways.json`: several ways to say the same thing (drafts, or taught by a person).
+- `improvise.js`: she never says the same one twice in a row, and learns on the phone which ones customers follow.
+  Prices, totals, the last question, payment and passwords are never improvised.
+- `training/brain/imagine.mjs <Bambara text>`: crosses taught sentences into new ones and keeps those whose words are heard side by side
+  in real Bambara (Bayelemabaga, CC-BY-SA 4.0, used only to measure, not shipped). They wait in `imagined.json`.
+- `accent.html` → Improvise: a speaker says the good ones, presses Wrong on the others, and adds their own.
+  `install.py` puts approved ones in the app and the refused word groups are not tried again.
+- Free answers (server, `understand`) imitate the same sentences; they need `ANTHROPIC_API_KEY` and `DJELIA_API_KEY`.
+- A cloned voice that can say ANY sentence needs about 30–60 minutes of one person and a GPU. Until then she speaks with recorded sentences and pieces.

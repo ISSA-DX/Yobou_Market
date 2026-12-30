@@ -3,6 +3,8 @@
 One file from accent.html or voix.html can hold:
 kan/ + words/    → the seller SPEAKS with this voice: public/voice-prompts (woman)
                    or voice-prompts-man (man)
+way/              → new ways to say something, and Kan's own sentences this
+                   person approved: ways.json; the refused ones are never tried again
 hear/ customers/ → the seller UNDERSTANDS better: training/bambara/recordings/<speaker>/
                    (sound, never in git) + what was said → training/brain/heard.json
 Prints the corrected sentences of the seller: copy them into phrases.js, then
@@ -12,7 +14,14 @@ import json, pathlib, re, subprocess, sys, tempfile, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "APP_shopper_and_buyer/public"
-NAME = re.compile(r"(kan|words|customers|hear)/([A-Za-z0-9_-]{1,60})\.wav")
+NAME = re.compile(r"(kan|words|customers|hear|way)/([A-Za-z0-9_-]{1,60})\.wav")
+
+def code36(t):  # same as in build.mjs
+    h = 7
+    for c in t: h = (h * 31 + ord(c)) % 2176782336
+    s = ""
+    while h: h, r = divmod(h, 36); s = "0123456789abcdefghijklmnopqrstuvwxyz"[r] + s
+    return s or "0"
 
 def page(name):
     return (PUBLIC / name).read_text(encoding="utf-8")
@@ -28,15 +37,23 @@ def main(path):
         src = page("accent.html"); cut = lambda a, b: json.loads(src.split(a, 1)[1].split(b, 1)[0])
         said = {w["id"]: (w["bm"], None) for w in cut("const WORDS=", ",SENTENCES=")}
         said.update({s["id"]: (s["bm"], s["intent"]) for s in cut(",SENTENCES=", ",KAN=")})
+        ways = {w["id"]: w for w in cut(",WAYS=", ";\nconst HOW")}; book_p = ROOT / "training/voice/ways.json"; lessons = json.loads(book_p.read_text(encoding="utf-8")); taught = 0
         corrected = info.get("corrected", {})
         table = out / "words.json"; words = json.loads(table.read_text(encoding="utf-8")) if table.exists() else {}
-        n = dict.fromkeys(["kan", "words", "customers", "hear"], 0); texts = {}; learn = []
+        n = dict.fromkeys(["kan", "words", "customers", "hear", "way"], 0); texts = {}; learn = []
         for entry in z.namelist():
             m = NAME.fullmatch(entry)
             if not m: continue
             folder, name = m.groups()
-            if name.split("_")[0] not in said if folder == "hear" else name not in lists[folder]: print("unknown, skipped:", entry); continue
+            if (name.split("_")[0] not in said if folder == "hear" else name not in ways if folder == "way" else name not in lists[folder]): print("unknown, skipped:", entry); continue
             data = z.read(entry)
+            if folder == "way":
+                mean = name.rsplit("-", 1)[0]; bm = (corrected.get(entry[:-4]) or ways[name]["bm"]).strip()
+                if not bm: print("no text, skipped:", entry); continue
+                old = next((w for w in lessons[mean]["ways"] if w[0] == bm), None)
+                if old: old[1] = "person"
+                else: lessons[mean]["ways"].append([bm, "person"])
+                name = f"way-{mean}-{code36(bm)}"; taught += 1
             if folder in ("customers", "hear"):
                 people.mkdir(parents=True, exist_ok=True); (people / f"{name}.wav").write_bytes(data)
                 if folder == "hear":
@@ -50,6 +67,12 @@ def main(path):
             n[folder] += 1
         if n["kan"] or n["words"]: table.write_text(json.dumps(words, ensure_ascii=False, indent=1), encoding="utf-8")
         if texts: (people / "texts.json").write_text(json.dumps(texts, ensure_ascii=False, indent=1), encoding="utf-8")
+        if taught or info.get("refused"):
+            book_p.write_text("{\n" + ",\n".join(f" {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in lessons.items()) + "\n}\n", encoding="utf-8")
+            idea = ROOT / "training/voice/imagined.json"; box = json.loads(idea.read_text(encoding="utf-8")); no = set(info.get("refused", []))
+            box["refused"] += [x for x in box["wait"] if x["bm"] in no]; box["wait"] = [x for x in box["wait"] if x["bm"] not in no and not any(x["bm"] == w[0] for m in lessons.values() for w in m["ways"])]
+            idea.write_text(json.dumps(box, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+            print(f"{taught} ways taught or approved, {len(no)} refused. Next: imagine.mjs, build.mjs, sample.py")
         heard = ROOT / "training/brain/heard.json"; book = json.loads(heard.read_text(encoding="utf-8")); known = {tuple(x) for x in book["train"] + book["exam"]}
         new = [x for x in learn if tuple(x) not in known]; book["train"] += new
         heard.write_text(json.dumps(book, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
