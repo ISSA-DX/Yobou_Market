@@ -577,3 +577,49 @@ real phone; the cause of the owner's silence was not reproduced.
 
 ### Next steps
 - NS-030 [P2] After 100 real voice orders, measure how often proposals are accepted; remove those below 20 %.
+
+---
+
+## Entry 011 — 2026-12-30 — Kan for real people, and a way to measure her
+- Commit(s): the commit adding this entry · Branch: feat/kan-foresees
+- Type: feature, fix
+- Areas: shopper, training
+- Author: Claude (AI assistant), for Issa
+
+### What changed
+- Final read-back is three short questions; one question per turn everywhere.
+- Corrections in one breath, wrong product swapped, « … wa? » when nearly
+  understood, apology → simpler → pictures → a person.
+- `vad.js`: adapts to noise and slow speakers; on Android the customer can
+  talk over her.
+- `memory.js`: the talk continues for two hours after an interruption.
+- Password words are stopped before the AI, the memory and the diary.
+- `/assistant-vocal?test`: phone check, ten testers, diary, one file each.
+  `training/brain/learn.mjs` turns those files into a scoreboard and training.
+- Fixed: one product word alone (« malo ») was taken for « thank you ».
+
+### Why
+The owner asked for a seller that works with real accents, ages and noise.
+
+### Key files
+`src/pages/voice/{dialogue,speech,vad,memory,diary,useVoiceShop}.js`,
+`KanTest.jsx`, `people.test.js`, `ears.test.js`, `training/brain/learn.mjs`.
+
+### Verification
+96 unit tests, ten invented customers, browser purchase by voice and touch,
+and the microphone code with computer voices and noise. Sentences done right:
+90 % first exam, 77 % second (79 % before), 90 % accents (written by us, and
+partly practised). NOT tested: a real phone, a real voice, Djelia.
+
+### Decisions and notes
+- Tests are practice orders; voices only with consent; files are shared by the
+  tester, nothing is uploaded.
+- « ɔwɔ » before the end of the last question never orders.
+
+### Status of earlier next steps
+- NS-027, NS-028, NS-029, NS-030: open.
+
+### Next steps
+- NS-031 [P0] Add the Djelia key on the server: without it only French words are heard.
+- NS-032 [P0] Phone check on a real Android and a real iPhone, report sent.
+- NS-033 [P1] Ten real testers, then label, learn and publish the --real score.

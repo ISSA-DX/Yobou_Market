@@ -38,7 +38,7 @@
 //   picking the first result. Misses escalate: either/or -> examples ->
 //   tap/human. The assistant never loops forever and never fakes being human.
 import { PHRASES, SYNONYMS, bmNumber, bmPrice, bmTotal, bmDigits } from './phrases.js';
-import { fold, productWord, meaning, tokens } from './brain.js';
+import { fold, productWord, meaning, tokens, guessWord } from './brain.js';
 import { slotsIn } from './foresee.js';
 
 export const BM_NUM = { kelen: 1, fila: 2, fla: 2, saba: 3, naani: 4, nani: 4, duuru: 5, duru: 5, woro: 6, wooro: 6, wolonwula: 7, wolonfila: 7, segi: 8, segin: 8, kononton: 9, tan: 10, mugan: 20, fu: 0, zero: 0 };
@@ -63,6 +63,9 @@ const ASKS_STOP = (t) => /\b(annuler|annulez|annule|arreter|stop|laisser tomber)
   || (/\b(ban|dabila)\b/.test(t) && (count(t) <= 3 || (count(t) <= 7 && /\b(n b a fe|komandi)\b/.test(t)))
     && !/\b(ma|te|kana|man) (\w+ )?(ban|dabila)\b/.test(t));
 
+export const SECRET = /\b(mot de passe|mo de passe|modepasse|password|code secret|code pin|pin|gundo|dogolen kode|kode)\b/;
+// Only as the whole answer to a yes-or-no question.
+const YES_SHORT = /^(oui|ouais|voila|ok|d accord|bon|c est (bon|ca|bien)( ca)?|oui c est (bon|ca)|a ka nyi|a kanyi|o ka nyi|tinye( don)?|o ye|onhon|anhan|ohon)( de| wi| oui| meme)?$/;
 const REFUSES = /\b(n te (a |o )?(fe|san)|ne veux (plus|pas)|veux (plus|pas))\b/;
 
 export const saysOwo = (t) => OWO.test(t) && !NO.test(t) && t.split(/[^a-z0-9]+/).filter(Boolean).length <= 4;
@@ -91,6 +94,9 @@ export function createSession(over = {}) {
     cheap: false, budget: null, overBudget: false,
     // Questions the assistant asks on its own; it stops after a « no ».
     suggestion: null, proposals: 0, declined: false,
+    // The read-back has three short parts, each with one question:
+    // 0 products and prices · 1 place and phone · 2 pay on delivery, send?
+    part: 2, readDone: true, guess: null, slow: 0,
     ...over,
   };
 }
@@ -265,7 +271,7 @@ export const propose = (s, product, kind, qty = null) => ({
 // Next thing needed before the order can be read back.
 function checkout(s, lead = []) {
   const step = !s.phone ? 'phone' : !s.quartier ? 'quartier' : 'summary';
-  return finish({ ...s, checkingOut: true, step, returnTo: null, misses: 0 }, lead);
+  return finish({ ...s, checkingOut: true, step, part: 0, returnTo: null, misses: 0 }, lead);
 }
 
 function promptEffects(s) {
@@ -282,34 +288,37 @@ function promptEffects(s) {
         if (stockState(pr) === 'out') out.push(phrase('outOfStock'));
       });
       if (s.results.length > 3) out.push(say('Sugandi wɛrɛw bɛ ekran kan.', 'Autres choix à l’écran.', 'low'));
-      out.push(phrase('choose'));
+      out.push(phrase(s.results.length === 1 ? 'isRight' : 'whichOne'));
       return out;
     }
     case 'qty': {
       const out = [];
       if (s.product) out.push(say(`${s.product.name}. ${bmPrice(s.product.priceCents)}`, s.product.name, 'medium'));
+      // One question only: the usual quantity, or how many.
       if (s.lastQty && s.lastProduct?.id === s.product?.id) {
         out.push(say(`Tuma tɛmɛnen, i ye ${bmNumber(s.lastQty)} ta. O hakɛ tuguni wa?`,
           `La dernière fois : ${s.lastQty}. La même quantité ?`, 'low'));
+        return out;
       }
-      out.push(phrase('howMany'));
+      out.push(phrase('howManyShort'));
       return out;
     }
-    case 'phone': return [phrase('phone')];
+    case 'phone': return [phrase('phoneAsk')];
     case 'phoneCheck': return [
       say(`N bɛ i ka nimɔrɔ segin k'a fɔ: ${bmDigits(s.phone)}.`, `Je répète votre numéro : ${s.phone.split('').join(' ')}.`, 'medium'),
-      phrase('phoneCheck'),
+      phrase('isRight'),
     ];
-    case 'quartier': return [phrase('quartier')];
+    case 'quartier': return [phrase('placeAsk')];
     case 'summary': {
       // Read back exactly what the server basket holds — that is what will
-      // be ordered — then ask for a strict ɔwɔ.
-      const out = [phrase('readBackIntro'), ...basketLines(s)];
-      out.push(say(bmTotal(basketTotal(s.basket)), 'Total produits.', 'medium'));
-      if (s.phone) out.push(say(`Nimɔrɔ: ${bmDigits(s.phone)}.`, `Téléphone : ${s.phone.split('').join(' ')}.`, 'medium'));
-      if (s.quartier) out.push(say(`Karche: ${s.quartier}.`, `Quartier : ${s.quartier}.`, 'medium'));
-      out.push(phrase('delivery'), phrase('cod'), phrase('changeWhat'), phrase('confirm'));
-      return out;
+      // be ordered — in three short parts, each ending with one question.
+      const total = say(bmTotal(basketTotal(s.basket)), 'Total produits.', 'medium');
+      if (s.part === 0) return [...basketLines(s), total, phrase('isRight')];
+      if (s.part === 1) {
+        return [say(`Karche: ${s.quartier}.`, `Quartier : ${s.quartier}.`, 'medium'),
+          say(`Nimɔrɔ: ${bmDigits(s.phone)}.`, `Téléphone : ${s.phone.split('').join(' ')}.`, 'medium'), phrase('isRight')];
+      }
+      return [total, phrase('cod'), phrase('delivery'), phrase('sendIt')];
     }
     case 'variant': {
       const rows = sellableVariants(s.product).slice(0, 6);
@@ -318,14 +327,15 @@ function promptEffects(s) {
     }
     case 'suggest': {
       const { product: p, kind, qty } = s.suggestion;
-      const lead = kind === 'usual' ? `Tuma tɛmɛnen, i ye ${qty > 1 ? `${p.name}, ${bmNumber(qty)},` : p.name} san. I b'a fɛ tuguni wa?` : kind === 'with' ? `N y'a don i ka panier kɔnɔ. I bɛ ${p.name} fana fɛ wa?` : `I bɛ ${p.name} fɛ wa?`;
-      const fr = kind === 'usual' ? `La dernière fois vous avez pris : ${qty > 1 ? `${qty} × ` : ''}${p.name}. Encore ?` : kind === 'with' ? `C'est dans votre panier. Voulez-vous aussi : ${p.name} ?` : `Voulez-vous : ${p.name} ?`;
-      return [say(lead, fr), say(bmPrice(p.priceCents), p.name, 'medium')];
+      // What it is, what it costs, then the question: she stops after it.
+      const price = say(`${kind === 'usual' ? '' : `${p.name}. `}${bmPrice(p.priceCents)}`, `${p.name}.`, 'medium', { price: true });
+      if (kind === 'usual') return [say(`Tuma tɛmɛnen, i ye ${qty > 1 ? `${p.name}, ${bmNumber(qty)},` : p.name} san.`, `La dernière fois vous avez pris : ${qty > 1 ? `${qty} × ` : ''}${p.name}.`), price, phrase('wantAgain')];
+      return kind === 'with' ? [phrase('inBasket'), price, phrase('wantAlso')] : [price, phrase('wantThis')];
     }
-    case 'basket': return [phrase(s.basket.length > 1 ? 'addedShort' : 'addedAsk')];
+    case 'basket': return [phrase('addedShort')];
     case 'basketReview': return s.basket.length === 0
       ? [phrase('basketEmpty')]
-      : [phrase('basketIntro'), ...basketLines(s), say(bmTotal(basketTotal(s.basket)), 'Total produits.', 'medium'), phrase('basketAsk')];
+      : [phrase('basketIntro'), ...basketLines(s), say(bmTotal(basketTotal(s.basket)), 'Total produits.', 'medium'), phrase('buyNow')];
     case 'removeWhich': return [phrase('whichRemove'), ...basketLines(s)];
     case 'ordered': return [phrase('ordered'), phrase('afterOrder')];
     case 'cancelOrderAsk': return [phrase('cancelOrderAsk')];
@@ -335,7 +345,8 @@ function promptEffects(s) {
     case 'cancelled': return [phrase('cancelled')];
     case 'human': return [phrase('human')];
     case 'bye': return [phrase('thanks')];
-    case 'stuck': return [phrase('help')];
+    case 'stuck': return [phrase('callPerson')];
+    case 'guess': return [say(`${s.guess.word} wa?`, `Vous avez dit : ${s.guess.fr} ?`)];
     default: return [];
   }
 }
@@ -345,6 +356,8 @@ function promptEffects(s) {
 export function promptFor(session) {
   const effects = promptEffects(session);
   session.lastPrompt = effects;
+  // The caller puts this back to false when she was cut before the end.
+  if (session.step === 'summary') session.readDone = true;
   return effects;
 }
 
@@ -384,16 +397,16 @@ function finish(s, effects, { reprompt = true } = {}) {
   return { session: s, effects: tidy(s, effects), reprompt };
 }
 
+// She takes the blame, never the customer, and never uses the same words
+// twice in a row. 1: the same question, easier. 2: pictures. 3: a person.
+const sorry = (s) => phrase((s.history?.length || 0) % 2 ? 'notUnderstood' : 'notHeard');
+const giveUp = (s) => finish({ ...s, step: 'stuck', stuckAt: s.step, misses: 3 }, [sorry(s), phrase('callPerson')], { reprompt: false });
+
 function miss(s, raw) {
   const misses = s.misses + 1;
   const next = { ...s, misses };
-  if (misses >= 3) {
-    // Never loop: hand over to tap / human, keeping every slot filled so far.
-    return finish({ ...next, step: 'stuck' }, [phrase('notUnderstood'), phrase('help')], { reprompt: false });
-  }
-  if (misses === 2) {
-    return finish(next, [phrase('notUnderstood'), phrase('help'), phrase('examples')], { reprompt: false });
-  }
+  if (misses >= 3) return giveUp(next);
+  if (misses === 2) return finish(next, [sorry(next), phrase('touchPicture')]);
   // First miss: targeted either/or for the current step beats « répétez ».
   const opts = {
     seek: () => eitherOr('malo', 'bazin'),
@@ -401,11 +414,11 @@ function miss(s, raw) {
       ? eitherOr(s.results[0].name, s.results[1].name)
       : phrase('choose')),
     qty: () => eitherOr(bmNumber(1), bmNumber(2)),
-    phoneCheck: () => say('Nimɔrɔ ka ɲɛ wa, walima a ka yɛlɛma?', 'Numéro correct, ou à corriger ?', 'low'),
-    summary: () => say('A fɔ ɔwɔ ka komandi dafa, walima a fɔ min bɛ yɛlɛma: hakɛ, nimɔrɔ, karche.',
-      'Dites ɔwɔ pour confirmer, ou ce qu’il faut changer.', 'low'),
+    phoneCheck: () => phrase('isRight'),
+    summary: () => phrase((s.part ?? 2) < 2 ? 'isRight' : 'sendIt'),
+    phone: () => phrase('quietPhone'), quartier: () => phrase('quietPlace'), basket: () => phrase('buyNow'), basketReview: () => phrase('buyNow'),
   }[s.step];
-  return finish(next, [phrase('notUnderstood'), ...(opts ? [opts()] : [])], { reprompt: false });
+  return finish(next, [sorry(next), ...(opts ? [opts()] : [])], { reprompt: !opts });
 }
 
 function pickProduct(s, pick, lead = []) {
@@ -437,6 +450,30 @@ function askQtyOrAdd(s, lead = []) {
   return finish({ ...s, step: 'qty' }, lead);
 }
 
+const namedLine = (s, text) => {
+  const { words, known } = expandQuery(text);
+  const hits = known ? s.basket.filter((i) => words.some((w) => norm(i.name).includes(norm(w)))) : [];
+  return hits.length === 1 ? hits[0] : null;
+};
+/**
+ * A correction in one breath → { wrong, wanted }, or null.
+ * « ayi, saba » · « fila tɛ, saba don » · « non pas deux, trois » ·
+ * « n ko tulu, sukaro tɛ » · « a tɛ fila ye, saba ».
+ */
+export function correction(raw) {
+  const t = norm(raw).replace(/[,.;!?]+/g, ' , ').replace(/\s+/g, ' ').trim();
+  if (count(t) > 12) return null;
+  let wrong = ''; let rest = t.replace(/^(eh |ah |hon |ayi dun |attends )/, '');
+  const cut = (re) => { const m = rest.match(re); if (m) { wrong = m[1]; rest = rest.replace(m[0], ' , '); } return Boolean(m); };
+  const said = /\bn ko\b|\bje (?:dis|veux dire)\b|\bj ai dit\b/.test(rest);
+  const denied = cut(/\b(?:c est )?pas (?:de |du |le |la |les )?([a-z0-9]+)/) || cut(/\b(?:a )?te ([a-z0-9]+) ye\b/) || cut(/\b([a-z0-9]+) te\b(?! [a-z]+ (?:fe|san)\b)/);
+  const no = /^(ayi|non|aie)\b/.test(rest);
+  if (!no && !denied && !said) return null;
+  rest = rest.replace(/^(ayi|non|aie)\b/g, ' ').replace(/\b(n ko|je dis|je veux dire|j ai dit|plutot|don|do|de)\b/g, ' ').replace(/[\s,]+/g, ' ').trim();
+  if (!rest || /^(n|a|i|o|nin)$/.test(rest) || /\b(fe|san|veux)\b/.test(rest) && !expandQuery(rest).known) return null;
+  return parseNumber(rest) || expandQuery(rest).known || parsePhone(rest).length === 8 ? { wrong, wanted: rest } : null;
+}
+
 // Which basket line a quantity change is about: the one named, the only
 // one, or the last product talked about.
 function lineToChange(s, t) {
@@ -447,7 +484,7 @@ function afterSlot(s, lead = []) {
   // A corrected slot returns to the read-back so the customer re-confirms
   // the whole order; a fresh slot advances the normal flow.
   if (s.returnTo === 'summary' && s.phone && s.quartier) {
-    return finish({ ...s, step: 'summary', returnTo: null, misses: 0 }, [...lead, phrase('corrected')]);
+    return finish({ ...s, step: 'summary', part: s.part === 0 ? 0 : 1, returnTo: null, misses: 0 }, [...lead, phrase('corrected')]);
   }
   if (s.checkingOut) return checkout(s, lead);
   if (!s.product) return finish({ ...s, step: 'seek', misses: 0 }, lead);
@@ -463,6 +500,12 @@ export function handleUtterance(session, rawInput) {
   const s = { ...session, history: [...(session.history || []), raw].slice(-20) };
   const t = norm(raw);
   if (!raw) return miss(s, raw);
+
+  // A password or secret code is typed, never spoken: not kept, not repeated,
+  // not sent anywhere from here.
+  if (SECRET.test(t)) {
+    return finish({ ...s, history: [...(session.history || []), '(secret)'].slice(-20), misses: 0 }, [phrase('neverSecret')]);
+  }
 
   // Phone or neighbourhood said before we asked: keep them, never ask twice.
   // They are read back with the rest before anything is ordered.
@@ -515,7 +558,8 @@ export function handleUtterance(session, rawInput) {
       && !/\b(nimoro|numero)\b/.test(t)) {
     const replay = (s.lastPrompt?.length ? s.lastPrompt : promptEffects(s))
       .map((e) => ({ ...e, rate: 0.68 }));
-    return finish({ ...s, misses: 0 }, [phrase('repeatSlow'), ...replay], { reprompt: false });
+    // Asked twice: she keeps speaking slowly from now on.
+    return finish({ ...s, slow: (s.slow || 0) + 1, misses: 0 }, [phrase('repeatSlow'), ...replay], { reprompt: false });
   }
   if (/\b(makono|attends|attendez|un instant|une minute|doucement je reflechis)\b/.test(t)) {
     return finish({ ...s, misses: 0 }, [phrase('wait')], { reprompt: false });
@@ -548,13 +592,28 @@ export function handleUtterance(session, rawInput) {
     const item = basketItemIn(s, t);
     return item ? doing(s, 'removeItem', { item }) : finish({ ...s, step: 'removeWhich', misses: 0 }, []);
   }
+  // --- « No, three » · « not two, three » · « I said oil, not sugar » ---
+  const fix = correction(raw);
+  if (fix) {
+    if (s.step === 'phoneCheck' && parsePhone(fix.wanted).length === 8) return finish({ ...s, phone: parsePhone(fix.wanted), misses: 0 }, [ack()]);
+    if (['basket', 'basketReview', 'summary', 'suggest'].includes(s.step) && s.basket.length && !(s.step === 'summary' && s.part === 1)) {
+      const want = expandQuery(fix.wanted); const line = (fix.wrong && namedLine(s, fix.wrong)) || namedLine(s, fix.wanted) || s.basket.find((i) => i.productId === s.lastProduct?.id) || (s.basket.length === 1 ? s.basket[0] : null);
+      const other = want.known && !namedLine(s, fix.wanted);
+      const n = parseNumber(fix.wanted);
+      if (other && line) return doing(s, 'removeItem', { item: line, then: fix.wanted }, [ack()]); // the wrong one out, the right one searched
+      if (n >= 1 && n <= 99 && line && !other) return doing({ ...s, suggestion: null, step: s.step === 'suggest' ? 'basket' : s.step }, 'setQty', { item: line, qty: n }, [ack()]);
+    }
+    if (['results', 'qty', 'variant'].includes(s.step) && expandQuery(fix.wanted).known) return handleUtterance({ ...s, step: 'seek', product: null, pendingQty: null }, fix.wanted);
+    if (s.step === 'qty' && parseNumber(fix.wanted)) return handleUtterance(s, String(parseNumber(fix.wanted)));
+  }
+
   if (s.step === 'suggest') {
     const { product, qty: usualQty } = s.suggestion;
     const calm = { ...s, suggestion: null, misses: 0 };
     if (NO.test(t)) return finish({ ...calm, declined: true, step: s.basket.length ? 'basket' : 'seek' }, [ack()]);
-    if (/\b(songo|joli|prix|combien|coute)\b/.test(t)) return finish({ ...s, misses: 0 }, promptEffects(s).slice(-1), { reprompt: false });
+    if (/\b(songo|joli|prix|combien|coute)\b/.test(t)) return finish({ ...s, misses: 0 }, promptEffects(s).filter((e) => e.price || e.key?.startsWith('want')), { reprompt: false });
     const buying = /\b(san sisan|commander|fini|c est tout)\b/.test(t) && s.basket.length;
-    if (!buying && (saysOwo(t) || YES_FR.test(t) || /\b(tuguni|san|o ye)\b/.test(t))) return pickProduct({ ...calm, results: [product], pendingQty: usualQty || null }, product, [ack()]);
+    if (!buying && (saysOwo(t) || (/^(owo|awo|onhon)\b/.test(t) && !NO.test(t) && !expandQuery(raw).known) || YES_FR.test(t) || /\b(tuguni|san|o ye)\b/.test(t))) return pickProduct({ ...calm, results: [product], pendingQty: usualQty || null }, product, [ack()]);
     // Anything else is their own wish: treat it as if we had not asked.
     return handleUtterance({ ...calm, step: s.basket.length && buying ? 'basket' : /\b(were|autre|panier)\b/.test(t) && s.basket.length ? 'basket' : 'seek' }, raw);
   }
@@ -573,8 +632,7 @@ export function handleUtterance(session, rawInput) {
       return s.basket.length ? checkout(s, [ack()]) : finish({ ...s, step: 'basketReview', misses: 0 }, []);
     }
     if (NO.test(t) || refuses) {
-      return finish({ ...s, misses: 0 }, [say('I bɛ san wa, walima i bɛ fɛn wɛrɛ ɲini, walima an b\'a ban?',
-        'Acheter, chercher autre chose, ou annuler ?', 'low')], { reprompt: false });
+      return finish({ ...s, misses: 0 }, [phrase('changeOne')], { reprompt: false });
     }
   }
 
@@ -748,6 +806,9 @@ export function handleUtterance(session, rawInput) {
       const qtyInUtterance = parseNumber(t);
       if (/^(owo|awo|oui|onhon|ok|d accord)$/.test(t)) return finish({ ...s, misses: 0 }, []); // « yes » to nothing: ask again
       const { text, known } = expandQuery(raw);
+      // Almost a word she knows: ask « … wa? » instead of searching nonsense.
+      const near = !known && !s.guessed && guessWord(raw);
+      if (near) return finish({ ...s, step: 'guess', guessed: true, misses: 0, guess: { word: near, fr: SYNONYMS[near], qty: parseNumber(t) } }, []);
       if (text.length < 2 || (!known && count(t) > 7 && !SEARCHING.test(t))) return miss(s, raw);
       const next = { ...s, pendingQty: qtyInUtterance && qtyInUtterance <= 99 ? qtyInUtterance : s.pendingQty, misses: 0 };
       return { session: next, effects: [ack(), phrase('searching'), { type: 'search', query: raw }], reprompt: false };
@@ -796,8 +857,8 @@ export function handleUtterance(session, rawInput) {
       }
       const n = parseNumber(t);
       if (!n || n < 1 || n > 99) {
-        if (s.misses + 1 >= 3) return finish({ ...s, step: 'stuck', misses: 3 }, [phrase('qtyAgain'), phrase('help')], { reprompt: false });
-        return finish({ ...s, misses: s.misses + 1 }, [phrase('qtyAgain'), eitherOr(bmNumber(1), bmNumber(2))], { reprompt: false });
+        if (s.misses + 1 >= 3) return giveUp(s);
+        return finish({ ...s, misses: s.misses + 1 }, [sorry(s), phrase('howManyShort')], { reprompt: false });
       }
       if (s.changing) return doing({ ...s, changing: null, step: s.returnTo || 'summary', returnTo: null }, 'setQty', { item: s.changing, qty: n }, [ack()]);
       return afterSlot({ ...s, qty: n, lastQty: n }, [ack()]);
@@ -805,7 +866,7 @@ export function handleUtterance(session, rawInput) {
     case 'phone': {
       const v = parsePhone(raw);
       if (v.length < 8) {
-        if (s.misses + 1 >= 3) return finish({ ...s, step: 'stuck', misses: 3 }, [phrase('phoneShort'), phrase('help')], { reprompt: false });
+        if (s.misses + 1 >= 3) return giveUp(s);
         return finish({ ...s, misses: s.misses + 1 }, [phrase('phoneShort')], { reprompt: false });
       }
       return finish({ ...s, phone: v, step: 'phoneCheck', misses: 0 }, [ack()]);
@@ -820,7 +881,7 @@ export function handleUtterance(session, rawInput) {
     case 'quartier': {
       const v = raw.trim();
       if (v.length < 3 || /^(bamako|mali|ici|yan)$/i.test(norm(v))) {
-        if (s.misses + 1 >= 3) return finish({ ...s, step: 'stuck', misses: 3 }, [phrase('quartier'), phrase('help')], { reprompt: false });
+        if (s.misses + 1 >= 3) return giveUp(s);
         return finish({ ...s, misses: s.misses + 1 },
           [say('I ka karche tɔgɔ fɔ, ani yɔrɔ dɔ i ka so kɛrɛfɛ. Misali: Kalaban, sugu kɛrɛfɛ.',
             'Dites le quartier + un repère. Exemple : Kalaban, près du marché.', 'low')],
@@ -831,22 +892,32 @@ export function handleUtterance(session, rawInput) {
     case 'summary': {
       if (/\b(nimoro|numero|telephone)\b/.test(t)) return finish({ ...s, step: 'phone', returnTo: 'summary', misses: 0 }, []);
       if (/\b(karche|quartier|adresse|yoro)\b/.test(t)) return finish({ ...s, step: 'quartier', returnTo: 'summary', misses: 0 }, []);
+      // Parts 0 and 1 only check what she says: a plain yes is enough there.
+      if ((s.part ?? 2) < 2 && !NO.test(t) && (saysOwo(t) || YES_FR.test(t) || /\b(ka nyi|tinye|o ye|c est bon|c est ca)\b/.test(t))) {
+        return finish({ ...s, part: s.part + 1, readDone: false, misses: 0 }, []);
+      }
+      // « ɔwɔ » before she has said the total and « cash » is not an order.
+      if (saysOwo(t) && s.readDone === false) return finish({ ...s, misses: 0 }, []);
       if (saysOwo(t)) return doing(s, 'placeOrder', { phone: s.phone, quartier: s.quartier, heard: s.basket }, [phrase('placing')]);
       if (YES_FR.test(t)) {
         // Heard, understood, but NOT an order: only explicit ɔwɔ confirms.
         return finish({ ...s, misses: 0 }, [phrase('confirmStrict')], { reprompt: false });
       }
       if (NO.test(t)) {
-        return finish({ ...s, misses: 0 },
-          [say('I bɛ min yɛlɛma: hakɛ, nimɔrɔ, karche, walima i bɛ komandi ban wa?',
-            'Que changer : quantité, numéro, quartier — ou annuler ?', 'low')],
-          { reprompt: false });
+        return finish({ ...s, misses: 0 }, [s.part === 1 ? say('Mun man ɲi: karche, walima nimɔrɔ?', 'Qu’est-ce qui est faux : le quartier, ou le numéro ?', 'low') : phrase('changeOne')], { reprompt: false });
       }
       return miss(s, raw);
     }
     case 'stuck': {
-      if (OWO.test(t) || YES_FR.test(t)) return finish({ ...s, step: 'seek', misses: 0 }, []);
-      return finish(s, [phrase('help')], { reprompt: false });
+      if (OWO.test(t) || YES_FR.test(t)) return finish({ ...s, step: 'human', misses: 0 }, []);
+      const again = { ...s, step: s.stuckAt || 'seek', stuckAt: null, misses: 0 };
+      return NO.test(t) ? finish(again, []) : handleUtterance(again, raw); // they simply go on
+    }
+    case 'guess': {
+      const calm = { ...s, step: 'seek', guess: null, misses: 0 };
+      if (OWO.test(t) || YES_FR.test(t)) return { session: { ...calm, pendingQty: s.guess.qty }, effects: [phrase('searching'), { type: 'search', query: s.guess.word }], reprompt: false };
+      if (NO.test(t) && !expandQuery(raw).known) return finish(calm, []);
+      return handleUtterance(calm, raw);
     }
     case 'ordered':
       if (/\b(merci|i ni ce)\b/.test(t) || NO.test(t)) return finish({ ...s, step: 'bye', misses: 0 }, []);
@@ -886,7 +957,7 @@ export function applyActionResult(session, action, result) {
       return finish({ ...s, step: 'basketReview', checkingOut: false }, [phrase('outOfStock')]);
     }
     // A price or quantity changed since the read-back: read the real one again.
-    if (result.error === 'BASKET_CHANGED') return finish({ ...s, step: s.basket.length ? 'summary' : 'basketReview' }, [phrase('corrected')]);
+    if (result.error === 'BASKET_CHANGED') return finish({ ...s, part: 0, step: s.basket.length ? 'summary' : 'basketReview' }, [phrase('corrected')]);
     if (result.error === 'ORDERS_PAUSED') return finish({ ...s, step: 'basketReview', checkingOut: false }, [phrase('ordersPaused')], { reprompt: false });
     if (action.act === 'cancelOrder') return finish({ ...s, step: 'human' }, [phrase('problem')]);
     // Network or server trouble: nothing is lost, the same step is asked again.
@@ -898,11 +969,14 @@ export function applyActionResult(session, action, result) {
       return finish(result.companion && !s.declined && s.proposals < 3 ? propose(next, result.companion, 'with') : { ...next, step: 'basket' }, []);
     }
     case 'readBasket': return finish({ ...s, step: 'basketReview' }, []);
-    case 'setQty': return finish({ ...s, step: back === 'summary' ? 'summary' : 'basketReview' }, [phrase('corrected')]);
+    // Say back only what changed; the whole basket is read before ordering.
+    case 'setQty': return back === 'summary' ? finish({ ...s, part: 0, step: 'summary' }, [phrase('corrected')])
+      : finish({ ...s, step: 'basket' }, [say(`${bmNumber(action.qty)} ${action.item.name}.`, `${action.qty} × ${action.item.name}.`, 'medium')]);
     case 'orderStatus': return finish({ ...s, step: back }, [phrase({ PLACED: 'statusPlaced', PAID: 'statusPlaced', PROCESSING: 'statusPlaced', SHIPPED: 'statusShipped', DELIVERED: 'statusDelivered', CANCELLED: 'statusCancelled', REFUNDED: 'statusCancelled' }[result.status] || 'noOrder')]);
     case 'removeItem': {
-      if (s.basket.length === 0) return finish({ ...s, step: 'seek', product: null, checkingOut: false }, [phrase('removed')]);
-      return finish({ ...s, step: back === 'summary' ? 'summary' : 'basketReview' }, [phrase('removed')]);
+      if (s.basket.length === 0 && !action.then) return finish({ ...s, step: 'seek', product: null, checkingOut: false }, [phrase('removed')]);
+      if (action.then) return { session: { ...s, step: 'seek', product: null }, effects: [phrase('removed')], reprompt: false, then: action.then };
+      return finish({ ...s, part: 0, step: back === 'summary' ? 'summary' : 'basket' }, [phrase('removed')]);
     }
     case 'clearBasket': return finish({ ...s, step: 'cancelled', product: null, checkingOut: false }, []);
     case 'placeOrder':
@@ -965,8 +1039,12 @@ export function hear(raw, session, names = null) {
   if (session.step === 'phone' && parsePhone(raw).length >= 4) return raw;
   const early = slotsIn(raw);
   if (early.phone || (early.place && !['phone', 'quartier'].includes(session.step))) return raw;
+  // A secret is stopped, and a correction read, word for word.
+  if (SECRET.test(t) || (correction(raw) && !['greeting', 'wellbeing', 'quartier'].includes(session.step))) return raw;
   // « Yes, … » and « no, … » answer the question; the rest is manners.
   if (['suggest', 'results', 'phoneCheck'].includes(session.step) && /^(owo|awo|onhon|ayi)\b/.test(t)) return raw;
+  // A yes-or-no question was just asked: « c'est bon » is a yes, nothing else.
+  if (['summary', 'phoneCheck', 'guess', 'stuck', 'suggest'].includes(session.step) && YES_SHORT.test(t)) return ['summary'].includes(session.step) && (session.part ?? 2) > 1 ? raw : 'oui';
   const words = tokens(raw, names);
   const { intent, p } = meaning(raw, names);
   // During the greetings, kind words are an answer, whatever they are.
@@ -974,6 +1052,7 @@ export function hear(raw, session, names = null) {
   // A place can be called anything: only a clear request interrupts it.
   if (['phone', 'quartier'].includes(session.step)) return p >= 0.8 && ['cancel', 'human', 'repeat', 'wait', 'delivery', 'delivery_when', 'payment', 'look'].includes(intent) ? utteranceFor({ intent }, session) : raw;
   const named = words.includes('$');
+  if (named && words.length === 1) return raw; // just « malo »: that is what they want
   if (['search', 'choose', 'hello'].includes(intent) || p < (['cancel', 'returns', 'human', 'order_status'].includes(intent) ? 0.55 : 0.45)) return raw;
   if (intent === 'other') return named || words.length < 4 ? raw : '';
   // With a product in the sentence the engine needs its name.

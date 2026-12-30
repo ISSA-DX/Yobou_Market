@@ -10,7 +10,7 @@ import { likelyNext } from './foresee';
 import { useVoiceShop } from './useVoiceShop';
 
 // Lit parts of the drum's ring: product · basket · phone · place · ordered.
-const PROGRESS = { suggest: 1, results: 1, variant: 1, qty: 1, basket: 2, basketReview: 2, removeWhich: 2, phone: 2, phoneCheck: 3, quartier: 3, summary: 4, ordered: 5, done: 5 };
+const PROGRESS = { suggest: 1, results: 1, guess: 1, variant: 1, qty: 1, basket: 2, basketReview: 2, removeWhich: 2, phone: 2, phoneCheck: 3, quartier: 3, summary: 4, ordered: 5, done: 5 };
 const WORDS = [['malo', 'grocery'], ['bazin', 'styler'], ['telefɔni', 'smartphone'], ['sabara', 'steps']];
 
 const Key = ({ icon, children, tone = '', label, ...rest }) => (
@@ -174,19 +174,32 @@ function Stage({ v }) {
         <Typed label={translate('Neighborhood')} placeholder="Kalaban, sugu kɛrɛfɛ" onSubmit={answer} />
       </div>
     );
+    // Three short questions, one picture each: the goods · where and who ·
+    // cash when it arrives. Only the last one sends the order.
     case 'summary': return (
       <>
-        <BasketLines basket={s.basket} spoken={spoken} onChange={change} />
-        <Total basket={s.basket} />
-        <div className="grid gap-2 my-3">
+        <ol className="flex justify-center gap-2 mb-3" aria-hidden="true">
+          {['shopping_basket', 'location_on', 'payments'].map((icon, i) => (
+            <li key={icon} className={`w-12 h-12 rounded-full grid place-items-center ${i === s.part ? 'bg-gold-light text-[#1d1206]' : i < s.part ? 'bg-emerald-600 text-white' : 'bg-white/10 text-white/60'}`}><Icon name={i < s.part ? 'check' : icon} fill className="text-[26px]" /></li>
+          ))}
+        </ol>
+        {s.part === 0 && <BasketLines basket={s.basket} spoken={spoken} onChange={change} />}
+        {s.part !== 1 && <Total basket={s.basket} />}
+        {s.part === 2 && (
+          <div className="kan-panel p-4 my-3 text-center">
+            <Icon name="local_shipping" fill className="text-[44px] text-gold-light" /><Icon name="arrow_forward" className="text-[26px] mx-2" /><Icon name="payments" fill className="text-[44px] text-gold-light" />
+            <p className="kan-caption mt-2">{PHRASES.cod.fr} {PHRASES.delivery.fr}</p>
+          </div>
+        )}
+        {s.part === 1 && <div className="grid gap-2 my-3">
           <button type="button" className="kan-panel flex items-center gap-3 p-3 text-left text-xl font-bold" onClick={() => answer('nimɔrɔ yɛlɛma')} aria-label={translate('Change phone number')}>
             <Icon name="call" fill className="text-[30px] text-gold-light" /><span className="flex-1 tabular-nums">{s.phone.replace(/(..)(?=.)/g, '$1 ')}</span><Icon name="edit" />
           </button>
           <button type="button" className="kan-panel flex items-center gap-3 p-3 text-left text-lg font-bold" onClick={() => answer('karche yɛlɛma')} aria-label={translate('Change delivery place')}>
             <Icon name="location_on" fill className="text-[30px] text-gold-light" /><span className="flex-1 break-words">{s.quartier}</span><Icon name="edit" />
           </button>
-        </div>
-        <Key icon="check" tone="is-yes is-next w-full text-2xl py-4" label={translate('Confirm the order, pay on delivery')} onClick={() => answer('ɔwɔ')}>Ɔwɔ</Key>
+        </div>}
+        <Key icon="check" tone="is-yes is-next w-full text-2xl py-4 mt-3" label={translate(s.part === 2 ? 'Confirm the order, pay on delivery' : 'Yes, this is right')} onClick={() => answer('ɔwɔ')}>Ɔwɔ</Key>
       </>
     );
     case 'ordered': case 'done': return (
@@ -203,7 +216,16 @@ function Stage({ v }) {
         <Key icon="delete" tone="is-no" onClick={() => answer('ɔwɔ')} label={translate('Yes, cancel the order')}>Ɔwɔ, a ban</Key>
       </div>
     );
-    case 'cancelled': case 'bye': case 'stuck': case 'human': return (
+    case 'guess': case 'stuck': return (
+      <div className="max-w-sm mx-auto text-center">
+        {s.step === 'guess' ? <p className="text-4xl font-extrabold mb-4" lang="bm">{s.guess.word} ?</p> : <Icon name="support_agent" fill className="text-[72px] text-gold-light mb-3" />}
+        <div className="grid grid-cols-2 gap-3">
+          <Key icon="close" tone="is-no" onClick={() => answer('ayi')}>Ayi</Key>
+          <Key icon="check" tone="is-yes" onClick={() => answer('ɔwɔ')}>Ɔwɔ</Key>
+        </div>
+      </div>
+    );
+    case 'cancelled': case 'bye': case 'human': return (
       <div className="flex flex-wrap justify-center gap-3">
         {s.step === 'human' && <Key icon="support_agent" tone="is-gold" onClick={() => v.go('/help')} label={translate('Help')}>Mɔgɔ</Key>}
         <Key icon="replay" tone={s.step === 'human' ? '' : 'is-gold'} onClick={v.touch}>Tuguni</Key>
@@ -213,8 +235,8 @@ function Stage({ v }) {
   }
 }
 
-export default function VoiceScreen({ speech, shop, catalogue, navigate, session, drum, heardRef, onLeave, soundOff = false }) {
-  const v = useVoiceShop({ speech, shop, catalogue, navigate, session });
+export default function VoiceScreen({ speech, shop, catalogue, navigate, session, drum, heardRef, onLeave, soundOff = false, diary = null, onSession, bar = null }) {
+  const v = useVoiceShop({ speech, shop, catalogue, navigate, session, diary, onSession });
   v.go = (to) => { speech.stop(); navigate(to); };
   heardRef.current = v.setHeard;
   const s = v.session;
@@ -231,6 +253,7 @@ export default function VoiceScreen({ speech, shop, catalogue, navigate, session
   return (
     <div className="kan-world flex flex-col" ref={top}>
       <h1 className="sr-only">{translate('Bambara voice assistant')}</h1>
+      {bar}
       <div className="flex justify-between px-3 pt-2">
         <button type="button" onClick={onLeave} className="w-12 h-12 grid place-items-center rounded-full" aria-label={translate('Shop without the voice')}><Icon name="grid_view" className="text-[26px]" /></button>
         <button type="button" onClick={v.toggleMute} className="w-12 h-12 grid place-items-center rounded-full" aria-pressed={v.mute} aria-label={translate('Mute the voice')}><Icon name={v.mute ? 'volume_off' : 'volume_up'} className="text-[26px]" /></button>

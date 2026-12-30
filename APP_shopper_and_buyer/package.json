@@ -15,7 +15,7 @@
     "android:build:aab": "cap sync && cd android && .\\gradlew assembleRelease",
     "android:build:apk": "cap sync && cd android && .\\gradlew assembleDebug",
     "test:i18n": "node --test src/i18n/i18n.test.js",
-    "test:unit": "node --test src/lib/homeSections.test.js src/lib/homeSlides.test.js src/lib/variant.test.js src/pages/voice/dialogue.test.js src/pages/voice/shop.test.js src/pages/voice/brain.test.js src/pages/voice/foresee.test.js"
+    "test:unit": "node --test src/lib/homeSections.test.js src/lib/homeSlides.test.js src/lib/variant.test.js src/pages/voice/dialogue.test.js src/pages/voice/shop.test.js src/pages/voice/brain.test.js src/pages/voice/foresee.test.js src/pages/voice/people.test.js src/pages/voice/ears.test.js"
   },
   "dependencies": {
     "@capacitor-community/text-to-speech": "^8.0.2",
