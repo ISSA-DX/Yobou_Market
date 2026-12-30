@@ -23,7 +23,7 @@ const isNative = () => Boolean(window.Capacitor?.isNativePlatform?.());
 // The phone's French voice says Bambara letters it knows.
 export const sayable = (t) => String(t || '').replace(/ɛ/g, 'è').replace(/Ɛ/g, 'È').replace(/ɔ/g, 'o').replace(/Ɔ/g, 'O').replace(/ɲ/gi, 'gn').replace(/ŋ/gi, 'ng');
 
-export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHeard = () => {}, fileUrl = (path) => `${BASE}${path}`, wordLists = null }) {
+export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHeard = () => {}, onSound = () => {}, fileUrl = (path) => `${BASE}${path}`, wordLists = null }) {
   let services = { listen: false, speak: false, understand: false };
   let stopCurrent = null; let ctx = null;
   const missing = new Set(); // recordings that do not exist: ask only once
@@ -78,7 +78,35 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
     }
     return out;
   }
-  const play = (src, rate = 1) => interruptible((done) => {
+  // Clips kept in memory: instant, and still there when the network drops.
+  const kept = new Map(); // address → blob address
+  function keep(src) {
+    if (kept.has(src) || !/^(https?:|\/)/.test(src)) return;
+    kept.set(src, src);
+    fetch(src).then((r) => (r.ok && /audio/.test(r.headers.get('content-type') || '') ? r.blob() : null)).then((b) => { if (b) kept.set(src, URL.createObjectURL(b)); else kept.delete(src); }, () => kept.delete(src));
+  }
+  /** Second way to make sound, for phones that refuse the first. */
+  const playAnother = (src, rate) => interruptible((done) => {
+    let node = null; let gone = false; let id;
+    (async () => {
+      const ac = audioContext(); await ac.resume?.();
+      const buffer = await ac.decodeAudioData(await (await fetch(src)).arrayBuffer());
+      if (gone) return;
+      if (ac.state !== 'running') { done('blocked'); return; }
+      node = ac.createBufferSource(); node.buffer = buffer; node.playbackRate.value = rate; node.connect(ac.destination); node.onended = () => done(true); node.start();
+      const t0 = ac.currentTime; id = setInterval(() => onLevel(0.5 * Math.abs(Math.sin((ac.currentTime - t0) * 8)), 0), 45);
+    })().catch(() => done(false));
+    return () => { gone = true; clearInterval(id); if (node) { node.onended = null; try { node.stop(); } catch { /* not started */ } } };
+  });
+  /** true = heard to the end. onSound tells the screen whether sound works. */
+  async function play(file, rate = 1) {
+    const src = kept.get(file) || file;
+    let ok = await playFirst(src, rate);
+    if (ok === 'blocked' || ok === 'stuck') ok = await playAnother(src, rate);
+    if (ok === true) onSound(true); else if (ok === 'blocked') onSound(false);
+    return ok;
+  }
+  const playFirst = (src, rate = 1) => interruptible((done) => {
     const a = player; a.src = src; a.playbackRate = rate; soundMode('playback');
     let shape = shapes.get(src);
     if (!shape) lipsOf(src).then((s) => { shape = s; shapes.set(src, s); }, () => {});
@@ -87,9 +115,11 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
       onLevel(a.paused ? 0 : open, wide);
     }, 45);
     const t = setTimeout(() => done(false), 25000);
+    // Accepted but nothing moves: some phones do this instead of refusing.
+    const still = setTimeout(() => { if (a.readyState >= 2 && a.currentTime === 0) done('stuck'); }, 2500);
     a.onended = () => done(true); a.onerror = () => done(false);
     a.play().catch((e) => done(e?.name === 'NotAllowedError' ? 'blocked' : false));
-    return () => { clearTimeout(t); clearInterval(id); a.onended = a.onerror = null; a.pause(); };
+    return () => { clearTimeout(t); clearTimeout(still); clearInterval(id); a.onended = a.onerror = null; a.pause(); };
   });
 
   async function deviceVoice(text, rate = 0.88) {
@@ -215,6 +245,7 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
   }
   /** Fetch the next lines early (only those the computer voice will say). */
   function prepare(lines) {
+    for (const { audio } of lines) if (audio) keep(fileUrl(`${words['voice-prompts'] ? 'voice-prompts' : 'voice-prompts-sample'}/${audio}`));
     if (!services.speak) return;
     for (const { bm, audio } of lines) if ((!audio || missing.has(fileUrl(`voice-prompts/${audio}`))) && !pieces(bm, 'voice-prompts')) serverClip(bm).catch(() => {});
   }

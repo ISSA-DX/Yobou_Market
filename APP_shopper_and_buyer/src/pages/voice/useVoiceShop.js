@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { PHRASES, bmPrice } from './phrases.js';
 import { createSession, handleUtterance, applySearchResults, applyActionResult, promptFor, expandQuery, norm, companionFor, propose, stockState } from './dialogue.js';
 
+import { opening, silenceHelp, comingLines } from './foresee.js';
+
 const TERMINAL = ['done', 'cancelled', 'human', 'bye', 'stuck'];
 const SPECIAL = ['search', 'present', 'navigate', 'act'];
 
@@ -26,6 +28,7 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
   const gen = useRef(0);
   const toured = useRef(false);
   const talk = useRef([]); // last exchanges, so follow-up questions make sense
+  const known = useRef(null); // habits of this customer
   const alive = (g) => gen.current === g;
 
   const sync = useCallback((s) => { sess.current = s; setSession(s); }, []);
@@ -65,10 +68,16 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
   async function prompt(g) {
     if (sess.current.step === 'seek' && !toured.current) {
       sess.current.lastPrompt = [{ type: 'speak', key: 'whatSeek' }];
-      // Someone who bought before is greeted with what they usually take.
-      const usual = await shop.usual?.();
+      // Think before talking: an unfinished basket, a delivery on its way,
+      // or what they usually take, is more useful than the tour.
+      known.current ||= await shop.foresee?.() || {};
       if (!alive(g)) return undefined;
-      if (usual && !sess.current.declined) { toured.current = 'usual'; sync(propose(sess.current, usual, 'usual')); return speak(g, promptFor(sess.current)); }
+      const { usual, onTheWay } = known.current;
+      const open = opening({ basket: sess.current.basket, onTheWay, usual, declined: sess.current.declined });
+      await speak(g, open.news.map((key) => ({ type: 'speak', key })));
+      if (!alive(g)) return undefined;
+      if (open.next === 'resume') { toured.current = true; sync({ ...sess.current, step: 'basketReview' }); await speak(g, [{ type: 'speak', key: 'resume' }]); return alive(g) ? speak(g, promptFor(sess.current)) : undefined; }
+      if (open.next === 'usual') { toured.current = 'usual'; sync(propose(sess.current, usual.product, 'usual', usual.qty)); return speak(g, promptFor(sess.current)); }
       return tour(g);
     }
     if (sess.current.step === 'seek' && toured.current === 'usual') return tour(g);
@@ -99,7 +108,7 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
   async function act(g, action) {
     setPhase('acting');
     const result = await shop.perform(action);
-    if (result.ok && action.act === 'addToCart') result.companion = companionFor(action.product, result.basket, await catalogue.list().catch(() => []));
+    if (result.ok && action.act === 'addToCart') result.companion = companionFor(action.product, result.basket, await catalogue.list().catch(() => []), known.current?.with?.(action.product.id));
     const next = applyActionResult(sess.current, action, result);
     sync(next.session); // even if the customer moved on: this really happened
     if (!alive(g)) return false;
@@ -138,6 +147,8 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
       if (!alive(g)) return;
       ask = false;
       if (muted.current) { setPhase('idle'); return; }
+      // While they think, load what she will probably say next.
+      speech.prepare?.(comingLines(sess.current).map((k) => PHRASES[k]).filter(Boolean));
       setHeard(''); setPhase('listening'); speech.chime('turn');
       const said = await speech.listen(sess.current, { talk: talk.current, products: await catalogue.list().catch(() => []), onThinking: () => alive(g) && setPhase('thinking') });
       if (!alive(g)) return;
@@ -148,12 +159,14 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
         // Silence is not a mistake: ask once more, then wait for a touch.
         // On the first one, help them along with an idea.
         silent += 1;
-        if (silent >= 2) { setPhase('idle'); return; }
+        if (silent >= 3) { setPhase('idle'); return; }
         const s = sess.current;
         if (s.step === 'seek' && !s.declined && s.proposals < 3) {
           const idea = (await catalogue.list().catch(() => [])).filter((p) => stockState(p) !== 'out' && !s.basket.some((i) => i.productId === p.id))[s.proposals];
           if (idea) sync(propose(s, idea, 'idea'));
         }
+        const help = silenceHelp(sess.current);
+        if (help) { sync(help.session); await speak(g, help.effects); continue; }
         ask = true; continue;
       }
       silent = 0; setHeard(said.text);

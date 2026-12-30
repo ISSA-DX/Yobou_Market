@@ -168,3 +168,8 @@ button.kan:focus-visible { outline: 3px solid var(--kan-gold-light); outline-off
   .kan[data-state='success'] .kan-check { stroke-dashoffset: 0; }
   .kan[data-state='acting'] .kan-thread { stroke-dasharray: none; }
 }
+
+/* The answer most people give here (foresee.js likelyNext). */
+.kan-key.is-next { animation: kan-next 1.8s ease-in-out infinite; }
+@keyframes kan-next { 50% { box-shadow: 0 0 0 7px rgb(224 185 90 / .38); } }
+@media (prefers-reduced-motion: reduce) { .kan-key.is-next { animation: none; box-shadow: 0 0 0 4px rgb(224 185 90 / .5); } }
