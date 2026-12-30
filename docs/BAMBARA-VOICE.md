@@ -152,3 +152,11 @@ Open `…/assistant-vocal/?test` on the phone. It checks sound and microphone, g
 Nothing is ordered. No phone number or password is written; voices are kept only if the person agrees.
 `node training/brain/learn.mjs <folder>` → scoreboard and `to-label.csv`; a Bambara speaker fills « really_said » and « wanted »;
 `learn.mjs <folder> --learn`, then `train.mjs`, then `school.mjs --real`. Every fifth person is kept for the exam, never for learning.
+
+## Giving a voice: `/accent.html`
+One page and one file for both jobs. **Words** (36 × 3) and **Customer** (41 situations, said their own way) teach listening;
+**Seller** (the lines, numbers and pieces) makes the app speak with that voice; **Test** finds a word among the person's own recordings,
+on the phone, without a server (`wordear.js`). `python training/voice/install.py <file>.zip` sorts everything: a man's voice goes to
+`public/voice-prompts-man`, a woman's to `public/voice-prompts`, listening clips to `training/bambara/recordings` (never in git).
+One person teaches one voice: with computer voices the word ear found 72 of 72 words of the voice it knew and 10–19 of 72 of another.
+Two people at least are needed to train and check a Bambara listening model, many more for all accents.

@@ -84,6 +84,7 @@ export function TestStart({ speech, onStart, onLeave }) {
       <div className="flex items-center justify-between"><h1 className="text-2xl font-extrabold">{translate('Test the seller')}</h1>
         <button type="button" onClick={onLeave} className="w-12 h-12 grid place-items-center" aria-label={translate('Close')}><Icon name="close" /></button></div>
       <PhoneCheck speech={speech} onReport={keep} />
+      <Btn icon="record_voice_over" onClick={() => { window.location.href = `${import.meta.env.BASE_URL}accent.html`; }}>{translate('Record my voice in Bambara')}</Btn>
       <section className="kan-panel p-5">
         <h2 className="text-xl font-extrabold mb-3">2. {translate('Who is testing?')}</h2>
         <div className="grid grid-cols-5 gap-2">{TESTERS.map((x) => (

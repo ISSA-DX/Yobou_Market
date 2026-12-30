@@ -43,3 +43,14 @@ test('the diary writes what went wrong and never a phone number or a password', 
   assert.deepEqual(recall([], store, 3 * 3600e3), {});
   remember(at('done'), store); assert.deepEqual(recall([], store, 1), {});
 });
+
+test('the word ear knows a taught word again, faster and softer, and mixes nothing up', async () => {
+  const { shape, whichWord, examine } = await import('./wordear.js');
+  // Three « words »: gliding tones with two formants, at any speed.
+  const say = (from, to, sec, loud) => Float32Array.from({ length: Math.round(16000 * sec) }, (_, i, t = i / 16000, f = from + ((to - from) * i) / (16000 * sec)) => loud * (Math.sin(2 * Math.PI * f * t) + 0.5 * Math.sin(2 * Math.PI * f * 2.7 * t)) * (0.6 + 0.4 * Math.sin(20 * t)));
+  const words = { low: [250, 500], down: [1500, 400], up: [500, 1900] };
+  const taught = Object.entries(words).flatMap(([word, [a, b]]) => [0.4, 0.5].map((sec) => ({ word, shape: shape(say(a, b, sec, 0.5)) })));
+  for (const [word, [a, b]] of Object.entries(words)) assert.equal(whichWord(shape(say(a, b, 0.33, 0.1)), taught).word, word);
+  const own = examine(taught); assert.deepEqual([own.right, own.of], [6, 6]);
+  assert.equal(whichWord(shape(say(250, 500, 0.4, 0.5)), []).word, null);
+});

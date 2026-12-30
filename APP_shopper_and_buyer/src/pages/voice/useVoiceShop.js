@@ -241,7 +241,8 @@ export function useVoiceShop({ speech, shop, catalogue, navigate, session: initi
     run(g, phase !== 'speaking');
   };
   const start = () => run(halt(), true);
+  const pause = () => { halt(); setPhase('idle'); };
   const toggleMute = () => { muted.current = !muted.current; setMute(muted.current); const g = halt(); setPhase('idle'); if (!muted.current) run(g, true); };
   const seed = (patch) => sync({ ...sess.current, ...patch });
-  return { session, phase, line, heard, setHeard, spoken, shelf, micOff, mute, answer, pick, change, touch, start, toggleMute, seed };
+  return { session, phase, line, heard, setHeard, spoken, shelf, micOff, mute, answer, pick, change, touch, start, pause, toggleMute, seed };
 }

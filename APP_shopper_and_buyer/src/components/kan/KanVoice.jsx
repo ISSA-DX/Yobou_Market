@@ -18,7 +18,7 @@ import '../../styles/kan.css';
  * The skin follows the real sound level: ref.setLevel(0…1), no re-render.
  * `progress` (0…PARTS) lights the outer ring, one part per step to the order.
  *
- * `face` puts a person on the skin (KanFace.jsx): a drawn seller. Without it the skin shows five sound bars.
+ * `face` puts a person on the skin (KanFace.jsx): a drawn seller, `man` for the man. Without it the skin shows five sound bars.
  * Sizes: "hero" (alone), "stage" (above content), "mini" (floating button).
  * Styles and tokens: src/styles/kan.css. Rules: docs/DESIGN-KAN.md.
  */
@@ -32,7 +32,7 @@ const arc = (r, a, b) => `M${polar(r, a)}A${r} ${r} 0 0 1 ${polar(r, b)}`;
 const MARKS = ['M-4 3L0 -3L4 3', 'M-3 -3L3 3M3 -3L-3 3', 'M-3 0h.01M3 0h.01', 'M0 -4V4'];
 const step = 360 / PARTS;
 
-const KanVoice = forwardRef(function KanVoice({ state = 'idle', size = 'hero', progress = 0, onClick, label, className = '', face = false }, ref) {
+const KanVoice = forwardRef(function KanVoice({ state = 'idle', size = 'hero', progress = 0, onClick, label, className = '', face = false, man = false }, ref) {
   const root = useRef(null);
   const person = useRef(null);
   useImperativeHandle(ref, () => ({
@@ -71,7 +71,7 @@ const KanVoice = forwardRef(function KanVoice({ state = 'idle', size = 'hero', p
  {!face && <path className="kan-check" d="M74 102l18 18 36-40" pathLength="100" />}
         </g>
       </svg>
-      {face && <span className="kan-facehole"><KanFace ref={person} state={state} /></span>}
+      {face && <span className="kan-facehole"><KanFace ref={person} state={state} man={man} /></span>}
       {size !== 'mini' && <span className="kan-badge"><Icon name={BADGE[state]} fill /></span>}
     </Tag>
   );

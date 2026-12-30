@@ -19,8 +19,11 @@ def main():
     order = sorted(speakers, key=lambda p: zlib.crc32(p.name.encode())); test = {p.name for p in order[:max(1, round(len(order) * a.test_speakers))]}
     sets = {"train": [], "test": []}; skipped = []
     for sp in speakers:
+        # accent.html: what this person really said
+        own = {k: {"bambara": v["text"], "intent": v["intent"], "expected": ""} for k, v in json.loads((sp / "texts.json").read_text(encoding="utf-8")).items()} if (sp / "texts.json").exists() else {}
         for src in sorted(sp.iterdir()):
-            row = lines.get(src.stem.split("_")[0])
+            if src.name == "texts.json": continue
+            row = lines.get(src.stem.split("_")[0]) or own.get(src.stem)
             if not row: skipped.append(f"{sp.name}/{src.name}: unknown sentence id"); continue
             dst = a.out / "audio" / sp.name / f"{src.stem}.wav"; dst.parent.mkdir(parents=True, exist_ok=True)
             run = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-ac", "1", "-ar", "16000", str(dst)], capture_output=True, text=True)

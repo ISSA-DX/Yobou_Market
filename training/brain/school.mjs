@@ -51,7 +51,18 @@ const RIGHT = {
   choose: (r) => step(r, 'qty'), other: (r) => r.ignored || r.session.misses > 0,
 };
 
-if (chatter) {
+if (arg.includes('--json')) { // for report.mjs
+  const DID = { clearBasket: 'emptied the basket', removeItem: 'took a product out', readBasket: 'read the basket', orderStatus: 'told the order status', setQty: 'changed the quantity' };
+  const did = (r) => (r.ignored ? 'did not react' : r.act ? DID[r.act] || r.act : r.search ? 'searched for a product' : r.keys.some((k) => /^not(Understood|Heard)$/.test(k)) ? 'asked to say it again' : ({ guess: 'asked if it was a product', human: 'called a person', qty: 'chose a product', seek: 'asked what they want', results: 'stayed on the products', basket: 'stayed on the basket' })[r.session.step] || r.session.step);
+  const out = { exams: [], answers: [] };
+  for (const [exam, list] of [['Known test', FIRST], ['New sentences', SECOND], ['Accents and short answers', THIRD], ['Real people', JSON.parse(fs.readFileSync(new URL('heard.json', import.meta.url), 'utf8')).exam]]) {
+    if (!list.length) continue;
+    const check = ([t, w]) => { const r = act(t, AT[STEP[w] || 'basket']()); return [RIGHT[w](r), r]; };
+    for (const [t, w] of list) { const [ok, r] = check([t, w]); out.answers.push({ exam, sentence: t, wanted: w, ok, did: ok ? '' : did(r) }); }
+    for (const a of [0, 0.1, 0.2]) { const all = a ? Array.from({ length: 10 }, () => list.map(([t, w]) => [noise(t, a), w])).flat() : list; const right = all.filter((x) => check(x)[0]).length; out.exams.push({ exam, misheard: a * 100, right, of: all.length }); }
+  }
+  console.log(JSON.stringify(out));
+} else if (chatter) {
   const lines = [...new Set(fs.readFileSync(chatter, 'utf8').split('\n').map((x) => x.trim()).filter((x) => x && x.split(' ').length <= 12))];
   const moments = { seek: AT.seek, results: AT.results, basket: AT.basket, summary: () => S('summary', { basket, phone: '70123456', quartier: 'Kalaban' }), cancelOrderAsk: () => S('cancelOrderAsk', { order: { id: 1 } }) };
   for (const [name, at] of Object.entries(moments)) {

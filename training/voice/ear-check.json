@@ -1,0 +1,5 @@
+[
+ {"noise":"Quiet","same_right":144,"same_of":144,"other_right":25,"other_of":144},
+ {"noise":"Some noise","same_right":144,"same_of":144,"other_right":36,"other_of":144},
+ {"noise":"Loud noise","same_right":143,"same_of":144,"other_right":32,"other_of":144}
+]

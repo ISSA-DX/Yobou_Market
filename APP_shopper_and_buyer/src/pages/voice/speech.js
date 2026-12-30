@@ -24,9 +24,12 @@ const isNative = () => Boolean(window.Capacitor?.isNativePlatform?.());
 // The phone's French voice says Bambara letters it knows.
 export const sayable = (t) => String(t || '').replace(/ɛ/g, 'è').replace(/Ɛ/g, 'È').replace(/ɔ/g, 'o').replace(/Ɔ/g, 'O').replace(/ɲ/gi, 'gn').replace(/ŋ/gi, 'ng');
 
-export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHeard = () => {}, onSound = () => {}, fileUrl = (path) => `${BASE}${path}`, wordLists = null }) {
+export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHeard = () => {}, onSound = () => {}, fileUrl = (path) => `${BASE}${path}`, wordLists = null, voice = 'woman' }) {
   let services = { listen: false, speak: false, understand: false };
   let stopCurrent = null; let ctx = null;
+  // Two sellers, each with real recordings and a stand-in computer voice.
+  const FOLDERS = { woman: ['voice-prompts', 'voice-prompts-sample'], man: ['voice-prompts-man', 'voice-prompts-man-sample'] };
+  let who = voice; let [REAL, STANDIN] = FOLDERS[who];
   const missing = new Set(); // recordings that do not exist: ask only once
   const clips = new Map(); // server audio already fetched
 
@@ -168,10 +171,10 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
   }
 
   // --- Recorded words, put together: « a sɔngɔ ye dɔrɔmɛ » + « kɛmɛ » + … ---
-  const words = { 'voice-prompts': null, 'voice-prompts-sample': null }; // folded words → file
+  const words = Object.fromEntries(Object.values(FOLDERS).flat().map((d) => [d, null])); // folded words → file
   const asMap = (list) => new Map(Object.entries(list).map(([w, f]) => [norm(w), f]));
   if (wordLists) for (const [dir, list] of Object.entries(wordLists)) words[dir] = asMap(list);
-  const loadWords = () => Promise.all(Object.keys(words).map(async (dir) => {
+  const loadWords = () => Promise.all([REAL, STANDIN].filter((d) => !words[d]).map(async (dir) => {
     try {
       const res = await fetch(fileUrl(`${dir}/words.json`));
       if (res.ok && /json/.test(res.headers.get('content-type') || '')) words[dir] = asMap(await res.json());
@@ -199,7 +202,7 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
   /** Kan says what she knows and the phone says the rest (a product name).
    *  A phone with no voice skips only the name, not the whole question. */
   async function mixed(bm, rate) {
-    const known = words['voice-prompts-sample'];
+    const known = words[STANDIN];
     if (!known) return false;
     const raw = spoken(bm).split(/[\s,.?!:]+/).filter(Boolean); const w = raw.map((x) => norm(x).trim());
     const runs = []; let sure = 0;
@@ -213,7 +216,7 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
     }
     if (sure < w.length / 3) return false;
     for (const x of runs) {
-      const ok = x.file ? await play(fileUrl(`voice-prompts-sample/${x.file}`), rate ? rate / 0.88 : 1) : await deviceVoice(x.name, rate);
+      const ok = x.file ? await play(fileUrl(`${STANDIN}/${x.file}`), rate ? rate / 0.88 : 1) : await deviceVoice(x.name, rate);
       if (ok === undefined || ok === 'blocked') return ok;
     }
     return true;
@@ -233,12 +236,14 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
     // by the recorded one.
     if (!audio) {
       const parts = bm.match(/[^.?!]+[.?!]*/g) || [bm];
-      if (parts.length > 1 && parts.some((p) => pieces(p, 'voice-prompts') || pieces(p, 'voice-prompts-sample'))) {
+      if (parts.length > 1 && parts.some((p) => pieces(p, REAL) || pieces(p, STANDIN))) {
         for (const p of parts) { const ok = p.trim() ? await say({ bm: p.trim(), rate }) : true; if (ok === 'stopped' || ok === 'blocked') return ok; }
         return true;
       }
     }
-    for (const attempt of [() => clip('voice-prompts'), () => recorded(bm, 'voice-prompts', rate), () => serverVoice(bm, rate), () => clip('voice-prompts-sample'), () => recorded(bm, 'voice-prompts-sample', rate), () => mixed(bm, rate), () => deviceVoice(bm, rate)]) {
+    // The server's Bambara voice is a man's: for the woman it comes last.
+    const server = () => serverVoice(bm, rate); const standin = [() => clip(STANDIN), () => recorded(bm, STANDIN, rate), () => mixed(bm, rate)];
+    for (const attempt of [() => clip(REAL), () => recorded(bm, REAL, rate), ...(who === 'man' ? [server, ...standin] : [...standin, server]), () => deviceVoice(bm, rate)]) {
       const ok = await attempt();
       if (ok !== false) return ok === undefined ? 'stopped' : ok;
     }
@@ -246,9 +251,9 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
   }
   /** Fetch the next lines early (only those the computer voice will say). */
   function prepare(lines) {
-    for (const { audio } of lines) if (audio) keep(fileUrl(`${words['voice-prompts'] ? 'voice-prompts' : 'voice-prompts-sample'}/${audio}`));
-    if (!services.speak) return;
-    for (const { bm, audio } of lines) if ((!audio || missing.has(fileUrl(`voice-prompts/${audio}`))) && !pieces(bm, 'voice-prompts')) serverClip(bm).catch(() => {});
+    for (const { audio } of lines) if (audio) keep(fileUrl(`${words[REAL] ? REAL : STANDIN}/${audio}`));
+    if (!services.speak || who !== 'man') return;
+    for (const { bm, audio } of lines) if ((!audio || missing.has(fileUrl(`${REAL}/${audio}`))) && !pieces(bm, REAL)) serverClip(bm).catch(() => {});
   }
 
   /** Short sounds that need no words: your turn · done · trouble. */
@@ -415,6 +420,8 @@ export function createSpeech({ api, apiForm, getToken, onLevel = () => {}, onHea
       try { audioContext(); } catch { /* noop */ }
       if (!unlocked) { player.src = SILENCE; player.play().then(() => { unlocked = true; }, () => {}); }
     },
+    /** 'woman' or 'man'. */
+    async setVoice(next) { stopCurrent?.(); who = next; [REAL, STANDIN] = FOLDERS[who]; await loadWords(); },
     canHear: () => services.listen || Boolean(recognition()),
     async connect() { await loadWords(); try { services = await api('/api/voice/status'); } catch { /* keep phone services */ } },
   };
